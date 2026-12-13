@@ -50,7 +50,8 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
      (or `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`). Keep it in your password manager.
    - `deploy` prints `https://paisa-book-relay.<you>.workers.dev`. Note it: you paste it, with the secret, into Paisa Book → More → Auto-capture → Pair.
    - `npm run db:migrate:remote` is the same as the migrations line.
-   - Your Cloudflare account is connected to Claude as a connector, so the D1 database could be created for you from there if you ask. Nothing has been created on your account.
+   - Creating the database from Claude's side was blocked, so these commands are yours. Nothing has been created on your Cloudflare account.
+   - Pairing a new phone later (reinstall, new iPhone): pair again in the app and choose "Pair this phone". No laptop reset needed.
    - If you deployed before quick tag, run `npx wrangler deploy` again so the extra fields (category, for whom, note) are kept.
 
 3. **Run the app in Expo Go.** Install Expo Go from the App Store, then in the repo folder:
@@ -68,7 +69,7 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
    - [ ] Optional: second Match Text with the EMI pattern → Show Notification "EMI-type debit seen".
    - [ ] 4 automations (Message contains "debited", "credited", "Rs", "INR") → Run Immediately, Notify When Run off → Run "Paisa Book Capture". First run: Always Allow the relay address.
    - Quick tag (optional, add at the end of the same shortcut):
-     - [ ] A. If Shortcut Input contains "credited" → Stop This Shortcut (money in is not asked about).
+     - [ ] A. If (Any of) Shortcut Input contains "debited" / "spent" / "sent"; leave the If part empty, put Stop This Shortcut under Otherwise (only money going out is asked about).
      - [ ] B. Choose from Menu "What was it?": Food, Daily Essentials, Travel, Fuel, Shopping, Bills, Health, Other, Skip. A Text action with the same word under each, Stop under Skip; then Set Variable Category = Menu Result.
      - [ ] C. Choose from Menu "For whom?": Self, Family, Friends, Other, Skip; same pattern; Set Variable ForWhom.
      - [ ] D. Ask for Input "Note (optional)" (Text, empty is fine); Set Variable Note.
