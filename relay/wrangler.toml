@@ -10,8 +10,8 @@ enabled = false
 [[d1_databases]]
 binding = "DB"
 database_name = "paisa-book-relay"
-# Paste the id printed by `npx wrangler d1 create paisa-book-relay` here before deploying.
-database_id = "00000000-0000-0000-0000-000000000000"
+# Your D1 database (created 13 Dec 2026). Not a secret: using it still needs your Cloudflare login.
+database_id = "d1f49adf-649a-4c1a-b79e-16757dff9e40"
 migrations_dir = "migrations"
 
 # Daily cleanup of expired ciphertext (cleanup also runs on every request).

@@ -37,8 +37,6 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
    cd relay
    npm install --legacy-peer-deps
    npx wrangler login
-   npx wrangler d1 create paisa-book-relay
-   # paste the printed database_id into relay/wrangler.toml (replace the 0000... placeholder)
    npx wrangler d1 migrations apply paisa-book-relay --remote
    npx wrangler secret put PAIRING_SECRET
    npx wrangler deploy
@@ -50,7 +48,7 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
      (or `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`). Keep it in your password manager.
    - `deploy` prints `https://paisa-book-relay.<you>.workers.dev`. Note it: you paste it, with the secret, into Paisa Book → More → Auto-capture → Pair.
    - `npm run db:migrate:remote` is the same as the migrations line.
-   - Creating the database from Claude's side was blocked, so these commands are yours. Nothing has been created on your Cloudflare account.
+   - The D1 database `paisa-book-relay` already exists on your Cloudflare account (created 13 Dec 2026, APAC) and its id is in `relay/wrangler.toml`, so there is no `d1 create` step.
    - Pairing a new phone later (reinstall, new iPhone): pair again in the app and choose "Pair this phone". No laptop reset needed.
    - If you deployed before quick tag, run `npx wrangler deploy` again so the extra fields (category, for whom, note) are kept.
 

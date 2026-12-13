@@ -38,7 +38,6 @@ npm i -g wrangler
 wrangler login
 cd relay
 npm install --legacy-peer-deps
-npx wrangler d1 create paisa-book-relay          # copy the database_id it prints into relay/wrangler.toml
 npx wrangler d1 migrations apply paisa-book-relay --remote
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"   # your pairing secret
 npx wrangler secret put PAIRING_SECRET        # paste the secret from the line above
