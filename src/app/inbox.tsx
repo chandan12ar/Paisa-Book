@@ -1,9 +1,8 @@
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, TextInput, View } from 'react-native';
 
+import { pickTextFile } from '../features/files/file-io';
 import { timeAgo } from '../core/format';
 import { splitMessages } from '../core/ingest/pipeline';
 import { appCtx } from '../data/app-ctx';
@@ -93,12 +92,9 @@ export default function Inbox() {
   };
 
   const pickFile = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ type: ['text/plain', 'text/*'], copyToCacheDirectory: true });
-    if (res.canceled || !res.assets[0]) return;
     try {
-      const f = new File(res.assets[0].uri);
-      const content = await f.text();
-      f.delete();
+      const content = await pickTextFile(['text/plain', 'text/*']);
+      if (content == null) return;
       await run(content, 'file');
     } catch (e) {
       safeLog('file read failed', String(e));

@@ -9,6 +9,8 @@ import { ulid } from './ulid';
 export interface Env {
   DB: D1Database;
   PAIRING_SECRET: string;
+  /** Web app origins allowed to call pair / pull / ack from a browser (comma-separated, https only). */
+  APP_ORIGINS?: string;
 }
 
 export const LIMITS = {
@@ -32,7 +34,10 @@ export const SENSITIVE_RE = /\b(otp|one[\s-]?time\s*password|verification\s*code
 const BASE_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 
 function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { ...BASE_HEADERS, 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...BASE_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 const empty = (status: number) => new Response(null, { status, headers: BASE_HEADERS });
 const err = (code: 'bad_request' | 'unauthorized' | 'rate_limited' | 'not_found' | 'conflict', status: number) =>
@@ -62,7 +67,9 @@ interface DeviceRow {
 }
 
 async function device(env: Env): Promise<DeviceRow | null> {
-  return env.DB.prepare('SELECT pubkey, ingest_token_hash, pull_token_hash FROM device WHERE id = ?').bind('me').first<DeviceRow>();
+  return env.DB.prepare('SELECT pubkey, ingest_token_hash, pull_token_hash FROM device WHERE id = ?')
+    .bind('me')
+    .first<DeviceRow>();
 }
 
 /** Same work on every path (hash always computed) so timing doesn't reveal whether a device exists. */
@@ -104,10 +111,12 @@ export async function cleanup(env: Env, now = Date.now()): Promise<void> {
 
 async function pair(req: Request, env: Env): Promise<Response> {
   const secret = req.headers.get('X-Pairing-Secret') ?? '';
-  const okSecret = env.PAIRING_SECRET && env.PAIRING_SECRET.length >= 16 ? await safeEqual(secret, env.PAIRING_SECRET) : false;
+  const okSecret =
+    env.PAIRING_SECRET && env.PAIRING_SECRET.length >= 16 ? await safeEqual(secret, env.PAIRING_SECRET) : false;
   if (!okSecret) return err('unauthorized', 401);
   const body = (await readJson(req)) as { pubkey?: unknown; pullTokenHash?: unknown } | null;
-  if (!body || typeof body.pubkey !== 'string' || typeof body.pullTokenHash !== 'string') return err('bad_request', 400);
+  if (!body || typeof body.pubkey !== 'string' || typeof body.pullTokenHash !== 'string')
+    return err('bad_request', 400);
   if (!/^[0-9a-f]{64}$/.test(body.pullTokenHash)) return err('bad_request', 400);
   try {
     await importDevicePublicKey(body.pubkey);
@@ -141,9 +150,14 @@ async function ingest(req: Request, env: Env): Promise<Response> {
   if (!dev) return err('unauthorized', 401);
   const now = Date.now();
   if (await rateLimited(env, now)) return err('rate_limited', 429);
-  const body = (await readJson(req)) as
-    | { text?: unknown; sender?: unknown; ts?: unknown; category?: unknown; forWhom?: unknown; note?: unknown }
-    | null;
+  const body = (await readJson(req)) as {
+    text?: unknown;
+    sender?: unknown;
+    ts?: unknown;
+    category?: unknown;
+    forWhom?: unknown;
+    note?: unknown;
+  } | null;
   if (!body || typeof body.text !== 'string') return err('bad_request', 400);
   const text = body.text.trim();
   if (text.length < 1 || text.length > LIMITS.maxTextChars) return err('bad_request', 400);
@@ -179,8 +193,13 @@ async function pull(req: Request, env: Env, url: URL): Promise<Response> {
   if (!(await authorised(req, env, 'pull'))) return err('unauthorized', 401);
   const after = url.searchParams.get('after') ?? '';
   if (after && !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(after)) return err('bad_request', 400);
-  const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? LIMITS.pullMax) || LIMITS.pullMax, 1), LIMITS.pullMax);
-  const { results } = await env.DB.prepare('SELECT id, eph, iv, ct, created_at FROM msg WHERE id > ? ORDER BY id LIMIT ?')
+  const limit = Math.min(
+    Math.max(Number(url.searchParams.get('limit') ?? LIMITS.pullMax) || LIMITS.pullMax, 1),
+    LIMITS.pullMax,
+  );
+  const { results } = await env.DB.prepare(
+    'SELECT id, eph, iv, ct, created_at FROM msg WHERE id > ? ORDER BY id LIMIT ?',
+  )
     .bind(after, limit)
     .all<{ id: string; eph: string; iv: string; ct: string; created_at: number }>();
   return json({ items: results.map((r) => ({ id: r.id, eph: r.eph, iv: r.iv, ct: r.ct, createdAt: r.created_at })) });
@@ -190,12 +209,58 @@ async function ack(req: Request, env: Env): Promise<Response> {
   if (!(await authorised(req, env, 'pull'))) return err('unauthorized', 401);
   const body = (await readJson(req)) as { ids?: unknown } | null;
   const ids = body?.ids;
-  if (!Array.isArray(ids) || ids.length > LIMITS.ackMax || !ids.every((i) => typeof i === 'string' && /^[0-9A-Z]{26}$/.test(i))) {
+  if (
+    !Array.isArray(ids) ||
+    ids.length > LIMITS.ackMax ||
+    !ids.every((i) => typeof i === 'string' && /^[0-9A-Z]{26}$/.test(i))
+  ) {
     return err('bad_request', 400);
   }
   if (ids.length === 0) return json({ deleted: 0 });
-  const res = await env.DB.prepare(`DELETE FROM msg WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).run();
+  const res = await env.DB.prepare(`DELETE FROM msg WHERE id IN (${ids.map(() => '?').join(',')})`)
+    .bind(...ids)
+    .run();
   return json({ deleted: res.meta.changes ?? 0 });
+}
+
+/**
+ * CORS for the web app (Paisa Book on Cloudflare Pages). Only the listed origins, and their preview
+ * subdomains (e.g. abc123.paisa-book.pages.dev), get CORS headers. The Shortcut sends no Origin and is
+ * unaffected. Tokens still guard every call: CORS only lets that one site's pages read the answers.
+ */
+export function allowedOrigin(origin: string | null, list: string | undefined): string | null {
+  if (!origin || !list) return null;
+  let o: URL;
+  try {
+    o = new URL(origin);
+  } catch {
+    return null;
+  }
+  if (o.protocol !== 'https:' || o.origin !== origin) return null;
+  for (const raw of list.split(',')) {
+    const entry = raw.trim();
+    if (!entry) continue;
+    let a: URL;
+    try {
+      a = new URL(entry);
+    } catch {
+      continue;
+    }
+    if (a.protocol !== 'https:') continue;
+    if (o.origin === a.origin) return origin;
+    if (a.hostname.endsWith('.pages.dev') && o.hostname.endsWith('.' + a.hostname)) return origin;
+  }
+  return null;
+}
+
+const CORS_ALLOW_HEADERS = 'Authorization, Content-Type, X-Pairing-Secret, X-Replace-Device';
+
+function withCors(res: Response, origin: string | null): Response {
+  if (!origin) return res;
+  const out = new Response(res.body, res);
+  out.headers.set('Access-Control-Allow-Origin', origin);
+  out.headers.append('Vary', 'Origin');
+  return out;
 }
 
 function isSecureUrl(url: URL): boolean {
@@ -206,29 +271,48 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (!isSecureUrl(url)) return err('bad_request', 400);
-    try {
-      ctx.waitUntil(cleanup(env).catch(() => undefined));
-      const route = `${req.method} ${url.pathname}`;
-      switch (route) {
-        case 'GET /v1/health':
-          return json({ ok: true });
-        case 'POST /v1/pair':
-          return await pair(req, env);
-        case 'POST /v1/ingest':
-          return await ingest(req, env);
-        case 'GET /v1/pull':
-          return await pull(req, env, url);
-        case 'POST /v1/ack':
-          return await ack(req, env);
-        default:
-          return err('not_found', 404);
-      }
-    } catch {
-      return json({ error: 'server_error' }, 500);
+    const origin = allowedOrigin(req.headers.get('Origin'), env.APP_ORIGINS);
+    if (req.method === 'OPTIONS') {
+      if (!origin) return empty(403);
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...BASE_HEADERS,
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Methods': 'GET, POST',
+          'Access-Control-Allow-Headers': CORS_ALLOW_HEADERS,
+          'Access-Control-Max-Age': '600',
+          Vary: 'Origin',
+        },
+      });
     }
+    return withCors(await route(req, env, ctx, url), origin);
   },
 
   async scheduled(_c: ScheduledController, env: Env): Promise<void> {
     await cleanup(env);
   },
 } satisfies ExportedHandler<Env>;
+
+async function route(req: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
+  try {
+    ctx.waitUntil(cleanup(env).catch(() => undefined));
+    const key = `${req.method} ${url.pathname}`;
+    switch (key) {
+      case 'GET /v1/health':
+        return json({ ok: true });
+      case 'POST /v1/pair':
+        return await pair(req, env);
+      case 'POST /v1/ingest':
+        return await ingest(req, env);
+      case 'GET /v1/pull':
+        return await pull(req, env, url);
+      case 'POST /v1/ack':
+        return await ack(req, env);
+      default:
+        return err('not_found', 404);
+    }
+  } catch {
+    return json({ error: 'server_error' }, 500);
+  }
+}

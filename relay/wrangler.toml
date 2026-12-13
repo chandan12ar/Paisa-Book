@@ -14,6 +14,12 @@ database_name = "paisa-book-relay"
 database_id = "d1f49adf-649a-4c1a-b79e-16757dff9e40"
 migrations_dir = "migrations"
 
+# The Paisa Book web app (on Vercel, or Cloudflare Pages). Browsers may call pair / pull / ack only from these
+# origins (preview subdomains of a pages.dev origin included). If your web app ends up at another address,
+# add it here (comma-separated) and run `npx wrangler deploy` again.
+[vars]
+APP_ORIGINS = "https://paisa-book.vercel.app,https://paisa-book.pages.dev"
+
 # Daily cleanup of expired ciphertext (cleanup also runs on every request).
 [triggers]
 crons = ["0 3 * * *"]

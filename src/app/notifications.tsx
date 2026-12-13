@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Switch } from 'react-native';
 
+import { HOST_COPY } from '../config/host';
 import { appCtx } from '../data/app-ctx';
 import { getJson, getSetting, setJson, setSetting, SETTING_KEYS } from '../data/repos/settings';
 import { useData } from '../hooks/useData';
@@ -115,7 +116,7 @@ export default function NotificationsScreen() {
             ))
           ) : (
             <Text tone="secondary">
-              Nothing scheduled. If you expected reminders, allow notifications for Expo Go in iPhone Settings.
+              {HOST_COPY.notificationsOff}
             </Text>
           )
         ) : null}

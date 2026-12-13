@@ -1,6 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -17,18 +14,12 @@ import { pauseRelaySync, resumeRelaySync } from '../relay/manager';
 import { cachedKeys, replaceKeys } from '../security/keys';
 import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
+import { HOST_COPY } from '../config/host';
+import { saveFile, pickTextFile } from '../features/files/file-io';
 import { showToast } from '../state/toast-store';
 import { Banner, Button, Card, ProgressBar, Screen, SectionHeader, Text, TextField } from '../ui/components';
 import { IconTile } from '../ui/icons';
 import { useTheme } from '../ui/theme';
-
-function removeQuietly(f: File) {
-  try {
-    if (f.exists) f.delete();
-  } catch {
-    /* already gone */
-  }
-}
 
 /** Encrypted backup and restore (CLAUDE.md §13, Phase 4). Nothing leaves the phone unless you share the file. */
 export default function Backup() {
@@ -47,18 +38,15 @@ export default function Backup() {
   const make = async () => {
     if (strength.score < 2 || pass !== pass2) return;
     setProgress(0);
-    let file: File | null = null;
     try {
       const snap = await exportSnapshot(appCtx());
       const sealed = await sealBackup(utf8ToBytes(JSON.stringify(snap)), pass, { onProgress: (p) => setProgress(p) });
-      file = new File(Paths.cache, `paisa-book-${todayIST()}.paisabook`);
-      removeQuietly(file);
-      file.create();
-      file.write(sealed);
-      await Sharing.shareAsync(file.uri, {
-        dialogTitle: 'Save your Paisa Book backup',
-        UTI: 'public.data',
+      await saveFile({
+        name: `paisa-book-${todayIST()}.paisabook`,
+        data: sealed,
         mimeType: 'application/octet-stream',
+        uti: 'public.data',
+        dialogTitle: 'Save your Paisa Book backup',
       });
       setPass('');
       setPass2('');
@@ -84,18 +72,14 @@ export default function Backup() {
       safeLog('backup failed', String(e));
       Alert.alert('Backup did not finish', 'Nothing was changed. Try again.');
     } finally {
-      if (file) removeQuietly(file);
       setProgress(null);
     }
   };
 
   const pick = async () => {
     try {
-      const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
-      if (res.canceled || !res.assets[0]) return;
-      const f = new File(res.assets[0].uri);
-      const text = await f.text();
-      removeQuietly(f);
+      const text = await pickTextFile('*/*');
+      if (text == null) return;
       setRestoreText(text);
       setPreview(null);
       setError(undefined);
@@ -202,8 +186,7 @@ export default function Backup() {
           </Text>
         </View>
         <Text variant="footnote" tone="secondary">
-          Your data lives only on this phone, inside Expo Go. If Expo Go is deleted, so is your data. A weekly backup
-          saved to Files keeps it safe.
+          {`${HOST_COPY.whereDataLives} A weekly backup saved to Files keeps it safe.`}
         </Text>
       </Card>
 

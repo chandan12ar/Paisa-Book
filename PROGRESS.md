@@ -173,3 +173,41 @@ Chandan picked the name **Paisa Book** on 13 Dec 2026. Everything moved with it:
 - **EMIs / More / entry form:** loan progress and 12-month EMI outlook; grouped More with icons; entry form with pinned Save, unsaved-changes guard and a corrected Spent/Received switch.
 - **Categories:** your list (23 + People, Income, Other). Upgrade runs once on start: renames only untouched defaults, folds Fuel into Vehicle (entries, rules, payee memory, limit, learned model). Futsal is its own category (the sport, football icon, first in the list; set version 3 adds it to existing installs, Food – Self stays). Assumption: "Bharat, Bangalore" added as "Bangalore" (rename it in More > Categories).
 - **Not verified on a real iPhone yet.**
+
+## Home-screen web app (v0.8.0, 13 Dec 2026)
+
+Why: no Apple membership, and `git pull` + `expo start` + QR every time is too much. The same code now also builds
+as a web app he adds to his iPhone home screen. It updates itself when we push.
+
+- **Build:** `npm run build:web` (Expo web export to `dist/`, plus `dist/version.json` with the build id).
+- **Host:** Vercel (`vercel.json`: build `npm run build:web`, output `dist`, SPA rewrite, COOP/COEP for SQLite,
+  no-cache on `index.html`, no-store on `version.json`, long cache on hashed bundles). Linked to the GitHub repo, so
+  every push to `main` deploys. Cloudflare Pages also works (`public/_headers`, `public/_redirects`,
+  `npm run deploy:web`).
+- **Auto-update:** the app reads `/version.json` on open and whenever it comes back to the screen (at most once a
+  minute). If a newer build is live it reloads, but only on one of the five tab screens, so a form is never lost.
+  Then a toast says "Updated to …". If the reload still gets the old build (stale cache) it won't loop.
+- **Home screen:** manifest, icons (180/192/512/maskable), standalone display, theme colours.
+- **Web stand-ins:** SQLite runs on wa-sqlite (warmed up in `index.web.js` before the router loads); keys in
+  localStorage (`secret-store.web.ts`); dialogs via `window.confirm/prompt` (`web-dialogs.ts`); export/backup via the
+  share sheet or a download, import via file picker (`src/features/files/file-io.web.ts`); bottom tabs as JS tabs
+  (`(tabs)/_layout.web.tsx`); storage persistence requested on start.
+- **Relay CORS:** the relay now answers the web app's origin only (`APP_ORIGINS` in `relay/wrangler.toml`).
+  **He must put the real Vercel address there and run `npx wrangler deploy` once**, or pairing/pull fail on web.
+  The Shortcut is unaffected.
+- **Start fresh** (More › Data and privacy): clears every entry, pasted/captured message and alert log, keeps
+  accounts, categories, EMIs (paid ones stay paid), lent/borrowed, goals, settings and auto-capture pairing.
+  For moving from December testing to real use in January.
+- **Fix:** VACUUM after a wipe or Start fresh is now best effort (the web SQLite refuses it; before, the clear
+  worked but said "Nothing was cleared").
+
+Limits on web (honest):
+- Data lives only in that home-screen app's storage on that phone; it is separate from the Expo Go copy.
+  Deleting the home-screen icon or clearing Safari website data deletes it. Keep weekly backups.
+- iOS may clear storage for sites not added to the home screen, so always open it from the icon.
+- No reminders/notifications and no Face ID lock on web. Keys sit in the site's localStorage (still encrypted data).
+- Not yet tried on his real iPhone.
+
+Checks: tsc, lint clean; Jest 753 passed / 1 skipped; relay 27/27; iOS export ok; web export ok. Phone-sized
+headless Chromium: Home/tabs render, an entry saves and survives a browser restart, Start fresh clears it,
+auto-update reloads once into a new build and shows the toast, a stale `version.json` causes one reload only.

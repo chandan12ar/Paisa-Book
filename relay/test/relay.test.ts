@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { fromB64Url, toB64Url, toHex } from '../src/b64';
 import { HKDF_INFO } from '../src/crypto';
-import { cleanup, LIMITS } from '../src/index';
+import { allowedOrigin, cleanup, LIMITS } from '../src/index';
 
 const BASE = 'https://relay.test';
 const SECRET = 'test-pairing-secret-0123456789';
@@ -14,7 +14,9 @@ async function sha(s: string) {
 }
 
 async function deviceKeys() {
-  const kp = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
+  const kp = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
+    'deriveBits',
+  ])) as CryptoKeyPair;
   const raw = new Uint8Array((await crypto.subtle.exportKey('raw', kp.publicKey)) as ArrayBuffer);
   return { kp, pub: toB64Url(raw) };
 }
@@ -40,7 +42,9 @@ function ingest(token: string, body: unknown) {
 }
 
 async function pullItems(after = '') {
-  const res = await SELF.fetch(`${BASE}/v1/pull?after=${after}`, { headers: { Authorization: `Bearer ${PULL_TOKEN}` } });
+  const res = await SELF.fetch(`${BASE}/v1/pull?after=${after}`, {
+    headers: { Authorization: `Bearer ${PULL_TOKEN}` },
+  });
   expect(res.status).toBe(200);
   return ((await res.json()) as { items: { id: string; eph: string; iv: string; ct: string }[] }).items;
 }
@@ -66,7 +70,11 @@ async function open(priv: CryptoKey, item: { id: string; eph: string; iv: string
 }
 
 beforeEach(async () => {
-  await env.DB.batch([env.DB.prepare('DELETE FROM device'), env.DB.prepare('DELETE FROM msg'), env.DB.prepare('DELETE FROM rate')]);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM device'),
+    env.DB.prepare('DELETE FROM msg'),
+    env.DB.prepare('DELETE FROM rate'),
+  ]);
 });
 
 describe('health and routing', () => {
@@ -150,7 +158,8 @@ describe('ingest → pull → ack', () => {
     const stored = await env.DB.prepare('SELECT * FROM msg').all<Record<string, unknown>>();
     expect(stored.results).toHaveLength(1);
     const dump = JSON.stringify(stored.results);
-    for (const needle of ['debited', 'SNAPMINT', '1499', 'XX0042', 'TEST12345678', 'UNIONB']) expect(dump).not.toContain(needle);
+    for (const needle of ['debited', 'SNAPMINT', '1499', 'XX0042', 'TEST12345678', 'UNIONB'])
+      expect(dump).not.toContain(needle);
 
     const items = await pullItems();
     expect(items).toHaveLength(1);
@@ -222,7 +231,9 @@ describe('ingest → pull → ack', () => {
   it('keeps the payment but drops a note that looks like a PIN or OTP', async () => {
     const { kp, ingestToken } = await pairDevice();
     for (const note of ['my PIN is 0000', 'OTP 123456', 'cvv 000']) {
-      expect((await ingest(ingestToken, { text: `Rs.10 debited test ${note.length}`, category: 'Food', note })).status).toBe(204);
+      expect(
+        (await ingest(ingestToken, { text: `Rs.10 debited test ${note.length}`, category: 'Food', note })).status,
+      ).toBe(204);
     }
     const items = await pullItems();
     expect(items).toHaveLength(3);
@@ -245,7 +256,12 @@ describe('ingest → pull → ack', () => {
 
   it('drops OTP / CVV / PIN messages with the same 204 and stores nothing', async () => {
     const { ingestToken } = await pairDevice();
-    for (const text of ['Your OTP is 123456. Do not share.', 'Use verification code 4321', 'CVV required', 'Your one-time password is 9']) {
+    for (const text of [
+      'Your OTP is 123456. Do not share.',
+      'Use verification code 4321',
+      'CVV required',
+      'Your one-time password is 9',
+    ]) {
       expect((await ingest(ingestToken, { text })).status).toBe(204);
     }
     expect(await pullItems()).toHaveLength(0);
@@ -275,7 +291,8 @@ describe('ingest → pull → ack', () => {
   it('rate limits at 30 per minute', async () => {
     const { ingestToken } = await pairDevice();
     let last = 0;
-    for (let i = 0; i < LIMITS.perMinute + 1; i++) last = (await ingest(ingestToken, { text: `Rs.${i} debited` })).status;
+    for (let i = 0; i < LIMITS.perMinute + 1; i++)
+      last = (await ingest(ingestToken, { text: `Rs.${i} debited` })).status;
     expect(last).toBe(429);
   });
 
@@ -300,5 +317,49 @@ describe('ingest → pull → ack', () => {
     await ingest(ingestToken, { text: 'Rs.5 debited' });
     await cleanup(env, Date.now() + LIMITS.ttlMs + 1000);
     expect(await pullItems()).toHaveLength(0);
+  });
+});
+
+describe('web app CORS', () => {
+  const APP = 'https://paisa-book.pages.dev';
+
+  it('answers the preflight only for the web app origin', async () => {
+    const ok = await SELF.fetch(`${BASE}/v1/pull`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: APP,
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization',
+      },
+    });
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get('Access-Control-Allow-Origin')).toBe(APP);
+    expect(ok.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
+    const bad = await SELF.fetch(`${BASE}/v1/pull`, { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } });
+    expect(bad.status).toBe(403);
+    expect(bad.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
+  it('adds CORS headers to answers for the web app, and none for the Shortcut or other sites', async () => {
+    const fromApp = await SELF.fetch(`${BASE}/v1/health`, { headers: { Origin: APP } });
+    expect(fromApp.headers.get('Access-Control-Allow-Origin')).toBe(APP);
+    const shortcut = await SELF.fetch(`${BASE}/v1/health`);
+    expect(shortcut.headers.get('Access-Control-Allow-Origin')).toBeNull();
+    const other = await SELF.fetch(`${BASE}/v1/health`, {
+      headers: { Origin: 'https://paisa-book.pages.dev.evil.example' },
+    });
+    expect(other.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+
+  it('matches exact https origins and pages.dev previews only', () => {
+    const list = 'https://paisa-book.pages.dev, https://money.example.in';
+    expect(allowedOrigin('https://paisa-book.pages.dev', list)).toBe('https://paisa-book.pages.dev');
+    expect(allowedOrigin('https://3f2a1b.paisa-book.pages.dev', list)).toBe('https://3f2a1b.paisa-book.pages.dev');
+    expect(allowedOrigin('https://money.example.in', list)).toBe('https://money.example.in');
+    expect(allowedOrigin('https://x.money.example.in', list)).toBeNull();
+    expect(allowedOrigin('http://paisa-book.pages.dev', list)).toBeNull();
+    expect(allowedOrigin('https://evilpaisa-book.pages.dev', list)).toBeNull();
+    expect(allowedOrigin('null', list)).toBeNull();
+    expect(allowedOrigin(APP, undefined)).toBeNull();
   });
 });

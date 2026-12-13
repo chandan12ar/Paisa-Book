@@ -1,15 +1,10 @@
 /**
- * Device keys kept in the iOS Keychain via expo-secure-store, readable only when the phone is unlocked
- * and never synced to iCloud (WHEN_UNLOCKED_THIS_DEVICE_ONLY).
+ * Device keys: in the iOS Keychain on the phone app (WHEN_UNLOCKED_THIS_DEVICE_ONLY, never synced to iCloud),
+ * in the site's own storage on the web app (see secret-store.web.ts).
  */
-import * as SecureStore from 'expo-secure-store';
-
 import { randomBytes } from '../core/ids';
 import { fromBase64, toBase64 } from './base64';
-
-const OPTS: SecureStore.SecureStoreOptions = {
-  keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-};
+import { secretStore } from './secret-store';
 
 export const KEY_NAMES = {
   dataKey: 'paisabook.dataKey.v1',
@@ -20,10 +15,10 @@ export const KEY_NAMES = {
 } as const;
 
 async function getOrCreate32(name: string): Promise<Uint8Array> {
-  const existing = await SecureStore.getItemAsync(name, OPTS);
+  const existing = await secretStore.get(name);
   if (existing) return fromBase64(existing);
   const key = randomBytes(32);
-  await SecureStore.setItemAsync(name, toBase64(key), OPTS);
+  await secretStore.set(name, toBase64(key));
   return key;
 }
 
@@ -42,20 +37,20 @@ export function cachedKeys(): { dataKey: Uint8Array; indexKey: Uint8Array } {
 }
 
 export async function getSecret(name: string): Promise<string | null> {
-  return SecureStore.getItemAsync(name, OPTS);
+  return secretStore.get(name);
 }
 
 export async function setSecret(name: string, value: string): Promise<void> {
-  await SecureStore.setItemAsync(name, value, OPTS);
+  await secretStore.set(name, value);
 }
 
 export async function deleteSecret(name: string): Promise<void> {
-  await SecureStore.deleteItemAsync(name, OPTS);
+  await secretStore.remove(name);
 }
 
 /** After a restore: the restored rows are encrypted with the backup's keys, so they become this phone's keys. */
 export async function replaceKeys(keys: { dataKey: Uint8Array; indexKey: Uint8Array }): Promise<void> {
-  await SecureStore.setItemAsync(KEY_NAMES.dataKey, toBase64(keys.dataKey), OPTS);
-  await SecureStore.setItemAsync(KEY_NAMES.indexKey, toBase64(keys.indexKey), OPTS);
+  await secretStore.set(KEY_NAMES.dataKey, toBase64(keys.dataKey));
+  await secretStore.set(KEY_NAMES.indexKey, toBase64(keys.indexKey));
   cache = { dataKey: keys.dataKey, indexKey: keys.indexKey };
 }

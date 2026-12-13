@@ -1,5 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -9,6 +7,7 @@ import { planLegacyImport, type ImportPlan } from '../core/import/legacy-v15';
 import { formatINR } from '../core/money';
 import { appCtx } from '../data/app-ctx';
 import { commitLegacyImport, type ImportResult } from '../data/services/legacy-import';
+import { pickTextFile } from '../features/files/file-io';
 import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
 import { Button, Card, ListRow, Screen, SectionHeader, Text } from '../ui/components';
@@ -24,23 +23,9 @@ export default function ImportScreen() {
 
   const pick = async () => {
     try {
-      const res = await DocumentPicker.getDocumentAsync({
-        type: ['application/json', 'text/plain'],
-        copyToCacheDirectory: true,
-      });
-      if (res.canceled || !res.assets[0]) return;
-      const file = new File(res.assets[0].uri);
-      let text: string;
-      try {
-        text = await file.text();
-      } finally {
-        // The picked copy lives in our cache; remove it even if it can't be read, so a plaintext export isn't left behind.
-        try {
-          file.delete();
-        } catch {
-          /* cache copy already gone */
-        }
-      }
+      // The picked copy never stays behind, so a plaintext export isn't left in the cache.
+      const text = await pickTextFile(['application/json', 'text/plain']);
+      if (text == null) return;
       const json: unknown = JSON.parse(text);
       const p = planLegacyImport(json);
       if (!p.txns.length && !p.lends.length && !p.goals.length) {

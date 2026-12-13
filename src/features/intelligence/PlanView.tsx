@@ -2,9 +2,7 @@
  * Intelligence → Plan: this month's money plan, what to pay people back, and advice, all worked out on
  * the phone from the ledger. Every number has its working on screen ("How this works out").
  */
-import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -17,6 +15,7 @@ import { formatINR } from '../../core/money';
 import { appCtx } from '../../data/app-ctx';
 import { loadPlan, setPlanMoney, setRepayStrategy } from '../../data/services/intelligence';
 import { useData } from '../../hooks/useData';
+import { saveFile } from '../files/file-io';
 import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { showToast } from '../../state/toast-store';
@@ -75,31 +74,20 @@ function exportPlan(plan: MonthPlan) {
         text: 'Export',
         onPress: () =>
           void (async () => {
-            let file: File | null = null;
             try {
-              file = new File(Paths.cache, `paisa-book-plan-${plan.month}.csv`);
-              if (file.exists) file.delete();
-              file.create();
-              file.write(
-                planToCsv(
+              await saveFile({
+                name: `paisa-book-plan-${plan.month}.csv`,
+                data: planToCsv(
                   plan,
                   buildAdvice(plan, (p) => formatINR(p)),
                 ),
-              );
-              await Sharing.shareAsync(file.uri, {
                 mimeType: 'text/csv',
-                UTI: 'public.comma-separated-values-text',
+                uti: 'public.comma-separated-values-text',
                 dialogTitle: 'Export plan',
               });
             } catch (e) {
               safeLog('plan export', String(e));
               Alert.alert('Export did not finish', 'Try again.');
-            } finally {
-              try {
-                if (file?.exists) file.delete();
-              } catch {
-                /* already gone */
-              }
             }
           })(),
       },

@@ -1,7 +1,7 @@
 {
   "name": "paisa-book",
   "version": "0.1.0",
-  "main": "expo-router/entry",
+  "main": "index",
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
     "@gorhom/bottom-sheet": "^5.2.14",
@@ -75,7 +75,13 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm run fixtures:check && npm test",
     "db:generate": "drizzle-kit generate",
-    "fixtures:check": "node scripts/fixtures-check.js"
+    "fixtures:check": "node scripts/fixtures-check.js",
+    "build:web": "node scripts/build-web.mjs",
+    "deploy:web": "node scripts/build-web.mjs && npx wrangler pages deploy dist --project-name paisa-book --branch main",
+    "web": "expo start --web"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=20.19.4"
+  }
 }

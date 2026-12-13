@@ -1,16 +1,15 @@
 import { router } from 'expo-router';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
+import { saveFile } from '../features/files/file-io';
 import { txnsToCsv } from '../core/export/csv';
 import { todayIST } from '../core/dates';
 import { appCtx } from '../data/app-ctx';
 import { listAccounts } from '../data/repos/accounts';
 import { listCategories } from '../data/repos/categories';
 import { listTxns } from '../data/repos/transactions';
-import { wipeAllData } from '../data/services/wipe';
+import { clearEntries, wipeAllData } from '../data/services/wipe';
 import { pauseRelaySync, resumeRelaySync, unpairRelay } from '../relay/manager';
 import { randomBytes } from '../core/ids';
 import { replaceKeys } from '../security/keys';
@@ -38,7 +37,6 @@ export default function DataScreen() {
           onPress: () =>
             void (async () => {
               setBusy(true);
-              const file = new File(Paths.cache, `paisa-book-${todayIST()}.csv`);
               try {
                 const ctx = appCtx();
                 const [txns, cats, accounts] = await Promise.all([
@@ -64,23 +62,48 @@ export default function DataScreen() {
                     tags: x.tags,
                   })),
                 );
-                if (file.exists) file.delete();
-                file.create();
-                file.write(csv);
-                await Sharing.shareAsync(file.uri, {
+                await saveFile({
+                  name: `paisa-book-${todayIST()}.csv`,
+                  data: csv,
                   mimeType: 'text/csv',
-                  UTI: 'public.comma-separated-values-text',
+                  uti: 'public.comma-separated-values-text',
                   dialogTitle: 'Export entries',
                 });
               } catch (e) {
                 safeLog('csv export', String(e));
                 Alert.alert('Export did not finish', 'Try again.');
               } finally {
-                try {
-                  if (file.exists) file.delete();
-                } catch {
-                  /* already gone */
-                }
+                setBusy(false);
+              }
+            })(),
+        },
+      ],
+    );
+
+  const startFresh = () =>
+    Alert.alert(
+      'Start fresh?',
+      'Every entry and pasted or captured message is removed. Your accounts, categories, EMIs and bills, lent or borrowed, goals, settings and auto-capture stay as they are. Export or back up first if you want a copy. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear entries',
+          style: 'destructive',
+          onPress: () =>
+            void (async () => {
+              if (!(await authenticate())) return;
+              setBusy(true);
+              try {
+                await pauseRelaySync();
+                const res = await clearEntries(appCtx());
+                notifyDataChanged();
+                showToast(res.entries === 1 ? '1 entry cleared' : `${res.entries} entries cleared`);
+                router.replace('/');
+              } catch (e) {
+                safeLog('start fresh failed', String(e));
+                Alert.alert('Nothing was cleared', 'Try again.');
+              } finally {
+                resumeRelaySync();
                 setBusy(false);
               }
             })(),
@@ -175,6 +198,16 @@ export default function DataScreen() {
         />
       </Card>
       <SectionHeader title="Danger zone" />
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+          <IconTile name="refresh" color={t.colors.warning} size={36} />
+          <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
+            Start fresh: clears every entry but keeps your accounts, categories, EMIs and settings. Handy after a
+            month of testing.
+          </Text>
+        </View>
+        <Button label="Start fresh" kind="secondary" onPress={startFresh} loading={busy} />
+      </Card>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
           <IconTile name="trash" color={t.colors.danger} size={36} />
