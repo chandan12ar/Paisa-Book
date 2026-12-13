@@ -11,7 +11,7 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 import { randomBytes } from '../ids';
 import { fromBase64, toBase64 } from '../../security/base64';
 
-export const BACKUP_MAGIC = 'kharcha-backup';
+export const BACKUP_MAGIC = 'paisa-book-backup';
 export const BACKUP_VERSION = 1;
 export const DEFAULT_LOG_N = 17;
 const MIN_LOG_N = 10; // tests only; the app always writes 17

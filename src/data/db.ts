@@ -7,7 +7,7 @@ import { openDatabaseSync } from 'expo-sqlite';
 
 import * as schema from './schema';
 
-export const DB_NAME = 'kharcha.db';
+export const DB_NAME = 'paisa-book.db';
 
 export const sqlite = openDatabaseSync(DB_NAME, { enableChangeListener: true });
 sqlite.execSync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');

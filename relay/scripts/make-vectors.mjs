@@ -26,7 +26,7 @@ for (const tc of cases) {
   const devPub = await c.subtle.importKey('raw', device.pub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
   const shared = await c.subtle.deriveBits({ name: 'ECDH', public: devPub }, eph.key.privateKey, 256);
   const hk = await c.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
-  const aes = await c.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: eph.pub, info: enc.encode('kharcha-relay-v1') }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const aes = await c.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: eph.pub, info: enc.encode('paisa-book-relay-v1') }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
   const ct = new Uint8Array(await c.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(tc.id) }, aes, enc.encode(plaintext)));
   vectors.push({ id: tc.id, ephPrivateJwk: eph.jwk, eph: b64u(eph.pub), iv: b64u(iv), ct: b64u(ct), plaintext });
 }

@@ -21,7 +21,7 @@ export function ForWhomCard({ shares, title = 'Who it was for' }: { shares: read
           }))}
         />
         <Text variant="footnote" tone="tertiary">
-          Tag payments as Self, Family, Friends or Other when Kharcha asks, or on any entry.
+          Tag payments as Self, Family, Friends or Other when Paisa Book asks, or on any entry.
         </Text>
       </Card>
     </>

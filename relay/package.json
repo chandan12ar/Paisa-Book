@@ -1,5 +1,5 @@
 {
-  "name": "kharcha-relay",
+  "name": "paisa-book-relay",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:migrate:remote": "wrangler d1 migrations apply kharcha-relay --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply paisa-book-relay --remote"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.11.3",

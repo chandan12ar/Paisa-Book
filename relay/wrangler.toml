@@ -1,4 +1,4 @@
-name = "kharcha-relay"
+name = "paisa-book-relay"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
@@ -9,8 +9,8 @@ enabled = false
 
 [[d1_databases]]
 binding = "DB"
-database_name = "kharcha-relay"
-# Paste the id printed by `npx wrangler d1 create kharcha-relay` here before deploying.
+database_name = "paisa-book-relay"
+# Paste the id printed by `npx wrangler d1 create paisa-book-relay` here before deploying.
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 

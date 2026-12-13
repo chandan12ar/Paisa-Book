@@ -67,7 +67,7 @@ export default function RootLayout() {
       <View
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: t.colors.bg }}
       >
-        <Text variant="title2">{error ? 'Database update failed' : 'Kharcha could not start'}</Text>
+        <Text variant="title2">{error ? 'Database update failed' : 'Paisa Book could not start'}</Text>
         <Text tone="secondary">Your data is untouched. Restart the app; if this repeats, restore a backup.</Text>
       </View>
     );

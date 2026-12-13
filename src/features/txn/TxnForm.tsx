@@ -158,7 +158,7 @@ export function TxnForm({ txn }: { txn?: TxnView | null }) {
           <Banner
             tone="warn"
             title="Please check this one"
-            line="Kharcha wasn't sure about the category or account. Saving marks it as checked."
+            line="Paisa Book wasn't sure about the category or account. Saving marks it as checked."
           />
         ) : null}
         <Segmented

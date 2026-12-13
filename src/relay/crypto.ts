@@ -11,7 +11,7 @@ import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js';
 import { randomBytes } from '../core/ids';
 import { fromBase64, toBase64Url } from '../security/base64';
 
-export const HKDF_INFO = 'kharcha-relay-v1';
+export const HKDF_INFO = 'paisa-book-relay-v1';
 
 export interface SealedItem {
   id: string;

@@ -1,4 +1,4 @@
--- Kharcha Relay: single user, single device. Stores only ciphertext.
+-- Paisa Book Relay: single user, single device. Stores only ciphertext.
 CREATE TABLE device (
   id TEXT PRIMARY KEY,                 -- single row 'me'
   pubkey TEXT NOT NULL,                -- P-256 uncompressed public key, base64url (65 bytes)

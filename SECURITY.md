@@ -1,18 +1,18 @@
-# Kharcha security
+# Paisa Book security
 
-Kharcha is built for one person's money data. The rule is simple: **data stays on the phone**, and the one place it travels (bank SMS on their way to the phone) is end-to-end encrypted to a key only the phone holds.
+Paisa Book is built for one person's money data. The rule is simple: **data stays on the phone**, and the one place it travels (bank SMS on their way to the phone) is end-to-end encrypted to a key only the phone holds.
 
 ## Data flow
 
 ```
-Bank SMS ──► iPhone Messages ──► Shortcut "Kharcha Capture"
+Bank SMS ──► iPhone Messages ──► Shortcut "Paisa Book Capture"
                                    │  drops OTP / CVV / "do not share" messages on the phone
                                    ▼  HTTPS POST (ingest token)
-                      Kharcha Relay (your Cloudflare Worker + D1)
+                      Paisa Book Relay (your Cloudflare Worker + D1)
                                    │  encrypts to the phone's P-256 public key (ECIES: ECDH → HKDF-SHA256 → AES-256-GCM)
                                    │  stores ciphertext only, deleted on pickup or after 7 days
                                    ▼  HTTPS GET (pull token)
-                      Kharcha app ── decrypts with the private key in the Keychain
+                      Paisa Book app ── decrypts with the private key in the Keychain
                                    ▼
                       SQLite on the phone (sensitive columns AES-256-GCM encrypted)
 ```
@@ -26,7 +26,7 @@ Bank SMS ──► iPhone Messages ──► Shortcut "Kharcha Capture"
 - **OTPs are never stored**: dropped by the Shortcut, again by the relay, and again by the app's classifier.
 - **Logs**: `safeLog` prints only in development and redacts VPAs, amounts, phone-like numbers and digit runs. Production builds strip `console.*` calls.
 
-## Kharcha Relay
+## Paisa Book Relay
 
 - Runs on your own free Cloudflare account; nobody else operates it.
 - Stores only ciphertext, an ephemeral public key and an IV per message, with a 7-day TTL and delete-on-ack.
@@ -47,7 +47,7 @@ ESLint blocks `fetch`, `XMLHttpRequest`, `WebSocket` and HTTP libraries everywhe
 
 ## Repository hygiene
 
-`.gitignore` excludes keys, `.env*`, database files, backups (`*.kharcha`), `tests/fixtures/sms/real/` and `relay/.dev.vars`. `npm run fixtures:check` fails if a committed fixture contains a 10+ digit number not starting with `TEST` or anything that looks like a phone number. All committed fixtures are synthetic.
+`.gitignore` excludes keys, `.env*`, database files, backups (`*.paisabook`), `tests/fixtures/sms/real/` and `relay/.dev.vars`. `npm run fixtures:check` fails if a committed fixture contains a 10+ digit number not starting with `TEST` or anything that looks like a phone number. All committed fixtures are synthetic.
 
 ## Reporting
 

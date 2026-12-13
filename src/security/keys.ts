@@ -12,11 +12,11 @@ const OPTS: SecureStore.SecureStoreOptions = {
 };
 
 export const KEY_NAMES = {
-  dataKey: 'kharcha.dataKey.v1',
-  indexKey: 'kharcha.indexKey.v1',
-  relayPrivateKey: 'kharcha.relay.priv.v1',
-  relayPullToken: 'kharcha.relay.pull.v1',
-  relayConfig: 'kharcha.relay.config.v1',
+  dataKey: 'paisabook.dataKey.v1',
+  indexKey: 'paisabook.indexKey.v1',
+  relayPrivateKey: 'paisabook.relay.priv.v1',
+  relayPullToken: 'paisabook.relay.pull.v1',
+  relayConfig: 'paisabook.relay.config.v1',
 } as const;
 
 async function getOrCreate32(name: string): Promise<Uint8Array> {

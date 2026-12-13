@@ -1,5 +1,5 @@
 /** Single place for the product name, so a rename is one edit (also app.config.ts). */
-export const APP_NAME = 'Kharcha';
+export const APP_NAME = 'Paisa Book';
 export const APP_TAGLINE = 'Every rupee, automatically.';
 
 /** Time zone used for all business dates and schedules. */

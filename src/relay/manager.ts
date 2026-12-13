@@ -1,5 +1,5 @@
 /**
- * App glue for Kharcha Relay: pairing state in the Keychain, sync into the ingest service, health info.
+ * App glue for Paisa Book Relay: pairing state in the Keychain, sync into the ingest service, health info.
  * The only place (with pair.ts/client.ts) that touches the network.
  */
 import { parseCaptureTags } from '../core/quicktag/tags';

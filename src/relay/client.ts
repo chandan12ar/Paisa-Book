@@ -6,7 +6,7 @@ import { safeLog } from '../security/privacy';
 import { openSealed, RelayDecryptError, type RelayMessage, type SealedItem } from './crypto';
 
 export interface RelayConfig {
-  url: string; // https://kharcha-relay.<subdomain>.workers.dev
+  url: string; // https://paisa-book-relay.<subdomain>.workers.dev
 }
 
 export interface RelaySecrets {

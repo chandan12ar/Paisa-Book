@@ -1,4 +1,4 @@
-# Kharcha progress
+# Paisa Book progress
 
 Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green, an iOS smoke build, a commit and a tag.
 
@@ -13,21 +13,22 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
 | 4 Polish & insights | Done | v0.4.0 |
 | Review fixes | Done | v0.4.1 |
 | Intelligence dashboard + quick tag | Done | v0.5.0 |
+| Renamed Kharcha → Paisa Book | Done | v0.5.1 |
 | 5 Native build | Optional, needs the paid Apple Developer account | |
 | 6 Release prep | Not started | |
 
-**Where the code is.** The repo is local only for now: creating it on GitHub was refused from here. A full copy with history and tags is in the project's files at `/mnt/project-files/expense-tracker/kharcha/`.
+**Where the code is.** The repo is local only for now: creating it on GitHub was refused from here. A full copy with history and tags is in the project's files at `/mnt/project-files/expense-tracker/paisa-book/`.
 
 ## 2. Needs you
 
-1. **GitHub repo.** Either
-   - create an empty **private** repo named `kharcha` under `chandan12ar` (no README, no .gitignore, no licence), or
-   - connect GitHub for Claude at https://claude.ai/connect-github and install the Claude GitHub App at https://github.com/apps/claude/installations/select_target
+1. **GitHub repo.** GitHub is connected, but repos can't be created from Claude's side. So:
+   - create an empty **private** repo named `paisa-book` under `chandan12ar` (no README, no .gitignore, no licence), and
+   - give the Claude GitHub App access to it at https://github.com/apps/claude/installations/select_target (pick "Only select repositories" → paisa-book),
 
-   and then we push. Or push it yourself from the copied folder (PowerShell, after creating the empty repo):
+   then tell Claude, and it pushes `main` and every tag. Or push it yourself from the copied folder (PowerShell, after creating the empty repo):
    ```powershell
-   cd kharcha
-   git remote add origin https://github.com/chandan12ar/kharcha.git
+   cd paisa-book
+   git remote add origin https://github.com/chandan12ar/paisa-book.git
    git push -u origin main --tags
    ```
 
@@ -36,9 +37,9 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
    cd relay
    npm install --legacy-peer-deps
    npx wrangler login
-   npx wrangler d1 create kharcha-relay
+   npx wrangler d1 create paisa-book-relay
    # paste the printed database_id into relay/wrangler.toml (replace the 0000... placeholder)
-   npx wrangler d1 migrations apply kharcha-relay --remote
+   npx wrangler d1 migrations apply paisa-book-relay --remote
    npx wrangler secret put PAIRING_SECRET
    npx wrangler deploy
    ```
@@ -47,7 +48,7 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
      $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
      ```
      (or `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`). Keep it in your password manager.
-   - `deploy` prints `https://kharcha-relay.<you>.workers.dev`. Note it: you paste it, with the secret, into Kharcha → More → Auto-capture → Pair.
+   - `deploy` prints `https://paisa-book-relay.<you>.workers.dev`. Note it: you paste it, with the secret, into Paisa Book → More → Auto-capture → Pair.
    - `npm run db:migrate:remote` is the same as the migrations line.
    - Your Cloudflare account is connected to Claude as a connector, so the D1 database could be created for you from there if you ask. Nothing has been created on your account.
    - If you deployed before quick tag, run `npx wrangler deploy` again so the extra fields (category, for whom, note) are kept.
@@ -61,11 +62,11 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
    Scan the QR with the iPhone Camera app. If PowerShell blocks `npx`, run once `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 4. **Build the iPhone Shortcut** (the in-app guide under More → Auto-capture has Copy buttons for every value):
-   - [ ] New shortcut "Kharcha Capture", Show in Share Sheet on, accepts Text.
+   - [ ] New shortcut "Paisa Book Capture", Show in Share Sheet on, accepts Text.
    - [ ] Match Text with the OTP pattern; If it matches → Stop This Shortcut (OTPs never leave the phone).
    - [ ] Get Contents of URL: POST to `<worker>/v1/ingest`, JSON body `text` = Shortcut Input, `ts` = Current Date; headers Authorization = your token (starts with Bearer), Content-Type = application/json.
    - [ ] Optional: second Match Text with the EMI pattern → Show Notification "EMI-type debit seen".
-   - [ ] 3 automations (Message contains "debited", "credited", "Rs") → Run Immediately, Notify When Run off → Run "Kharcha Capture". First run: Always Allow the relay address.
+   - [ ] 3 automations (Message contains "debited", "credited", "Rs") → Run Immediately, Notify When Run off → Run "Paisa Book Capture". First run: Always Allow the relay address.
    - Quick tag (optional, add at the end of the same shortcut):
      - [ ] A. If Shortcut Input contains "credited" → Stop This Shortcut (money in is not asked about).
      - [ ] B. Choose from Menu "What was it?": Food, Daily Essentials, Travel, Fuel, Shopping, Bills, Health, Other, Skip. A Text action with the same word under each, Stop under Skip; then Set Variable Category = Menu Result.
@@ -75,11 +76,11 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
    - iOS may not show the menus straight away: if a notification says the automation is running, tap it.
    - Test it: from another phone text yourself "Rs.1 debited test", then tap Check now in the app. A ₹1 entry lands in review; delete it after.
 
-5. **Old data.** In the old manual app export the v15 backup JSON, then in Kharcha: More → Data and privacy → Import old data. It shows counts before anything is written.
+5. **Old data.** In the old manual app export the v15 backup JSON, then in Paisa Book: More → Data and privacy → Import old data. It shows counts before anything is written.
 
 6. **Real SMS samples.** Send 3–5 real bank SMS (Union Bank, ICICI, others) with account numbers, references and names masked (e.g. `A/c XX1234` → `A/c XXXX`), so the parsers can be checked against real wording.
 
-7. **Phone settings.** Allow notifications when Kharcha asks. Set an iPhone passcode: the app lock relies on it.
+7. **Phone settings.** Allow notifications when Paisa Book asks. Set an iPhone passcode: the app lock relies on it.
 
 ## 3. What's built
 
@@ -106,6 +107,7 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
 | `npm run check` after intelligence | 41 suites, 375 passed |
 | `npm run check` after quick tag | 46 suites, 417 passed, 1 skipped |
 | `npm run check` after second-round fixes (v0.5.0) | 48 suites, 463 passed, 1 skipped; relay vitest 22/22; iOS export OK (5.9 MB) |
+| `npm run check` after rename (v0.5.1) | 48 suites, 463 passed, 1 skipped; relay vitest 22/22 with regenerated vectors; iOS export OK |
 | Relay `npm test` (Vitest in workerd) | 19/19 |
 | iOS `expo export` smoke build | OK after each milestone (~5.8 MB bundle) |
 
@@ -155,3 +157,7 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
 - **What comes back:** advice text, or a spreadsheet layout for the month.
 - **Today, without it:** export transactions as CSV (More → Data and privacy) and the plan from the Intelligence tab (Export plan), open them in Google Sheets or give them to Claude yourself.
 - CLAUDE.md Phase 6 already lists opt-in cloud AI, so this fits the plan.
+
+## Rename (v0.5.1)
+
+Chandan picked the name **Paisa Book** on 13 Dec 2026. Everything moved with it: display name, Expo slug `paisa-book`, URL scheme `paisabook`, bundle id and Android package `in.chandan.paisabook`, Worker and D1 database `paisa-book-relay`, Shortcut "Paisa Book Capture", backup files `.paisabook`, database `paisa-book.db`, Keychain keys `paisabook.*`, and the relay's HKDF label `paisa-book-relay-v1` (test vectors regenerated). Nothing had been deployed or backed up yet, so no data needed migrating.

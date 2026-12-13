@@ -1,28 +1,28 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 // Keep in sync with src/config/app.ts → APP_NAME (renaming is one edit in each).
-const APP_NAME = 'Kharcha';
+const APP_NAME = 'Paisa Book';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: APP_NAME,
-  slug: 'kharcha',
+  slug: 'paisa-book',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'kharcha',
+  scheme: 'paisabook',
   userInterfaceStyle: 'automatic',
   ios: {
     icon: './assets/expo.icon',
-    bundleIdentifier: 'in.chandan.kharcha',
+    bundleIdentifier: 'in.chandan.paisabook',
     supportsTablet: false,
     infoPlist: {
-      NSFaceIDUsageDescription: 'Kharcha uses Face ID to keep your money data private.',
+      NSFaceIDUsageDescription: 'Paisa Book uses Face ID to keep your money data private.',
       ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
-    package: 'in.chandan.kharcha',
+    package: 'in.chandan.paisabook',
     adaptiveIcon: {
       backgroundColor: '#000000',
       foregroundImage: './assets/images/android-icon-foreground.png',
@@ -36,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-splash-screen', { backgroundColor: '#000000', image: './assets/images/splash-icon.png', imageWidth: 76 }],
     'expo-sqlite',
     'expo-secure-store',
-    ['expo-local-authentication', { faceIDPermission: 'Kharcha uses Face ID to keep your money data private.' }],
+    ['expo-local-authentication', { faceIDPermission: 'Paisa Book uses Face ID to keep your money data private.' }],
     'expo-notifications',
   ],
   experiments: { typedRoutes: true, reactCompiler: true },

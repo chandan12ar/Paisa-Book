@@ -24,7 +24,7 @@ export type SnapshotTable = (typeof SNAPSHOT_TABLES)[number];
 export type Row = Record<string, string | number | null>;
 
 export interface Snapshot {
-  app: 'kharcha';
+  app: 'paisa-book';
   v: 1;
   createdAt: string;
   keys: { dataKey: string; indexKey: string };
@@ -44,8 +44,8 @@ export const DEVICE_ONLY_SETTINGS = [
 
 export function validateSnapshot(x: unknown): Snapshot {
   const s = x as Partial<Snapshot>;
-  if (!s || s.app !== 'kharcha' || s.v !== 1 || typeof s.createdAt !== 'string')
-    throw new Error('not a Kharcha snapshot');
+  if (!s || s.app !== 'paisa-book' || s.v !== 1 || typeof s.createdAt !== 'string')
+    throw new Error('not a Paisa Book snapshot');
   if (!s.keys || typeof s.keys.dataKey !== 'string' || typeof s.keys.indexKey !== 'string')
     throw new Error('snapshot has no keys');
   if (!s.tables || typeof s.tables !== 'object') throw new Error('snapshot has no tables');

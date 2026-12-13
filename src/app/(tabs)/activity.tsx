@@ -75,7 +75,7 @@ export default function Activity() {
     if (ids.length === 0) return;
     Alert.alert(
       `Move ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'} to ${name}?`,
-      'They will be marked as checked, and Kharcha learns from them.',
+      'They will be marked as checked, and Paisa Book learns from them.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

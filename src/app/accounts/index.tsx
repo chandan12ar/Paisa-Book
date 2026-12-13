@@ -71,7 +71,7 @@ export default function Accounts() {
         </View>
       ) : null}
       <Text variant="footnote" tone="tertiary">
-        Balances come from the newest bank message that shows one. Kharcha never connects to your bank.
+        Balances come from the newest bank message that shows one. Paisa Book never connects to your bank.
       </Text>
     </ScrollView>
   );

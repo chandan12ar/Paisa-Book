@@ -75,7 +75,7 @@ export default function AutoCapture() {
   const unpair = () =>
     Alert.alert(
       'Unpair this phone?',
-      'Messages already in Kharcha stay. To capture again you will pair with a new secret.',
+      'Messages already in Paisa Book stay. To capture again you will pair with a new secret.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -109,14 +109,14 @@ export default function AutoCapture() {
           <Text variant="headline">How auto-capture works</Text>
           <Text variant="subhead" tone="secondary">
             A Shortcut on this iPhone sends each bank SMS to your own free Cloudflare relay. The relay locks it with a
-            key only this phone has, and Kharcha picks it up and deletes it from the relay. OTPs never leave the phone.
+            key only this phone has, and Paisa Book picks it up and deletes it from the relay. OTPs never leave the phone.
           </Text>
         </Card>
         <SectionHeader title="1. Set up the relay on your laptop" />
         <Card>
           <Text variant="subhead" tone="secondary">
             {
-              'Follow "Kharcha Relay" in README.md: create a free Cloudflare account, run the deploy commands, and note the address and pairing secret it prints.'
+              'Follow "Paisa Book Relay" in README.md: create a free Cloudflare account, run the deploy commands, and note the address and pairing secret it prints.'
             }
           </Text>
         </Card>
@@ -125,7 +125,7 @@ export default function AutoCapture() {
           label="Relay address"
           value={url}
           onChangeText={setUrl}
-          placeholder="https://kharcha-relay.you.workers.dev"
+          placeholder="https://paisa-book-relay.you.workers.dev"
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"

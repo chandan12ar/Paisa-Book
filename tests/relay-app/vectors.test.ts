@@ -97,8 +97,8 @@ describe('relay client', () => {
   });
 
   test('only https relay addresses are accepted', () => {
-    expect(normaliseRelayUrl(' https://kharcha-relay.me.workers.dev/ ')).toBe('https://kharcha-relay.me.workers.dev');
-    expect(() => normaliseRelayUrl('http://kharcha-relay.me.workers.dev')).toThrow(RelayError);
+    expect(normaliseRelayUrl(' https://paisa-book-relay.me.workers.dev/ ')).toBe('https://paisa-book-relay.me.workers.dev');
+    expect(() => normaliseRelayUrl('http://paisa-book-relay.me.workers.dev')).toThrow(RelayError);
     expect(() => normaliseRelayUrl('not a url')).toThrow(RelayError);
   });
 

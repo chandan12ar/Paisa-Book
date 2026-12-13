@@ -70,7 +70,7 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
         safeLog('quick tag load failed', String(e));
         if (!alive) return;
         // One bad payment shouldn't end the run: say so and move on to the next (closes after the last).
-        Alert.alert('Could not open this payment', 'Kharcha will ask about it again later.');
+        Alert.alert('Could not open this payment', 'Paisa Book will ask about it again later.');
         setIndex((i) => i + 1);
       }
     })();

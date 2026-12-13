@@ -50,7 +50,7 @@ export default function Categories() {
             : 'Learning starts when you check entries'}
         </Text>
         <Text variant="footnote" tone="secondary">
-          Every time you confirm or fix a category, Kharcha gets better at guessing the next one. It all stays on this
+          Every time you confirm or fix a category, Paisa Book gets better at guessing the next one. It all stays on this
           phone.
         </Text>
       </Card>

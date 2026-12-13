@@ -51,7 +51,7 @@ describe('backup snapshot', () => {
   it('rejects a malformed snapshot without touching data', async () => {
     const b = await makeTestCtx();
     await insertTxn(b, { date: '2026-01-01', amount: 1, direction: 'debit', kind: 'expense', source: 'manual' });
-    await expect(applySnapshot(b, { app: 'kharcha', v: 1 })).rejects.toThrow();
+    await expect(applySnapshot(b, { app: 'paisa-book', v: 1 })).rejects.toThrow();
     expect((await listTxns(b)).length).toBe(1);
   });
 });

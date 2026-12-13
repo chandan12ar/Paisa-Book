@@ -1,11 +1,11 @@
 /**
  * ECIES to the paired phone's P-256 public key (CLAUDE.md §8.2):
- * ephemeral ECDH → 32-byte shared x → HKDF-SHA-256(salt = raw ephemeral public key, info = "kharcha-relay-v1")
+ * ephemeral ECDH → 32-byte shared x → HKDF-SHA-256(salt = raw ephemeral public key, info = "paisa-book-relay-v1")
  * → AES-256-GCM (12-byte IV, AAD = message id). The relay keeps no private key, so it can't read what it stores.
  */
 import { fromB64Url, toB64Url, toHex } from './b64';
 
-export const HKDF_INFO = 'kharcha-relay-v1';
+export const HKDF_INFO = 'paisa-book-relay-v1';
 const enc = new TextEncoder();
 
 export interface Sealed {

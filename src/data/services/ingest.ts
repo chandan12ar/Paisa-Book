@@ -80,9 +80,9 @@ export const TAG_NOTES = {
   tagged: 'Tagged from the Shortcut',
   unattached: 'Shortcut answers had no entry to attach to',
   alreadyTagged: 'Already tagged: later Shortcut answers are not used',
-  notSaved: "Shortcut answers couldn't be saved; Kharcha will ask about this payment instead",
+  notSaved: "Shortcut answers couldn't be saved; Paisa Book will ask about this payment instead",
   unmatched: (name: string) =>
-    `No category called "${name}", so the category was left as it was and Kharcha will ask about it`,
+    `No category called "${name}", so the category was left as it was and Paisa Book will ask about it`,
 } as const;
 
 type TagResult = { status: 'applied' | 'already_tagged' | 'missing'; notes: string[] };

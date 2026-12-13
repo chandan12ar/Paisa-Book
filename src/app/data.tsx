@@ -35,7 +35,7 @@ export default function DataScreen() {
           onPress: () =>
             void (async () => {
               setBusy(true);
-              const file = new File(Paths.cache, `kharcha-${todayIST()}.csv`);
+              const file = new File(Paths.cache, `paisa-book-${todayIST()}.csv`);
               try {
                 const ctx = appCtx();
                 const [txns, cats, accounts] = await Promise.all([

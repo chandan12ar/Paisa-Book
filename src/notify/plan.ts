@@ -100,7 +100,7 @@ export function dueReminderText(
   const acc = r.accountLabel ? ` from ${r.accountLabel}` : '';
   if (hide) {
     const when = daysBefore === 0 ? 'today' : daysBefore === 1 ? 'tomorrow' : `on ${formatDateShort(r.dueDate)}`;
-    return { title: `EMI due ${when}`, body: 'Open Kharcha to see which one.' };
+    return { title: `EMI due ${when}`, body: 'Open Paisa Book to see which one.' };
   }
   if (daysBefore === 0) {
     const body = [
@@ -149,7 +149,7 @@ export function buildPlan(input: PlanInput): PlannedNote[] {
         at: istAt(addDays(s.firstDue, -1), '09:00'),
         title: hide ? 'Top up an account before an EMI' : `Keep ${formatINR(s.short)} more in ${s.accountLabel}`,
         body: hide
-          ? 'Open Kharcha to see which one.'
+          ? 'Open Paisa Book to see which one.'
           : `By ${formatDateShort(s.firstDue)} for ${s.count === 1 ? '1 EMI' : `${s.count} EMIs`}.`,
         priority: 1,
         url: '/emis',
@@ -174,7 +174,7 @@ export function buildPlan(input: PlanInput): PlannedNote[] {
           key: `evening:${d.instalmentId}`,
           at: istAt(d.dueDate, '20:00'),
           title: hide ? 'Did your EMI go through?' : `Did ${d.name} go through?`,
-          body: 'Open Kharcha so it can check for the debit message.',
+          body: 'Open Paisa Book so it can check for the debit message.',
           priority: 2,
           url: '/emis',
         });

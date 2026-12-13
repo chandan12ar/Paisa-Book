@@ -97,7 +97,7 @@ function exportPlan(plan: MonthPlan) {
           void (async () => {
             let file: File | null = null;
             try {
-              file = new File(Paths.cache, `kharcha-plan-${plan.month}.csv`);
+              file = new File(Paths.cache, `paisa-book-plan-${plan.month}.csv`);
               if (file.exists) file.delete();
               file.create();
               file.write(
@@ -346,7 +346,7 @@ function Hero({ plan, f }: { plan: MonthPlan; f: Fmt }) {
   if (plan.free == null) {
     label = 'Set up your plan';
     paise = null;
-    line = 'Add the money you have this month and Kharcha works out what you can pay back, after EMIs and spending.';
+    line = 'Add the money you have this month and Paisa Book works out what you can pay back, after EMIs and spending.';
   } else if (plan.free < 0) {
     label = 'Short this month';
     paise = -plan.free;
@@ -734,7 +734,7 @@ export function PlanView() {
       <EmptyState
         emoji="🧭"
         title="Your plan starts here"
-        line="Add your salary, EMIs or money you owe, or let a few weeks of bank messages come in, and Kharcha plans the month for you."
+        line="Add your salary, EMIs or money you owe, or let a few weeks of bank messages come in, and Paisa Book plans the month for you."
         primary={{ label: 'Add the money for this month', onPress: () => editMoney(plan) }}
         secondary={{ label: 'Add salary and debts', onPress: () => router.push('/money') }}
       />

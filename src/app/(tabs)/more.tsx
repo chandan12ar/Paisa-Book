@@ -85,7 +85,7 @@ export default function More() {
         />
         <ListRow
           title="Lock with phone passcode"
-          subtitle="Asks when you open Kharcha and after 1 minute away"
+          subtitle="Asks when you open Paisa Book and after 1 minute away"
           right={
             <Switch
               value={lockEnabled}

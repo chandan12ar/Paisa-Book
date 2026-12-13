@@ -50,12 +50,12 @@ export default function Backup() {
     try {
       const snap = await exportSnapshot(appCtx());
       const sealed = await sealBackup(utf8ToBytes(JSON.stringify(snap)), pass, { onProgress: (p) => setProgress(p) });
-      file = new File(Paths.cache, `kharcha-${todayIST()}.kharcha`);
+      file = new File(Paths.cache, `paisa-book-${todayIST()}.paisabook`);
       removeQuietly(file);
       file.create();
       file.write(sealed);
       await Sharing.shareAsync(file.uri, {
-        dialogTitle: 'Save your Kharcha backup',
+        dialogTitle: 'Save your Paisa Book backup',
         UTI: 'public.data',
         mimeType: 'application/octet-stream',
       });
@@ -100,7 +100,7 @@ export default function Backup() {
       setError(undefined);
     } catch (e) {
       safeLog('backup pick failed', String(e));
-      Alert.alert('Could not read the file', 'Pick a .kharcha file you saved earlier.');
+      Alert.alert('Could not read the file', 'Pick a .paisabook file you saved earlier.');
     }
   };
 
@@ -117,8 +117,8 @@ export default function Backup() {
           e.code === 'wrong_passphrase'
             ? 'Wrong passphrase, or the file was changed.'
             : e.code === 'unsupported'
-              ? 'This backup is from a newer version of Kharcha.'
-              : 'This is not a Kharcha backup.',
+              ? 'This backup is from a newer version of Paisa Book.'
+              : 'This is not a Paisa Book backup.',
         );
       } else {
         safeLog('backup open failed', String(e));
@@ -171,7 +171,7 @@ export default function Backup() {
                   'Restore stopped',
                   unchanged
                     ? 'Your data was not changed.'
-                    : 'Kharcha could not put its keys back. Close and reopen the app, then restore the backup again.',
+                    : 'Paisa Book could not put its keys back. Close and reopen the app, then restore the backup again.',
                 );
               } finally {
                 resumeRelaySync();
@@ -244,7 +244,7 @@ export default function Backup() {
       <SectionHeader title="Restore" />
       <Card>
         {!restoreText ? (
-          <Button label="Choose a .kharcha file" kind="secondary" onPress={() => void pick()} disabled={busy} />
+          <Button label="Choose a .paisabook file" kind="secondary" onPress={() => void pick()} disabled={busy} />
         ) : !preview ? (
           <>
             <TextField

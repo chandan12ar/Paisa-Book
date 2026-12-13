@@ -1,10 +1,10 @@
-# CLAUDE.md: Kharcha (private expense + EMI tracker for iPhone)
+# CLAUDE.md: Paisa Book (private expense + EMI tracker for iPhone)
 
 This file is the complete build spec. Claude Code builds the whole app from it, phase by phase, **without asking the owner questions**. Every product, design and technical decision below is already made. Constraint that shapes everything: **no paid Apple membership for now**. The app runs in **Expo Go** on Chandan's own iPhone, and automatic SMS capture works through a free, end-to-end-encrypted relay (section 8.2). Native features that need a paid build are an optional later phase. Where something is genuinely unknown, the default to use is written down; take it and note it in `PROGRESS.md`.
 
 Owner: Chandan (AI engineer, Mysuru). Builds on a **Windows 11 Intel i7 laptop** (no Mac). Tests on his **iPhone**. Uses Claude Code, Python, TypeScript, Git, GitHub (`chandan12ar`).
 
-Working name: **Kharcha** (Hindi/Kannada for "expense"). Keep the name in one constant (`src/config/app.ts` → `APP_NAME`) and `app.config.ts` so renaming is one edit.
+Working name: **Paisa Book** (Hindi/Kannada for "expense"). Keep the name in one constant (`src/config/app.ts` → `APP_NAME`) and `app.config.ts` so renaming is one edit.
 
 ---
 
@@ -14,7 +14,7 @@ Working name: **Kharcha** (Hindi/Kannada for "expense"). Keep the name in one co
 2. **Work in phases** (section 17). Finish a phase completely (code + tests + `npm run check` green) before starting the next. Commit at the end of each milestone with a clear message (`phase-2: EMI engine and alerts`).
 3. Keep `PROGRESS.md` up to date: phase status, what was built, deviations, known issues, what the owner must do by hand.
 4. **Stop only for things only a human can do**, listed in section 19 (Expo login, Apple account, scanning a QR on the iPhone, Shortcuts setup on the phone, real SMS samples). When you hit one, finish everything else that doesn't depend on it, write the exact steps for Chandan in `PROGRESS.md` → "Needs you", then continue with the next independent work.
-5. Never add a dependency that sends data off the device (analytics, crash reporting, ads, remote config). The only network traffic allowed: the Kharcha Relay (`src/relay/`), opt-in cloud AI (`src/net/`), and Expo's own dev server / EAS Update that delivers the app's JavaScript (code only, never user data). Section 13 lists the rest.
+5. Never add a dependency that sends data off the device (analytics, crash reporting, ads, remote config). The only network traffic allowed: the Paisa Book Relay (`src/relay/`), opt-in cloud AI (`src/net/`), and Expo's own dev server / EAS Update that delivers the app's JavaScript (code only, never user data). Section 13 lists the rest.
 6. Never commit secrets, real SMS, real statements, a database file or a backup file. Test fixtures are synthetic or fully redacted (section 8.7).
 7. TypeScript strict everywhere. No `any` without a comment explaining why.
 8. The old manual app (`github.com/chandan12ar/expense-tracker`) is **read-only reference**. Never push to it.
@@ -25,7 +25,7 @@ If the folder is empty except for this file:
 ```powershell
 git init -b main
 npx create-expo-app@latest . --template default   # TypeScript + Expo Router
-gh repo create chandan12ar/kharcha --private --source . --remote origin
+gh repo create chandan12ar/paisa-book --private --source . --remote origin
 ```
 Then restructure into the layout in section 5, add `PROGRESS.md`, commit `phase-0: scaffold`, and push. The repo must be **private**.
 
@@ -38,7 +38,7 @@ Then restructure into the layout in section 5, add `PROGRESS.md`, commit `phase-
 **Who:** Chandan first (salaried, pays almost everything by UPI through PhonePe, accounts at Union Bank of India and ICICI Bank plus others, several EMIs on AutoPay/NACH). Later: Indian salaried users who want automation without giving their data to an app that sells loans.
 
 **Principles (non-negotiable)**
-1. **Private by construction.** No app server holding user data, no account, no analytics. The only server is Chandan's own Kharcha Relay, which stores bank messages only as ciphertext it cannot decrypt, deletes them as soon as the app pulls them (7 days at most), and OTP messages are filtered out on the phone before anything is sent (and dropped again by the relay). Data otherwise leaves the phone only when the user exports it or turns on an opt-in feature that says exactly what is sent.
+1. **Private by construction.** No app server holding user data, no account, no analytics. The only server is Chandan's own Paisa Book Relay, which stores bank messages only as ciphertext it cannot decrypt, deletes them as soon as the app pulls them (7 days at most), and OTP messages are filtered out on the phone before anything is sent (and dropped again by the relay). Data otherwise leaves the phone only when the user exports it or turns on an opt-in feature that says exactly what is sent.
 2. **Automatic first, manual in two taps.**
 3. **Every number is explainable.** Tap any total and see the transactions behind it. Every auto-entry shows where it came from.
 4. **Spending ledger stays clean.** Transfers between own accounts, refunds, failed payments, income, lending and EMIs' principal are never double-counted as spending.
@@ -54,7 +54,7 @@ Then restructure into the layout in section 5, add `PROGRESS.md`, commit `phase-
 | Platform | iOS first. Code stays cross-platform so Android can follow (Android SMS reading is a later phase). |
 | Framework | **Expo (React Native) + TypeScript**, latest stable Expo SDK at build time. Expo Router (file-based, typed routes). |
 | Dev loop on Windows | Expo Go on the iPhone for everything in Phases 0–4 (no paid Apple membership). Daily use without the laptop: publish with **EAS Update** to a `production` channel and open that update in Expo Go (Expo's QR/URL for the update). Use the same channel URL every day: data saved under the local dev server URL and under the update URL can live in separate sandboxes, so treat dev-server data as test data. EAS Build is only for the optional native phase. Android emulator on Windows is allowed for UI smoke tests. |
-| SMS on iOS | **Relay mode (default, free):** Shortcuts automation "When I get a message containing …" → shortcut drops OTPs, then POSTs the text over HTTPS to **Kharcha Relay** (Cloudflare Worker + D1, free plan) → relay encrypts it to the phone's public key and stores only ciphertext → app pulls, decrypts, parses, acks → relay deletes. **Native mode (optional, paid Apple membership):** the same automation runs a Swift **App Intent** that writes to an on-device spool; no server. Fallbacks in both: paste messages, import a text file. |
+| SMS on iOS | **Relay mode (default, free):** Shortcuts automation "When I get a message containing …" → shortcut drops OTPs, then POSTs the text over HTTPS to **Paisa Book Relay** (Cloudflare Worker + D1, free plan) → relay encrypts it to the phone's public key and stores only ciphertext → app pulls, decrypts, parses, acks → relay deletes. **Native mode (optional, paid Apple membership):** the same automation runs a Swift **App Intent** that writes to an on-device spool; no server. Fallbacks in both: paste messages, import a text file. |
 | Database | **expo-sqlite** + **Drizzle ORM** (expo driver, `useLiveQuery`, bundled SQL migrations). In Expo Go: sensitive text columns encrypted by the app (section 13.2), because SQLCipher is not supported in Expo Go. **SQLCipher** for the whole file only in the optional native phase. |
 | Money | Integer **paise** (`number`, safe up to ₹90 trillion). Never floats for stored amounts. |
 | State | Drizzle live queries for data; **Zustand** for UI state (filters, sheets, privacy mode). No Redux. |
@@ -110,7 +110,7 @@ Diagram below shows Native mode (optional). The default Relay mode is in the not
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-**Relay mode** replaces the top box: Shortcuts → HTTPS POST → Kharcha Relay (encrypts to the phone's public key, stores ciphertext ≤ 7 days) → app pulls → decrypts → same pipeline → ack → relay deletes.
+**Relay mode** replaces the top box: Shortcuts → HTTPS POST → Paisa Book Relay (encrypts to the phone's public key, stores ciphertext ≤ 7 days) → app pulls → decrypts → same pipeline → ack → relay deletes.
 
 **Layering rule:** `src/core/**` is pure TypeScript with **no React Native or Expo imports** (dates via `date-fns`, maths, parsing, EMI engine, categoriser, importers). Everything there is unit-tested on Windows with plain Jest. `src/data/**` wraps SQLite/Drizzle. `src/features/**` holds hooks + screens per feature. `src/ui/**` is the design system.
 
@@ -119,7 +119,7 @@ Diagram below shows Native mode (optional). The default Relay mode is in the not
 ## 5. Repo layout
 
 ```
-kharcha/
+paisa-book/
   CLAUDE.md  PROGRESS.md  README.md  SECURITY.md
   app.config.ts  eas.json  package.json  tsconfig.json  drizzle.config.ts  jest.config.js
   app/                          # Expo Router routes
@@ -235,17 +235,17 @@ Seed rules (`core/categorise/defaults.ts`, lowercase substrings): swiggy, zomato
 | | **Relay mode** (default, free) | **Native mode** (optional, later) |
 |---|---|---|
 | Needs | Expo Go + free Cloudflare account | Paid Apple Developer Program + EAS dev build |
-| Path | Shortcuts automation → HTTPS POST → Kharcha Relay (Cloudflare Worker) encrypts to the phone's public key → app pulls, decrypts, deletes | Shortcuts automation → App Intent (Swift, in app) → spool file on phone |
+| Path | Shortcuts automation → HTTPS POST → Paisa Book Relay (Cloudflare Worker) encrypts to the phone's public key → app pulls, decrypts, deletes | Shortcuts automation → App Intent (Swift, in app) → spool file on phone |
 | Server sees plaintext | Briefly in memory while encrypting (TLS ends at Cloudflare). Never stored in plaintext. | Never |
 | Phases | 1 onward | 5 (optional) |
 
 Other sources in both modes: paste messages (Inbox → "Paste messages"; one message per blank-line-separated chunk), text-file import (`---` separated, via `expo-document-picker`), bank statement CSV (Phase 4), manual add, legacy v15 JSON (Phase 1).
 
-### 8.2 Kharcha Relay (Cloudflare Worker + D1, free plan)
+### 8.2 Paisa Book Relay (Cloudflare Worker + D1, free plan)
 
 Why Cloudflare: Workers Free gives 100,000 requests/day; D1 Free gives 5 GB, 5 million rows read and 100,000 rows written per day; it doesn't pause when idle (Supabase's free tier pauses inactive projects). One person's bank SMS is a few dozen requests a day. Since 1 Sep 2026 D1 queries fail (not bill) past the daily free limits, so there is no surprise cost. Check the current limits on Cloudflare's pricing page when deploying and note them in `PROGRESS.md`.
 
-**Folder:** `relay/` (own `package.json`, TypeScript, `wrangler.toml`, Vitest tests with `@cloudflare/vitest-pool-workers`). Deployed URL: `https://kharcha-relay.<subdomain>.workers.dev` (HTTPS only; workers.dev is HTTPS by default).
+**Folder:** `relay/` (own `package.json`, TypeScript, `wrangler.toml`, Vitest tests with `@cloudflare/vitest-pool-workers`). Deployed URL: `https://paisa-book-relay.<subdomain>.workers.dev` (HTTPS only; workers.dev is HTTPS by default).
 
 **wrangler.toml essentials:** `compatibility_date` = deploy date; D1 binding `DB`; `[observability] enabled = false` (no Workers Logs of requests); no `tail_consumers`; secret `PAIRING_SECRET` via `wrangler secret put` (never in the file); optional cron `0 3 * * *` for cleanup if the free plan allows it, otherwise cleanup runs on every request (below).
 
@@ -282,27 +282,27 @@ CREATE TABLE rate (bucket TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NO
 
 **Encryption (the relay can't read stored messages):**
 - Pairing: the app generates a P-256 key pair with `@noble/curves` (`p256`), keeps the private key in `expo-secure-store` (`keychainAccessible: WHEN_UNLOCKED_THIS_DEVICE_ONLY`), and sends only the public key.
-- Worker, per message, using WebCrypto: generate ephemeral ECDH P-256 key pair → `deriveBits` with the device public key (256 bits = shared x-coordinate) → HKDF-SHA-256 (salt = raw ephemeral public key bytes, info = `"kharcha-relay-v1"`, 32 bytes) → AES-256-GCM, random 12-byte IV, AAD = message `id` → plaintext JSON `{ v:1, text, sender, ts, receivedAt }`.
+- Worker, per message, using WebCrypto: generate ephemeral ECDH P-256 key pair → `deriveBits` with the device public key (256 bits = shared x-coordinate) → HKDF-SHA-256 (salt = raw ephemeral public key bytes, info = `"paisa-book-relay-v1"`, 32 bytes) → AES-256-GCM, random 12-byte IV, AAD = message `id` → plaintext JSON `{ v:1, text, sender, ts, receivedAt }`.
 - App: `p256.getSharedSecret(priv, eph)` → drop the first byte (prefix) to get the 32-byte x-coordinate → same HKDF (`@noble/hashes/hkdf`) → AES-GCM decrypt (`@noble/ciphers/aes` `gcm`) with AAD = id. A decrypt failure = discard + ack + log "corrupt message" (redacted).
 - Shared test vectors: `relay/test/vectors.json` generated by the Worker tests and verified by the app's Jest tests, so both sides provably agree.
 - Plaintext exists only in the Worker's memory during one request. Cloudflare terminates TLS, so Cloudflare as a company could technically see it in transit: say this plainly in SECURITY.md and on the Auto-capture screen.
 
 **App side (`src/relay/`):** `pair.ts` (onboarding/Settings → Auto-capture: user pastes relay URL + pairing secret once; app generates key pair + 32-byte pull token, stores both in SecureStore, calls `/v1/pair`, then shows the ingest token with a "Copy for Shortcut" button and the Shortcut guide), `client.ts` (pull → decrypt → `core/ingest/pipeline` → commit → ack; idempotent by `rawHash`), runs on launch, on foreground, on pull-to-refresh, and every 60 s while the app is open. Pairing secret is not stored after pairing. Network code lives only in `src/net/` and `src/relay/` (lint rule allows both).
 
-**Owner deploy steps (Windows, written into README):** `npm i -g wrangler` → `wrangler login` (free Cloudflare account) → `cd relay && npx wrangler d1 create kharcha-relay` (paste id into wrangler.toml) → `npx wrangler d1 migrations apply kharcha-relay --remote` → `npx wrangler secret put PAIRING_SECRET` (a long random string; Claude Code prints one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`) → `npx wrangler deploy` → open Kharcha → More → Auto-capture → paste URL + pairing secret.
+**Owner deploy steps (Windows, written into README):** `npm i -g wrangler` → `wrangler login` (free Cloudflare account) → `cd relay && npx wrangler d1 create paisa-book-relay` (paste id into wrangler.toml) → `npx wrangler d1 migrations apply paisa-book-relay --remote` → `npx wrangler secret put PAIRING_SECRET` (a long random string; Claude Code prints one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`) → `npx wrangler deploy` → open Paisa Book → More → Auto-capture → paste URL + pairing secret.
 
 ### 8.3 Shortcuts setup for Relay mode (shown in-app on the Auto-capture screen)
 
 Build one shortcut, then three automations that run it.
 
-**Shortcut "Kharcha Capture"** (Shortcuts → + ):
+**Shortcut "Paisa Book Capture"** (Shortcuts → + ):
 1. *Receive* **Text** input from Share Sheet / Automations (Shortcut Input).
 2. *Match Text*: pattern `(?i)\b(otp|one[\s-]?time password|verification code|do not share|cvv)\b` in **Shortcut Input**.
 3. *If* **Matches** has any value → *Stop This Shortcut*. *End If*. (OTP messages never leave the phone.)
-4. *Get Contents of URL*: URL `https://kharcha-relay.<subdomain>.workers.dev/v1/ingest`, Method **POST**, Headers `Authorization` = `Bearer <ingest token>`, `Content-Type` = `application/json`, Request Body **JSON**: `text` = Shortcut Input, `sender` = Shortcut Input → Sender (if the field isn't offered, leave it out), `ts` = Current Date (ISO 8601).
-5. Optional heads-up: *Match Text* `(?i)\b(nach|autopay|auto pay|mandate|emi)\b` → *If* has value → *Show Notification* "EMI-type debit seen. Open Kharcha to check." (stays on the phone).
+4. *Get Contents of URL*: URL `https://paisa-book-relay.<subdomain>.workers.dev/v1/ingest`, Method **POST**, Headers `Authorization` = `Bearer <ingest token>`, `Content-Type` = `application/json`, Request Body **JSON**: `text` = Shortcut Input, `sender` = Shortcut Input → Sender (if the field isn't offered, leave it out), `ts` = Current Date (ISO 8601).
+5. Optional heads-up: *Match Text* `(?i)\b(nach|autopay|auto pay|mandate|emi)\b` → *If* has value → *Show Notification* "EMI-type debit seen. Open Paisa Book to check." (stays on the phone).
 
-**Automations** (Automation → + → Message): Message Contains **debited** → Run Immediately (Notify When Run off) → *Run Shortcut* "Kharcha Capture" with Shortcut Input. Repeat for **credited** and **Rs**. Duplicates are harmless (dedupe by hash).
+**Automations** (Automation → + → Message): Message Contains **debited** → Run Immediately (Notify When Run off) → *Run Shortcut* "Paisa Book Capture" with Shortcut Input. Repeat for **credited** and **Rs**. Duplicates are harmless (dedupe by hash).
 Notes to show in-app: the Sender filter only lists Contacts, so keyword triggers are used; the first run asks Allow → Always Allow for the relay URL; after an iPhone restart unlock once; the phone needs internet when the SMS arrives (if the POST fails, the message is still in Messages and can be pasted). The ingest token sits inside the Shortcut: if it leaks, someone could only add fake entries (they land in review), never read anything; rotate by re-pairing.
 "Test capture" button: shows the steps to text yourself "Rs.1 debited test" from another phone, then pull and show the result. Capture health card: "Last message received: 3 min ago · Relay OK".
 
@@ -317,7 +317,7 @@ import Foundation
 @available(iOS 16.0, *)
 struct LogBankMessageIntent: AppIntent {
   static var title: LocalizedStringResource = "Log Bank Message"
-  static var description = IntentDescription("Saves a bank or UPI message to Kharcha on this iPhone. Nothing is sent anywhere.")
+  static var description = IntentDescription("Saves a bank or UPI message to Paisa Book on this iPhone. Nothing is sent anywhere.")
   static var openAppWhenRun: Bool = false
 
   @Parameter(title: "Message") var message: String
@@ -390,7 +390,7 @@ module.exports = function withBankMessageIntent(config) {
 
 #### Native-mode automations
 Create 3 personal automations (Shortcuts → Automation → + → Message):
-1. Message Contains **debited** → Run Immediately, Notify When Run off → action **Log Bank Message** (Kharcha), Message = *Shortcut Input → Content*, Sender = *Shortcut Input → Sender*.
+1. Message Contains **debited** → Run Immediately, Notify When Run off → action **Log Bank Message** (Paisa Book), Message = *Shortcut Input → Content*, Sender = *Shortcut Input → Sender*.
 2. Same with **credited**.
 3. Same with **Rs** (catches "Sent Rs.120 …" UPI formats). Duplicates across automations are harmless (dedupe by hash).
 Notes to show: the Sender filter only lists Contacts, so keyword triggers are used; first run asks Allow → Always Allow; after an iPhone restart, unlock once before messages are captured. iOS 27+: optional Notification automation for PhonePe/bank apps runs the same intent.
@@ -523,7 +523,7 @@ Templates (respect "Notification privacy": when on, hide amounts → "EMI due to
 - Shortfall: section 10.5.
 Quiet hours delay non-urgent alerts to 07:00. `alerts_log` prevents repeats.
 
-**Timing in Relay mode:** scheduled reminders (T-3, T-1, due day, weekly review) fire with the app closed. Alerts that depend on a new message (paid, double debit, shortfall from a fresh balance, missed) fire when the app next syncs with the relay: on launch, on foreground, on pull-to-refresh, every 60 s while open. To cover the gap, the Shortcut shows its own on-phone notification for NACH/AutoPay/EMI debits (section 8.3, step 4), and the T-0 evening check (20:00) reminds the user to open Kharcha if no debit has been synced for an EMI due that day. Tapping opens the relevant screen (deep link via Expo Router).
+**Timing in Relay mode:** scheduled reminders (T-3, T-1, due day, weekly review) fire with the app closed. Alerts that depend on a new message (paid, double debit, shortfall from a fresh balance, missed) fire when the app next syncs with the relay: on launch, on foreground, on pull-to-refresh, every 60 s while open. To cover the gap, the Shortcut shows its own on-phone notification for NACH/AutoPay/EMI debits (section 8.3, step 4), and the T-0 evening check (20:00) reminds the user to open Paisa Book if no debit has been synced for an EMI due that day. Tapping opens the relevant screen (deep link via Expo Router).
 
 ---
 
@@ -537,7 +537,7 @@ Quiet hours delay non-urgent alerts to 07:00. `alerts_log` prevents repeats.
 | Data exfiltration by dependencies | Dependency allow-list (this file); no analytics/crash/ads SDKs; network calls only in `src/relay/` (the user's own relay) and `src/net/` (opt-in); ESLint rule enforces it; `SECURITY.md` lists every package that can do network I/O (expo-notifications has no remote token request because we never call `getExpoPushTokenAsync`) |
 | Sensitive data at rest beyond need | OTPs never stored; raw SMS not stored by default (only hash + parsed fields); optional "keep raw text 30 days" for debugging, encrypted with the DB; only last 4 digits of accounts/cards; no PINs, passwords, full card numbers ever (parser discards long digit runs other than references) |
 | Malicious message injection (fake "debited" SMS) | Messages only create entries, never trigger payments; unknown senders/accounts → needs_review; amounts > ₹1,00,000 from unrecognised senders → needs_review |
-| Backup theft | Backups encrypted: scrypt (N=2^17, r=8, p=1) → 256-bit key → XChaCha20-Poly1305 (`@noble/ciphers`), file `.kharcha` with header {v, salt, nonce}; passphrase never stored; strength meter; restore verifies MAC before touching data |
+| Backup theft | Backups encrypted: scrypt (N=2^17, r=8, p=1) → 256-bit key → XChaCha20-Poly1305 (`@noble/ciphers`), file `.paisabook` with header {v, salt, nonce}; passphrase never stored; strength meter; restore verifies MAC before touching data |
 | Logs leaking data | `src/security/privacy.ts` `redact()` used by all logging; no `console.log` of txns/messages in production builds (babel plugin strips console in prod) |
 | Supply chain | Lockfile committed, `npm audit` in `check`, pinned versions. JS updates only from Chandan's own EAS project via EAS Update (needed to run in Expo Go without the laptop); no third-party OTA/remote-config services. Relay has its own lockfile and `npm audit`. |
 | Relay: stolen ingest token | Can only add fake messages (no read access); those land as `needs_review` when the sender/account is unknown, never trigger payments; rotate the token from Settings → Auto-capture (re-pair). |
@@ -587,7 +587,7 @@ Tab bar (5): **Home**, **Activity**, **EMIs**, **Insights**, **More**. A floatin
 ### 14.4 Onboarding (first launch, skippable after step 2)
 1. Welcome: "Every rupee, automatically. Your data never leaves this phone." → Continue.
 2. Lock: enable app lock with the device passcode (Face ID in the native build), explain why → Enable / Later.
-2a. Auto-capture: pair with Kharcha Relay (paste URL + pairing secret) and follow the Shortcut guide → Set up / Later.
+2a. Auto-capture: pair with Paisa Book Relay (paste URL + pairing secret) and follow the Shortcut guide → Set up / Later.
 3. Accounts: add Union Bank, ICICI, others (name, last 4, type); "Import from my old app" (v15 JSON) shortcut here.
 4. EMIs: add your EMIs now (quick form) or "I'll do it later".
 5. Auto-capture: if Expo Go → explain paste/file bridge and that full auto-capture arrives with the app build; if dev/prod build → step-by-step Shortcuts guide + "Test it" check.
@@ -595,7 +595,7 @@ Then Home with a checklist card ("3 of 5 done") until complete.
 
 ### 14.5 Empty states (copy)
 - Activity: "No spending yet. Paste a bank SMS or add one by hand." [Paste messages] [Add expense]
-- EMIs: "Add your EMIs and Kharcha will remind you before every due date and catch double debits." [Add EMI]
+- EMIs: "Add your EMIs and Paisa Book will remind you before every due date and catch double debits." [Add EMI]
 - Insights: "Insights appear after your first week of spending."
 - Review: "All caught up ✓"
 - Inbox unrecognised: "Every message understood."
@@ -661,7 +661,7 @@ UI tests (RNTL): Add expense flow, Review swipe confirm, Add EMI form validation
 | Phase | Scope | Runs in |
 |---|---|---|
 | **0 Scaffold** | Repo, Expo Router tabs, theme tokens + components skeleton, Drizzle + migrations, Jest, ESLint (network rule), fieldcrypt + app lock, `relay/` package skeleton, PROGRESS.md, SECURITY.md, README with Windows setup | Expo Go |
-| **1 Ledger + auto-capture** | Schema, repos, accounts, manual add/edit/split/undo, Activity + search, Inbox (paste + text-file import), classify/parse/dedupe/transfers/refunds pipeline with fixtures, v15 import, **Kharcha Relay** (Worker + D1 + tests + vectors), pairing screen, pull/decrypt/ack client, Auto-capture setup guide (Shortcut steps from 8.3), capture health card | Expo Go + free Cloudflare |
+| **1 Ledger + auto-capture** | Schema, repos, accounts, manual add/edit/split/undo, Activity + search, Inbox (paste + text-file import), classify/parse/dedupe/transfers/refunds pipeline with fixtures, v15 import, **Paisa Book Relay** (Worker + D1 + tests + vectors), pairing screen, pull/decrypt/ack client, Auto-capture setup guide (Shortcut steps from 8.3), capture health card | Expo Go + free Cloudflare |
 | **2 EMIs & bills** | Obligations CRUD, schedule, matching, doubles, missed, shortfall, detection suggestions, payoff, EMI tab UI, local notifications, weekly review | Expo Go |
 | **3 Smart categories** | Rules, merchant memory, Bayes, review queue, bulk re-categorise, merchant nicknames, person vs shop | Expo Go |
 | **4 Polish & insights** | Encrypted backup/restore + weekly backup reminder, Home (safe to spend, wallet), Insights, budgets/limits, Money (income/lends/goals), onboarding, empty states, accessibility pass, performance pass, CSV statement import | Expo Go |
@@ -686,8 +686,8 @@ UI tests (RNTL): Add expense flow, Review swipe confirm, Add EMI form validation
 
 1. Scan the Expo QR with his iPhone (each phase's acceptance check on device).
 2. `npx expo login` / `eas login` (his Expo account).
-3. Phase 1 relay: create a free Cloudflare account (no payment card), `npx wrangler login`, then run the deploy steps in 8.2 (Claude Code prepares every command; he runs the login and approves). Paste the Worker URL and pairing secret into Kharcha's pairing screen.
-4. Build the "Kharcha Capture" shortcut and the 3 automations on his iPhone (section 8.3; the in-app guide shows the ingest token with a Copy button), then tap "Test capture".
+3. Phase 1 relay: create a free Cloudflare account (no payment card), `npx wrangler login`, then run the deploy steps in 8.2 (Claude Code prepares every command; he runs the login and approves). Paste the Worker URL and pairing secret into Paisa Book's pairing screen.
+4. Build the "Paisa Book Capture" shortcut and the 3 automations on his iPhone (section 8.3; the in-app guide shows the ingest token with a Copy button), then tap "Test capture".
 5. Publish for daily use: `eas login`, `eas update --channel production`, open it in Expo Go and keep using that entry.
 6. Optional, later: join the Apple Developer Program and register his iPhone (`eas device:create`) for Phase 5.
 7. Export his v15 backup JSON from the old app (More → Backup) and import it.

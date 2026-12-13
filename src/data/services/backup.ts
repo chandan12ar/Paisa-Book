@@ -45,7 +45,7 @@ export async function exportSnapshot(ctx: RepoCtx, now = new Date()): Promise<Sn
     tables[t] = rows;
   }
   return {
-    app: 'kharcha',
+    app: 'paisa-book',
     v: 1,
     createdAt: now.toISOString(),
     keys: { dataKey: toBase64(ctx.keys.dataKey), indexKey: toBase64(ctx.keys.indexKey) },

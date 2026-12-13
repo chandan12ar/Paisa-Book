@@ -1,5 +1,5 @@
 /**
- * Extra answers the "Kharcha Capture" Shortcut can send with a bank SMS: what it was (a category name),
+ * Extra answers the "Paisa Book Capture" Shortcut can send with a bank SMS: what it was (a category name),
  * who it was for and a short note. All optional; a message with none of them is an ordinary capture.
  */
 import { parseForWhom, type ForWhom } from './for-whom';

@@ -1,5 +1,5 @@
 /**
- * Kharcha Relay (CLAUDE.md §8.2). Receives bank SMS from the owner's iPhone Shortcut, encrypts each one to the
+ * Paisa Book Relay (CLAUDE.md §8.2). Receives bank SMS from the owner's iPhone Shortcut, encrypts each one to the
  * paired phone's public key, keeps only ciphertext for at most 7 days, and deletes it once the app acks.
  * Never logs bodies, tokens or headers. Errors are generic.
  */

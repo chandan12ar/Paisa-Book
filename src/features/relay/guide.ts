@@ -10,7 +10,7 @@ export function shortcutSteps(
     {
       title: 'Open Shortcuts → tap +',
       detail:
-        'Name the new shortcut "Kharcha Capture". In its settings, turn on "Show in Share Sheet" and accept Text.',
+        'Name the new shortcut "Paisa Book Capture". In its settings, turn on "Show in Share Sheet" and accept Text.',
     },
     {
       title: 'Add "Match Text"',
@@ -27,13 +27,13 @@ export function shortcutSteps(
     {
       title: 'Optional heads-up for EMIs',
       detail:
-        'Add another Match Text with this pattern, and If it matches, Show Notification "EMI-type debit seen. Open Kharcha to check."',
+        'Add another Match Text with this pattern, and If it matches, Show Notification "EMI-type debit seen. Open Paisa Book to check."',
       copy: { label: 'Copy EMI pattern', value: EMI_HINT_REGEX },
     },
     {
       title: 'Create 3 automations',
       detail:
-        'Automation → + → Message. "Message Contains" debited → Run Immediately, Notify When Run off → Run Shortcut "Kharcha Capture" with Shortcut Input. Repeat for credited and Rs. Duplicates are fine.',
+        'Automation → + → Message. "Message Contains" debited → Run Immediately, Notify When Run off → Run Shortcut "Paisa Book Capture" with Shortcut Input. Repeat for credited and Rs. Duplicates are fine.',
     },
   ];
 }
@@ -41,11 +41,11 @@ export function shortcutSteps(
 export const SHORTCUT_NOTES = [
   'The first run asks to allow the relay address: choose Always Allow.',
   'After an iPhone restart, unlock once before messages are captured.',
-  'If the phone is offline when the SMS arrives, paste it into Kharcha later.',
+  'If the phone is offline when the SMS arrives, paste it into Paisa Book later.',
   'The ingest token can only add entries (they land in review), never read anything. If it leaks, pair again.',
 ];
 
-/** The categories offered in the Shortcut's first menu (names Kharcha matches to your categories). */
+/** The categories offered in the Shortcut's first menu (names Paisa Book matches to your categories). */
 export const QUICK_TAG_MENU_CATEGORIES = [
   'Food',
   'Daily Essentials',
@@ -61,7 +61,7 @@ export const QUICK_TAG_MENU_WHO = ['Self', 'Family', 'Friends', 'Other'];
 export const QUICK_TAG_INTRO =
   'Right after you pay, your iPhone can ask what it was, who it was for and a short note. Your SMS is already sent in step 4, so skipping these questions never loses a payment.';
 
-/** Extra steps at the end of "Kharcha Capture" for Quick tag (CLAUDE.md §8.3, optional). */
+/** Extra steps at the end of "Paisa Book Capture" for Quick tag (CLAUDE.md §8.3, optional). */
 export function quickTagSteps(
   url: string,
 ): { title: string; detail: string; copy?: { label: string; value: string } }[] {
@@ -90,7 +90,7 @@ export function quickTagSteps(
     {
       title: 'Add a second "Get Contents of URL"',
       detail:
-        'Same address, method and headers as step 4. Request Body JSON: text = Shortcut Input, ts = Current Date, category = Category, forWhom = ForWhom, note = Note. Kharcha matches it to the payment it already has.',
+        'Same address, method and headers as step 4. Request Body JSON: text = Shortcut Input, ts = Current Date, category = Category, forWhom = ForWhom, note = Note. Paisa Book matches it to the payment it already has.',
       copy: { label: 'Copy URL', value: `${url}/v1/ingest` },
     },
   ];
@@ -98,7 +98,7 @@ export function quickTagSteps(
 
 export const QUICK_TAG_NOTES = [
   'iOS may not show the questions straight away. If a notification says the automation is running, tap it to see the menus.',
-  'Tap Skip, or ignore the questions, and nothing extra is sent. The payment is still in Kharcha, and the app asks the same questions when you open it.',
+  'Tap Skip, or ignore the questions, and nothing extra is sent. The payment is still in Paisa Book, and the app asks the same questions when you open it.',
   'One SMS can start two automations (say "debited" and "Rs"), so you may be asked twice. Answer once and Skip the other: only the first answer is used.',
   'Your answers are encrypted together with the SMS, like the message itself.',
 ];
