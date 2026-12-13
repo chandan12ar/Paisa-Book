@@ -76,8 +76,8 @@ Your KYC is updated successfully. Thank you for banking with us.
 Dear Customer, your cheque book has been dispatched.
 # expect: {"class":"unrecognised"}
 ---
-Rs   1,250.00   debited   from   A/c   XX0021   on   05-12-2026   at   DMART   MYSURU
-# expect: {"class":"debit","amount":125000,"last4":"0021","merchant":"DMART MYSURU"}
+Rs   1,250.00   debited   from   A/c   XX0021   on   05-12-2026   at   DMART   PUNE
+# expect: {"class":"debit","amount":125000,"last4":"0021","merchant":"DMART PUNE"}
 ---
 INR 50000 credited to A/c XX0021 on 03-12-2026 from KIRAN RENT SHARE
 # expect: {"class":"credit","amount":5000000,"last4":"0021","merchant":"KIRAN RENT SHARE","date":"2026-12-03"}

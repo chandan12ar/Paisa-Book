@@ -16,3 +16,5 @@ export { TextField } from './TextField';
 export { ToastHost } from './ToastHost';
 export { Ring } from './Ring';
 export { MonthPicker, MonthSwitcher } from './MonthSwitcher';
+export { Eyebrow } from './Eyebrow';
+export { StatRow, StatTile } from './StatTile';

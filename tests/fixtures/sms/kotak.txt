@@ -8,8 +8,8 @@ Received Rs.500.00 in your Kotak Bank AC X0012 from ravi@okaxis on 04-12-26.UPI 
 Rs.1,499.00 debited from Kotak Bank AC X0012 towards NACH SNAPMINT FINANCIAL on 03-12-26. Ref TEST880013.
 # expect: {"class":"debit","amount":149900,"last4":"0012","merchant":"NACH SNAPMINT FINANCIAL","ref":"TEST880013","channel":"nach"}
 ---
-Rs.2,000.00 withdrawn from Kotak Bank AC X0012 at ATM MYSURU on 01-12-26. Avl bal Rs.5,000.00
-# expect: {"class":"debit","amount":200000,"merchant":"ATM MYSURU","channel":"atm","bal":500000}
+Rs.2,000.00 withdrawn from Kotak Bank AC X0012 at ATM PUNE on 01-12-26. Avl bal Rs.5,000.00
+# expect: {"class":"debit","amount":200000,"merchant":"ATM PUNE","channel":"atm","bal":500000}
 ---
 Rs.65,000.00 credited to Kotak Bank AC X0012 on 01-12-26 by NEFT from ACME TECH PVT LTD. Ref TEST700003
 # expect: {"class":"credit","amount":6500000,"last4":"0012","merchant":"ACME TECH PVT LTD","ref":"TEST700003","channel":"neft"}
@@ -41,8 +41,8 @@ Sent Rs.10,000.00 from Kotak Bank AC X0012 to MEENA S via IMPS on 04-12-26. Ref 
 Aapke Kotak Bank AC X0012 se Rs.40.00 bheje gaye chai.wala@ybl ko on 06-12-26. UPI Ref TEST334455
 # expect: {"class":"debit","amount":4000,"last4":"0012","merchant":"chai.wala@ybl","ref":"TEST334455"}
 ---
-Rs.1,234.56 spent on Kotak Bank Credit Card XX0045 at DECATHLON MYSURU on 04-12-26.
-# expect: {"class":"debit","amount":123456,"card":"0045","merchant":"DECATHLON MYSURU","date":"2026-12-04"}
+Rs.1,234.56 spent on Kotak Bank Credit Card XX0045 at DECATHLON PUNE on 04-12-26.
+# expect: {"class":"debit","amount":123456,"card":"0045","merchant":"DECATHLON PUNE","date":"2026-12-04"}
 ---
 # sender: VM-KOTAKB
 Rs.2,340.00 debited from Kotak Bank a/c XX0012 on 05-Dec-26 towards NACH-BAJAJ FINANCE. Avl bal Rs.6,660.00
@@ -57,8 +57,8 @@ Spent Rs.450.00 on Kotak Credit Card x0045 at ZOMATO on 05/12/2026. Avl limit Rs
 Sent Rs.250.00 from Kotak Bank AC X0012 to MEENA S on 05-12-26.UPI Ref TEST650002. Not you, call the bank
 # expect: {"class":"debit","amount":25000,"last4":"0012","merchant":"MEENA S","ref":"TEST650002","channel":"upi"}
 ---
-Rs.2000 withdrawn from Kotak Bank a/c XX0012 at ATM MYSURU on 04-12-26. Avl bal Rs.4,660.00
-# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM MYSURU","channel":"atm","bal":466000,"date":"2026-12-04"}
+Rs.2000 withdrawn from Kotak Bank a/c XX0012 at ATM PUNE on 04-12-26. Avl bal Rs.4,660.00
+# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM PUNE","channel":"atm","bal":466000,"date":"2026-12-04"}
 ---
 Kotak Bank: Avail instant personal loan up to Rs 5 lakh at low interest. T&C apply.
 # expect: {"class":"promo"}

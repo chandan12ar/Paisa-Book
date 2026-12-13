@@ -80,7 +80,10 @@ export function Donut({
             )}
           </G>
         </Svg>
-        <View pointerEvents="none" style={{ position: 'absolute', alignItems: 'center', maxWidth: size - thickness * 2 - 16 }}>
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', alignItems: 'center', maxWidth: size - thickness * 2 - 16 }}
+        >
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             {focused ? focused.label : centerLabel}
           </Text>
@@ -115,12 +118,18 @@ export function Donut({
               {s.icon ? (
                 <IconTile name={s.icon} color={s.color} size={32} />
               ) : (
-                <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: s.color, marginHorizontal: 10 }} />
+                <View
+                  style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: s.color, marginHorizontal: 10 }}
+                />
               )}
               <Text variant="subhead" numberOfLines={1} style={{ flex: 1 }}>
                 {s.label}
               </Text>
-              <Text variant="footnote" tone="secondary" style={{ fontVariant: ['tabular-nums'], minWidth: 36, textAlign: 'right' }}>
+              <Text
+                variant="footnote"
+                tone="secondary"
+                style={{ fontVariant: ['tabular-nums'], minWidth: 36, textAlign: 'right' }}
+              >
                 {pct(s.value)}%
               </Text>
               <Text variant="subhead" style={{ fontVariant: ['tabular-nums'], minWidth: 84, textAlign: 'right' }}>

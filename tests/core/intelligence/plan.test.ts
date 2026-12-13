@@ -43,8 +43,8 @@ const debt = (o: Partial<Debt>): Debt => ({
   ...o,
 });
 
-/** The example from the brief: owes ₹40,000 to people, has ₹35,000 this month, EMIs and AI subscriptions. */
-function chandanExample(over: Partial<PlanInput> = {}): PlanInput {
+/** A sample month: money owed to people, salary, EMIs and an AI subscription. */
+function sampleMonth(over: Partial<PlanInput> = {}): PlanInput {
   const history: PlanTxn[] = [];
   for (const m of ['2026-09', '2026-10', '2026-11']) {
     history.push(
@@ -146,7 +146,7 @@ function chandanExample(over: Partial<PlanInput> = {}): PlanInput {
 
 describe('intelligence: month plan', () => {
   it('works out free money and what to pay people, with every step kept', () => {
-    const p = buildPlan(chandanExample());
+    const p = buildPlan(sampleMonth());
     expect(p.money).toEqual({ amount: R(35000), source: 'set' });
     // EMIs 5,000 + 3,000; Claude 2,000; card bill left out (its spending is already everyday spending).
     expect(p.commitments).toMatchObject({ emis: R(8000), subscriptions: R(2000), bills: 0, total: R(10000) });
@@ -181,12 +181,12 @@ describe('intelligence: month plan', () => {
   });
 
   it('falls back to expected income, then average income, then asks', () => {
-    expect(buildPlan(chandanExample({ moneyOverride: null })).money).toEqual({ amount: R(60000), source: 'income' });
-    expect(buildPlan(chandanExample({ moneyOverride: null, incomeExpected: null })).money).toEqual({
+    expect(buildPlan(sampleMonth({ moneyOverride: null })).money).toEqual({ amount: R(60000), source: 'income' });
+    expect(buildPlan(sampleMonth({ moneyOverride: null, incomeExpected: null })).money).toEqual({
       amount: R(60000),
       source: 'average',
     });
-    const none = buildPlan(chandanExample({ moneyOverride: null, incomeExpected: null, txns: [] }));
+    const none = buildPlan(sampleMonth({ moneyOverride: null, incomeExpected: null, txns: [] }));
     expect(none.money.source).toBe('none');
     expect(none.free).toBeNull();
     expect(none.repay.thisMonth).toBe(0);
@@ -194,7 +194,7 @@ describe('intelligence: month plan', () => {
   });
 
   it('plans with this month’s pace when it is above usual', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     input.txns = [
       ...input.txns,
       tx({
@@ -221,7 +221,7 @@ describe('intelligence: month plan', () => {
   });
 
   it('flags a category running well above its usual month, with the saving', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     input.txns = [...input.txns, tx({ date: '2026-12-11', amount: R(3000) })];
     const p = buildPlan(input);
     const food = p.flags.find((f) => f.categoryId === 'cat_food_self')!;
@@ -235,12 +235,12 @@ describe('intelligence: month plan', () => {
   });
 
   it('does not flag small or normal changes', () => {
-    const p = buildPlan(chandanExample());
+    const p = buildPlan(sampleMonth());
     expect(p.flags).toEqual([]);
   });
 
   it('counts small food orders and suggests halving them', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     for (let i = 0; i < 7; i++) input.txns = [...input.txns, tx({ date: '2026-12-0' + (i + 1), amount: R(300) })];
     const p = buildPlan(input);
     expect(p.smallFood).toEqual({ count: 7, total: R(2100) });
@@ -249,13 +249,13 @@ describe('intelligence: month plan', () => {
   });
 
   it('warns when EMIs take over 40% of the money', () => {
-    const p = buildPlan(chandanExample({ moneyOverride: R(18000) }));
+    const p = buildPlan(sampleMonth({ moneyOverride: R(18000) }));
     const a = buildAdvice(p, fmt).find((x) => x.id === 'emi_share')!;
     expect(a.title).toBe('EMIs take 44% of your money');
   });
 
   it('keeps titles free of amounts, so privacy mode can show them', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     for (let i = 0; i < 7; i++) input.txns = [...input.txns, tx({ date: '2026-12-0' + (i + 1), amount: R(300) })];
     input.lent = [debt({ person: 'Arun', remaining: R(4000), dueDate: '2026-11-30' })];
     input.savingsGoalLeft = R(2000);
@@ -267,10 +267,10 @@ describe('intelligence: month plan', () => {
       ...cats,
       { id: 'cat_food_friends', name: 'Food – Friends', emoji: '🍕', group: 'Food & Drink', monthlyLimit: null },
     ];
-    const input = chandanExample({
+    const input = sampleMonth({
       categories: withFriends,
       txns: [
-        ...chandanExample().txns,
+        ...sampleMonth().txns,
         tx({ date: '2026-12-08', amount: R(1500), categoryId: 'cat_food_friends', forWhom: 'friends' }),
         tx({ date: '2026-12-09', amount: R(900), categoryId: 'cat_essentials', forWhom: 'family' }),
       ],
@@ -289,9 +289,9 @@ describe('intelligence: month plan', () => {
 
   it('does not note small or minor spending for others', () => {
     const p = buildPlan(
-      chandanExample({
+      sampleMonth({
         txns: [
-          ...chandanExample().txns,
+          ...sampleMonth().txns,
           tx({ date: '2026-12-08', amount: R(800), forWhom: 'friends' }),
           tx({ date: '2026-12-09', amount: R(1200), categoryId: 'cat_essentials', forWhom: 'family' }),
         ],
@@ -303,7 +303,7 @@ describe('intelligence: month plan', () => {
 
   it('reports money people owe you, and overdue ones', () => {
     const p = buildPlan(
-      chandanExample({
+      sampleMonth({
         lent: [
           debt({ person: 'Arun', remaining: R(4000), dueDate: '2026-11-30' }),
           debt({ person: 'Sam', remaining: R(1000) }),
@@ -315,7 +315,7 @@ describe('intelligence: month plan', () => {
   });
 
   it('exports the plan as CSV with the working', () => {
-    const p = buildPlan(chandanExample());
+    const p = buildPlan(sampleMonth());
     const csv = planToCsv(p, buildAdvice(p, fmt));
     expect(csv.split('\r\n')[0]).toBe('Month,Section,Item,Amount (INR),Note');
     expect(csv).toContain('2026-12,Plan,Free money,5300,');
@@ -328,7 +328,7 @@ describe('intelligence: month plan', () => {
 describe('intelligence: review fixes', () => {
   it('leaves a part month out of "usual" (tracking started mid-month)', () => {
     // Tracking started on 18 September: September is a part month, so only October and November count.
-    const input = chandanExample();
+    const input = sampleMonth();
     input.txns = input.txns.map((t) => (t.date.startsWith('2026-09') ? { ...t, date: '2026-09-18' } : t));
     const p = buildPlan(input);
     // Counting September would not change this example's average, but a light part month would pull it
@@ -339,11 +339,11 @@ describe('intelligence: review fixes', () => {
   });
 
   it('counts the first month when tracking started by day 5, and never months before it', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     input.txns = input.txns.map((t) => (t.date.startsWith('2026-09') ? { ...t, date: '2026-09-05' } : t));
     expect(buildPlan(input).everyday.monthsUsed).toBe(3);
     // Tracking started on 20 October: September has nothing and October is a part month.
-    const late = chandanExample();
+    const late = sampleMonth();
     late.txns = late.txns.filter((t) => !t.date.startsWith('2026-09'));
     late.txns = late.txns.map((t) => (t.date.startsWith('2026-10') ? { ...t, date: '2026-10-20' } : t));
     expect(buildPlan(late).everyday.monthsUsed).toBe(1);
@@ -352,14 +352,14 @@ describe('intelligence: review fixes', () => {
   });
 
   it('a month with only a salary credit is not history', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     input.txns = input.txns.filter((t) => !t.date.startsWith('2026-11') || t.kind === 'income');
     const p = buildPlan(input);
     expect(p.everyday).toMatchObject({ usual: R(18000), monthsUsed: 2 });
   });
 
   it('leaves a paid instalment with no matched debit out of the commitment totals', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     input.dues = input.dues.map((d) => (d.name === 'Bike loan' ? { ...d, hasPaidTxn: false } : d));
     const p = buildPlan(input);
     // Bike loan 5,000 was marked paid by hand: its debit is in everyday spending, so it isn't counted twice.
@@ -372,7 +372,7 @@ describe('intelligence: review fixes', () => {
   });
 
   it('never flags "above your usual ₹0"', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     // Shopping: nothing in earlier months (usual 0), 1,000 this month, no limit.
     input.categories = cats.map((c) => (c.id === 'cat_shopping' ? { ...c, monthlyLimit: null } : c));
     input.txns = [...input.txns, tx({ date: '2026-12-10', amount: R(1000), categoryId: 'cat_shopping' })];
@@ -381,7 +381,7 @@ describe('intelligence: review fixes', () => {
   });
 
   it('only subtracts refunds of everyday payments from everyday spending', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     const sub = tx({ id: 'sub_dec', date: '2026-12-05', amount: R(2000), categoryId: 'cat_ai_subs', linked: true });
     input.txns = [
       ...input.txns,
@@ -402,7 +402,7 @@ describe('intelligence: review fixes', () => {
   });
 
   it('keys merchant advice by payee id, so two payees with the same name stay apart', () => {
-    const input = chandanExample();
+    const input = sampleMonth();
     for (const [id, d] of [
       ['m_a', '12'],
       ['m_b', '13'],

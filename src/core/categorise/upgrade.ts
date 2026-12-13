@@ -8,7 +8,7 @@ import { DEFAULT_CATEGORIES, SYSTEM_CATEGORY_IDS } from './defaults';
 /** Bumped when the default set changes in a way existing installs must be moved to (one-time steps). */
 export const CATEGORY_SET_VERSION = 3;
 
-/** Set version 2 added his own list (Dec 2026); version 3 added Futsal as its own category. */
+/** Set version 2 added the Dec 2026 list; version 3 added Futsal as its own category. */
 export const FIRST_OWNER_SET_VERSION = 2;
 
 /** The default order before Dec 2026 (seed wrote sortOrder = index). Frozen: never edit. */

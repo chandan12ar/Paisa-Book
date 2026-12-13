@@ -202,8 +202,8 @@ export default function DataScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
           <IconTile name="refresh" color={t.colors.warning} size={36} />
           <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
-            Start fresh: clears every entry but keeps your accounts, categories, EMIs and settings. Handy after a
-            month of testing.
+            Start fresh: clears every entry but keeps your accounts, categories, EMIs and settings. Handy after a month
+            of testing.
           </Text>
         </View>
         <Button label="Start fresh" kind="secondary" onPress={startFresh} loading={busy} />

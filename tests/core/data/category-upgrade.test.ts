@@ -98,7 +98,15 @@ describe('category set upgrade: existing install', () => {
     expect(byId.get('cat_health')!.color).toBe('#5EEAD4');
     expect(byId.get('cat_people')!.color).toBe('#9FA8DA');
     expect(byId.get('cat_ai_subs')!.group).toBe('Tech');
-    for (const id of ['cat_futsal', 'cat_vehicle', 'cat_gym', 'cat_mysore_home', 'cat_shimoga_home', 'cat_appa', 'cat_bangalore'])
+    for (const id of [
+      'cat_futsal',
+      'cat_vehicle',
+      'cat_gym',
+      'cat_mysore_home',
+      'cat_shimoga_home',
+      'cat_appa',
+      'cat_bangalore',
+    ])
       expect(byId.get(id)).toBeTruthy();
     const order = (await listCategories(ctx.db)).map((c) => c.id);
     expect(order).toEqual(DEFAULT_CATEGORIES.filter((c) => !c.hidden).map((c) => c.id));
@@ -325,5 +333,45 @@ describe('category set upgrade: install already on set version 2', () => {
     const rules = await listRuleRows(ctx.db);
     const futsal = rules.filter((r) => r.categoryId === 'cat_futsal').map((r) => r.pattern);
     expect(futsal).toEqual(expect.arrayContaining(['futsal', 'turf']));
+  });
+});
+
+describe('neutral default names never touch an existing install', () => {
+  // The place and family categories were first shipped under other names. Installs keep whatever name they
+  // have: seed only inserts missing ids, and upgrades rename only names listed in legacyNames.
+  const KEPT: Record<string, string> = {
+    cat_bangalore: 'City D',
+    cat_mysore_home: 'Place A',
+    cat_shimoga_home: 'Place B',
+    cat_appa: 'Person C',
+  };
+
+  for (const version of ['2', String(CATEGORY_SET_VERSION)]) {
+    it(`keeps names, ids and entries on set version ${version}`, async () => {
+      const ctx = await makeTestCtx({ seed: false });
+      await seedV2Install(ctx);
+      for (const [id, name] of Object.entries(KEPT))
+        await ctx.db.update(categories).set({ name }).where(eq(categories.id, id));
+      await setSetting(ctx.db, SETTING_KEYS.categorySetVersion, version);
+      const txn = await insertTxn(ctx, { ...base, categoryId: 'cat_appa', source: 'manual' });
+
+      await seed(ctx.db as never);
+      await seed(ctx.db as never);
+
+      const byId = new Map((await listCategories(ctx.db, { includeHidden: true })).map((c) => [c.id, c]));
+      for (const [id, name] of Object.entries(KEPT)) expect(byId.get(id)?.name).toBe(name);
+      expect((await getTxn(ctx, txn))?.categoryId).toBe('cat_appa');
+    });
+  }
+
+  it('gives a fresh install the neutral names', async () => {
+    const ctx = await makeTestCtx();
+    const byId = new Map((await listCategories(ctx.db)).map((c) => [c.id, c.name]));
+    expect([
+      byId.get('cat_mysore_home'),
+      byId.get('cat_shimoga_home'),
+      byId.get('cat_appa'),
+      byId.get('cat_bangalore'),
+    ]).toEqual(['Family Home', 'Second Home', 'Family Support', 'City Trips']);
   });
 });

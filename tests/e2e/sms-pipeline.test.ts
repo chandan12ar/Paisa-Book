@@ -65,7 +65,11 @@ function fakeRelay(opts: { relayDropsSensitive?: boolean } = {}) {
   let failNextAck = false;
   let onAck: ((ids: string[]) => Promise<void>) | null = null;
 
-  const res = (status: number, body: unknown = {}) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+  const res = (status: number, body: unknown = {}) => ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  });
   const bearer = (h?: Record<string, string>) => (h?.Authorization ?? '').replace(/^Bearer /, '');
 
   const fetchImpl: FetchLike = async (input, init) => {
@@ -171,8 +175,7 @@ const ICICI_DEBIT =
   'ICICI Bank Acct XX055 debited for Rs 640.00 on 13-Dec-26; SWIGGY credited. UPI:TEST550001. Call the bank for dispute.';
 const ICICI_CREDIT =
   'Dear Customer, Acct XX055 is credited with Rs 1,250.00 on 13-Dec-26 from PRIYA SHARMA. UPI:TEST550002-ICICI Bank.';
-const UNION_OTP =
-  '482913 is your OTP for transaction of Rs.1,200.00 on Union Bank card. Do not share it with anyone.';
+const UNION_OTP = '482913 is your OTP for transaction of Rs.1,200.00 on Union Bank card. Do not share it with anyone.';
 const ICICI_OTP =
   'Dear Customer, 739201 is the OTP for your transaction of INR 999.00 at FLIPKART on ICICI Bank Card XX0045. OTPs are SECRET. DO NOT share.';
 
@@ -226,7 +229,8 @@ describe('SMS pipeline: Shortcut → relay → app → database', () => {
   test('debits and credits from Union Bank and ICICI become transactions on the right accounts', async () => {
     const { ctx, relay, unionId, iciciId } = await setup();
     const violations = requireSavedBeforeAck(ctx, relay);
-    for (const text of [UNION_DEBIT, UNION_CREDIT, ICICI_DEBIT, ICICI_CREDIT]) expect(await relay.shortcut({ text })).toBe(204);
+    for (const text of [UNION_DEBIT, UNION_CREDIT, ICICI_DEBIT, ICICI_CREDIT])
+      expect(await relay.shortcut({ text })).toBe(204);
     expect(relay.msgs).toHaveLength(4);
 
     const report = await syncRelay(ctx, relay.fetchImpl);
@@ -290,9 +294,10 @@ describe('SMS pipeline: Shortcut → relay → app → database', () => {
 
     const dump = dbDump(ctx);
     for (const secret of ['482913', '739201', 'FLIPKART']) expect(dump).not.toContain(secret);
-    const otpRows = ctx.raw
-      .prepare("SELECT textEnc, tagsEnc FROM inbox_messages WHERE reason = 'otp'")
-      .all() as { textEnc: string | null; tagsEnc: string | null }[];
+    const otpRows = ctx.raw.prepare("SELECT textEnc, tagsEnc FROM inbox_messages WHERE reason = 'otp'").all() as {
+      textEnc: string | null;
+      tagsEnc: string | null;
+    }[];
     expect(otpRows).toHaveLength(2);
     expect(otpRows.every((r) => r.textEnc === null && r.tagsEnc === null)).toBe(true);
     // Acked (dropped from the relay) once logged by hash only.

@@ -32,8 +32,8 @@ Your transaction of Rs.750.00 from A/c *0012 has failed. Amount, if debited, wil
 A/c *0012 Credited for Rs:349.00 on 02-12-2026 11:00:00 by REFUND FROM AMAZON ref no TEST909090 Avl Bal Rs:10,195.67 -Union Bank of India
 # expect: {"class":"refund","amount":34900,"merchant":"REFUND FROM AMAZON","ref":"TEST909090","date":"2026-12-02"}
 ---
-A/c *0012 Debited for Rs:2,000.00 on 01-12-2026 19:45:10 by ATM WDL MYSURU ref no TEST303030 Avl Bal Rs:8,195.67 -Union Bank of India
-# expect: {"class":"debit","amount":200000,"merchant":"ATM WDL MYSURU","channel":"atm","bal":819567}
+A/c *0012 Debited for Rs:2,000.00 on 01-12-2026 19:45:10 by ATM WDL PUNE ref no TEST303030 Avl Bal Rs:8,195.67 -Union Bank of India
+# expect: {"class":"debit","amount":200000,"merchant":"ATM WDL PUNE","channel":"atm","bal":819567}
 ---
 Available balance in your A/c *0012 is Rs.8,195.67 as on 06-12-2026. -Union Bank of India
 # expect: {"class":"balance","last4":"0012","bal":819567}
@@ -63,11 +63,11 @@ Your A/c XX0012 is credited by Rs.65,000.00 on 01/12/2026 through NEFT with UTR 
 Your A/c XX0012 has been debited with Rs.3,200.00 on 05DEC26 towards NACH ACH DR HDB FINANCIAL SERVICES. Avl Bal Rs.5,000.00 -Union Bank of India
 # expect: {"class":"debit","amount":320000,"last4":"0012","merchant":"NACH ACH DR HDB FINANCIAL SERVICES","date":"2026-12-05","channel":"nach","bal":500000}
 ---
-Your Union Bank Debit Card XX0034 has been used for INR 1,250.00 at RELIANCE SMART MYSURU on 05-12-2026 18:22:10. Avl Bal Rs.3,750.00
-# expect: {"class":"debit","amount":125000,"card":"0034","merchant":"RELIANCE SMART MYSURU","date":"2026-12-05","time":"18:22","channel":"card","bal":375000}
+Your Union Bank Debit Card XX0034 has been used for INR 1,250.00 at RELIANCE SMART PUNE on 05-12-2026 18:22:10. Avl Bal Rs.3,750.00
+# expect: {"class":"debit","amount":125000,"card":"0034","merchant":"RELIANCE SMART PUNE","date":"2026-12-05","time":"18:22","channel":"card","bal":375000}
 ---
-Dear Customer, Rs.2,000 withdrawn from A/c XX0012 at ATM UBI MYSURU on 04/12/2026 15:30. Avl Bal Rs.1,750.00 -Union Bank of India
-# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM UBI MYSURU","date":"2026-12-04","time":"15:30","channel":"atm","bal":175000}
+Dear Customer, Rs.2,000 withdrawn from A/c XX0012 at ATM UBI PUNE on 04/12/2026 15:30. Avl Bal Rs.1,750.00 -Union Bank of India
+# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM UBI PUNE","date":"2026-12-04","time":"15:30","channel":"atm","bal":175000}
 ---
 Your A/c XX0012 is credited with ₹1,499.00 on 05-12-2026 towards reversal of UPI txn ref TEST600003. Avl Bal Rs.3,249.00 -Union Bank of India
 # expect: {"class":"refund","amount":149900,"last4":"0012","ref":"TEST600003","date":"2026-12-05"}
@@ -105,8 +105,8 @@ A/c *0012 Debited for Rs:12000 on 02-12-2026 09:00:01 by IMPS/TEST600007/MEENA S
 Rs.1,00,000.00 credited to your A/c XX0012 on 05-12-2026 by RTGS from ACME TECH PVT LTD UTR TESTR0001. -Union Bank of India
 # expect: {"class":"credit","amount":10000000,"last4":"0012","merchant":"ACME TECH PVT LTD","ref":"TESTR0001","channel":"rtgs","date":"2026-12-05"}
 ---
-Dear Customer, your A/c XX0012 is debited with INR 450 on 05/12/2026 for POS txn at DMART MYSURU using Debit Card XX0034. Avl Bal INR 2,600
-# expect: {"class":"debit","amount":45000,"last4":"0012","card":"0034","merchant":"DMART MYSURU","channel":"pos","bal":260000,"date":"2026-12-05"}
+Dear Customer, your A/c XX0012 is debited with INR 450 on 05/12/2026 for POS txn at DMART PUNE using Debit Card XX0034. Avl Bal INR 2,600
+# expect: {"class":"debit","amount":45000,"last4":"0012","card":"0034","merchant":"DMART PUNE","channel":"pos","bal":260000,"date":"2026-12-05"}
 ---
 Refund of Rs.349 initiated to your A/c XX0012 for order from AMAZON. It will be credited in 5-7 working days. -Union Bank of India
 # expect: {"class":"reminder"}

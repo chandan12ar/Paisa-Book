@@ -52,7 +52,7 @@ describe('default categories (Dec 2026 set)', () => {
       'Food – Friends',
       'Mobile Recharge',
       'AI & Tech Subscriptions',
-      'Bangalore',
+      'City Trips',
       'Rent',
       'Utilities',
       'Daily Essentials',
@@ -66,9 +66,9 @@ describe('default categories (Dec 2026 set)', () => {
       'Loans & EMIs',
       'Vehicle',
       'Gym',
-      'Mysore Home',
-      'Shimoga Home',
-      'Appa',
+      'Family Home',
+      'Second Home',
+      'Family Support',
       'People',
       'Income',
       'Other',
@@ -117,7 +117,7 @@ describe('default categories (Dec 2026 set)', () => {
   });
 
   it('files fuel, tolls, servicing and gyms', () => {
-    expect(guess('HPCL PETROL PUMP MYSURU')).toBe('cat_vehicle');
+    expect(guess('HPCL PETROL PUMP PUNE')).toBe('cat_vehicle');
     expect(guess('INDIAN OIL')).toBe('cat_vehicle');
     expect(guess('Shell Petrol Bunk')).toBe('cat_vehicle');
     expect(guess('PAYTM FASTAG RECHARGE')).toBe('cat_vehicle');

@@ -38,8 +38,7 @@ export async function pairWithRelay(
     throw new RelayError('network', 'Could not reach the relay. Check the address and your internet.');
   }
   if (res.status === 401) throw new RelayError('unauthorized', 'Wrong pairing secret.');
-  if (res.status === 409)
-    throw new RelayError('already_paired', 'This relay is already paired with a phone.');
+  if (res.status === 409) throw new RelayError('already_paired', 'This relay is already paired with a phone.');
   if (!res.ok) throw new RelayError('server', `Relay error ${res.status}`);
   const { ingestToken } = (await res.json()) as { ingestToken: string };
   return { url, ...keys, pullToken, ingestToken };

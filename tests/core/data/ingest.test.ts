@@ -62,11 +62,11 @@ describe('ingest service', () => {
     await createAccount(ctx, { name: 'ICICI', bank: 'icici', last4: '0055', type: 'savings' });
     await ingestMessages(ctx, [
       msg(
-        'Rs.5,000.00 debited from A/c XX0042 on 06-12-26 to Chandan UPI Ref TEST900001 -Union Bank',
+        'Rs.5,000.00 debited from A/c XX0042 on 06-12-26 to Test Person UPI Ref TEST900001 -Union Bank',
         '2026-12-06T10:00:00+05:30',
       ),
       msg(
-        'Rs.5,000.00 credited to A/c XX0055 on 06-12-26 from Chandan UPI Ref TEST900001 -ICICI Bank',
+        'Rs.5,000.00 credited to A/c XX0055 on 06-12-26 from Test Person UPI Ref TEST900001 -ICICI Bank',
         '2026-12-06T10:01:00+05:30',
       ),
     ]);

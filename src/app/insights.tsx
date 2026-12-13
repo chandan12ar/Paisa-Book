@@ -2,20 +2,20 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { monthLabel } from '../../core/dates';
-import { SectionTabs } from '../../features/insights/SectionTabs';
-import { SectionSkeleton } from '../../features/insights/SectionSkeleton';
-import type { SectionKey } from '../../features/insights/icons';
-import { Overview } from '../../features/insights/sections/Overview';
-import { People } from '../../features/insights/sections/People';
-import { Payees } from '../../features/insights/sections/Payees';
-import { Plan } from '../../features/insights/sections/Plan';
-import { Spending } from '../../features/insights/sections/Spending';
-import { Trends } from '../../features/insights/sections/Trends';
-import { useIntelligence } from '../../features/insights/useIntelligence';
-import { useSelectedMonth } from '../../state/month-store';
-import { Banner, EmptyState, MonthSwitcher, Screen } from '../../ui/components';
-import { useTheme } from '../../ui/theme';
+import { monthLabel } from '../core/dates';
+import { SectionTabs } from '../features/insights/SectionTabs';
+import { SectionSkeleton } from '../features/insights/SectionSkeleton';
+import type { SectionKey } from '../features/insights/icons';
+import { Overview } from '../features/insights/sections/Overview';
+import { People } from '../features/insights/sections/People';
+import { Payees } from '../features/insights/sections/Payees';
+import { Plan } from '../features/insights/sections/Plan';
+import { Spending } from '../features/insights/sections/Spending';
+import { Trends } from '../features/insights/sections/Trends';
+import { useIntelligence } from '../features/insights/useIntelligence';
+import { useSelectedMonth } from '../state/month-store';
+import { Banner, EmptyState, MonthSwitcher, Screen } from '../ui/components';
+import { useTheme } from '../ui/theme';
 
 /** The section last opened, kept while the app runs so coming back to the tab lands where you were. */
 let lastSection: SectionKey = 'overview';
@@ -30,7 +30,7 @@ export default function Intelligence() {
   };
   const { month } = useSelectedMonth();
   return (
-    <Screen title="Intelligence">
+    <Screen>
       <MonthSwitcher />
       <SectionTabs value={section} onChange={setSection} />
       <View style={{ gap: t.spacing.s4 }}>

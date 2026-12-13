@@ -42,7 +42,7 @@ export default function EditAccount() {
 
   const save = async () => {
     if (last4 && !/^\d{4}$/.test(last4)) {
-      setError('Use the last 4 digits, like 0902');
+      setError('Use the last 4 digits, like 0042');
       return;
     }
     const input = {
@@ -88,7 +88,7 @@ export default function EditAccount() {
           setError(null);
         }}
         keyboardType="number-pad"
-        placeholder="0902"
+        placeholder="0042"
         error={error}
         hint="Used to match bank messages to this account. Only the last 4 digits are stored."
       />

@@ -35,8 +35,8 @@ Your UPI transaction of Rs 300.00 from ICICI Bank Acct XX012 to zomato@hdfcbank 
 Dear Customer, Acct XX012 is credited with Rs 349.00 on 02-Dec-26 as refund from AMAZON. UPI:TEST3344556-ICICI Bank.
 # expect: {"class":"refund","amount":34900,"merchant":"AMAZON","ref":"TEST3344556"}
 ---
-INR 640.00 spent using ICICI Bank Card XX0045 on 06-Dec-26 on MORE SUPERMARKET MYSURU. Avl Limit: INR 44,360.00.
-# expect: {"class":"debit","amount":64000,"card":"0045","merchant":"MORE SUPERMARKET MYSURU","channel":"card"}
+INR 640.00 spent using ICICI Bank Card XX0045 on 06-Dec-26 on MORE SUPERMARKET PUNE. Avl Limit: INR 44,360.00.
+# expect: {"class":"debit","amount":64000,"card":"0045","merchant":"MORE SUPERMARKET PUNE","channel":"card"}
 ---
 ICICI Bank Acct XX012: Available balance is Rs 5,660.00 as of 06-Dec-26.
 # expect: {"class":"balance","last4":"0012","bal":566000}
@@ -60,8 +60,8 @@ ICICI Bank Acct XX012 credited:Rs. 1,000.00 on 04-Dec-26 by IMPS. Info:IMPS-TEST
 ICICI Bank Acct XX012 is debited with INR 2,340.00 on 05-Dec-26. Info: ACH*BAJAJ FINANCE LTD*TEST610004. Avl Bal INR 29,320.00
 # expect: {"class":"debit","amount":234000,"last4":"0012","merchant":"BAJAJ FINANCE LTD","ref":"TEST610004","channel":"nach","bal":2932000}
 ---
-ICICI Bank Acct XX012 debited with INR 2,000.00 on 05-Dec-26 at ATM:S1AN0001 MYSURU. Avl Bal INR 27,320.00
-# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM:S1AN0001 MYSURU","channel":"atm","bal":2732000}
+ICICI Bank Acct XX012 debited with INR 2,000.00 on 05-Dec-26 at ATM:S1AN0001 PUNE. Avl Bal INR 27,320.00
+# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM:S1AN0001 PUNE","channel":"atm","bal":2732000}
 ---
 INR 899.00 spent on ICICI Bank Card XX0045 on 05-Dec-26 at SWIGGY INSTAMART. Avl Lmt: INR 44,101.00. If not you, call the bank.
 # expect: {"class":"debit","amount":89900,"card":"0045","merchant":"SWIGGY INSTAMART","channel":"card","bal":4410100,"date":"2026-12-05"}

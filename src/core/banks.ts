@@ -17,7 +17,7 @@ export function bankLabel(bank: string | null | undefined): string {
   return (bank && BANK_LABELS[bank]) || 'Bank';
 }
 
-/** "Union Bank ••0902" */
+/** "Union Bank ••0042" */
 export function accountLabel(
   bank: string | null | undefined,
   last4: string | null | undefined,

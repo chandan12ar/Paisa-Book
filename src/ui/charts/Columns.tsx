@@ -99,7 +99,14 @@ export function Columns({
             <View
               key={f}
               pointerEvents="none"
-              style={{ position: 'absolute', left: 0, right: 0, bottom: height * f, height: 1, backgroundColor: t.colors.border }}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: height * f,
+                height: 1,
+                backgroundColor: t.colors.border,
+              }}
             />
           ))}
           {average != null && average > 0 ? (
@@ -129,7 +136,10 @@ export function Columns({
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`${it.longLabel ?? it.label}: ${series
-                  .map((s, i) => `${series.length > 1 ? `${s.label} ` : ''}${privacy ? 'hidden' : spokenINR(it.values[i] ?? 0)}`)
+                  .map(
+                    (s, i) =>
+                      `${series.length > 1 ? `${s.label} ` : ''}${privacy ? 'hidden' : spokenINR(it.values[i] ?? 0)}`,
+                  )
                   .join(', ')}`}
                 hitSlop={{ top: 8, bottom: 8 }}
                 style={{ flex: 1, height, flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}

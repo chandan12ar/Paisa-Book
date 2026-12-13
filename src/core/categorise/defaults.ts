@@ -31,6 +31,11 @@ export const CATEGORY_GROUPS = [
   'Other',
 ] as const;
 
+/*
+ * Category ids are stored in every install's data, so they never change once shipped (a few older ids name
+ * the places and people they were first made for). Names are only what a fresh install starts with; the
+ * user renames them freely, and set-version upgrades rename only names still listed in legacyNames.
+ */
 export const DEFAULT_CATEGORIES: CategorySeed[] = [
   // Futsal is the sport (five-a-side football): court bookings and match fees.
   { id: 'cat_futsal', name: 'Futsal', emoji: '⚽', color: '#10B981', group: 'Lifestyle' },
@@ -46,7 +51,7 @@ export const DEFAULT_CATEGORIES: CategorySeed[] = [
     group: 'Tech',
     legacyNames: ['AI / Tech Subscriptions'],
   },
-  { id: 'cat_bangalore', name: 'Bangalore', emoji: '🏙️', color: '#8AB4F8', group: 'Family & Places' },
+  { id: 'cat_bangalore', name: 'City Trips', emoji: '🏙️', color: '#8AB4F8', group: 'Family & Places' },
   { id: 'cat_rent', name: 'Rent', emoji: '🏠', color: '#5E5CE6', group: 'Home & Bills' },
   {
     id: 'cat_utilities',
@@ -106,9 +111,9 @@ export const DEFAULT_CATEGORIES: CategorySeed[] = [
     legacyNames: ['Fuel'],
   },
   { id: 'cat_gym', name: 'Gym', emoji: '🏋️', color: '#E879F9', group: 'Health' },
-  { id: 'cat_mysore_home', name: 'Mysore Home', emoji: '🏡', color: '#CE93D8', group: 'Family & Places' },
-  { id: 'cat_shimoga_home', name: 'Shimoga Home', emoji: '🏘️', color: '#80CBC4', group: 'Family & Places' },
-  { id: 'cat_appa', name: 'Appa', emoji: '👨', color: '#FFAB91', group: 'Family & Places' },
+  { id: 'cat_mysore_home', name: 'Family Home', emoji: '🏡', color: '#CE93D8', group: 'Family & Places' },
+  { id: 'cat_shimoga_home', name: 'Second Home', emoji: '🏘️', color: '#80CBC4', group: 'Family & Places' },
+  { id: 'cat_appa', name: 'Family Support', emoji: '🤝', color: '#FFAB91', group: 'Family & Places' },
   // System categories: always present, always last.
   {
     id: 'cat_people',

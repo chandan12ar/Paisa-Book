@@ -79,14 +79,23 @@ describe('Activity row', () => {
   });
 
   test('entries to check get a Check pill and say so to VoiceOver', async () => {
-    await render(<TxnRow txn={txn({ reviewStatus: 'needs_review' })} category={food} account={account} onPress={jest.fn()} />);
+    await render(
+      <TxnRow txn={txn({ reviewStatus: 'needs_review' })} category={food} account={account} onPress={jest.fn()} />,
+    );
     expect(screen.getByText('Check')).toBeTruthy();
-    expect(screen.getByLabelText(/Test Cafe, spent 249 rupees 50 paise, Food, ICICI ··0042, 15:39, UPI, needs review/)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/Test Cafe, spent 249 rupees 50 paise, Food, ICICI ··0042, 15:39, UPI, needs review/),
+    ).toBeTruthy();
   });
 
   test('not-spend pill and the for-whom icon', async () => {
     await render(
-      <TxnRow txn={txn({ excludedFromSpend: true, forWhom: 'family' })} category={food} account={account} onPress={jest.fn()} />,
+      <TxnRow
+        txn={txn({ excludedFromSpend: true, forWhom: 'family' })}
+        category={food}
+        account={account}
+        onPress={jest.fn()}
+      />,
     );
     expect(screen.getByText('Not spend')).toBeTruthy();
     expect(screen.getByTestId('txn-row-for-whom')).toBeTruthy();

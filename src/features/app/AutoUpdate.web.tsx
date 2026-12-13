@@ -16,7 +16,7 @@ const JUST_UPDATED = 'paisabook.justUpdated';
 const TRIED_BUILD = 'paisabook.triedBuild';
 /** At most one check a minute, so flicking between apps doesn't keep asking. */
 const MIN_GAP_MS = 60_000;
-const TAB_PATHS = new Set(['/', '/activity', '/emis', '/insights', '/more']);
+const TAB_PATHS = new Set(['/', '/activity', '/money', '/more']);
 
 function alreadyTried(build: string): boolean {
   try {

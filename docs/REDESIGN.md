@@ -1,6 +1,6 @@
 # Paisa Book redesign (Dec 2026): shared brief for every builder
 
-The owner (Chandan, one user, his own iPhone) found the UI plain and hard to use. He wants an attractive,
+The owner (one user, one iPhone) found the UI plain and hard to use. He wants an attractive,
 enterprise-grade, easy-to-understand app with: month-by-month history everywhere (not only this month), more
 charts that show where money goes, clear sections reached by their own buttons (not everything dumped in one
 place), and proper icons (no emoji in app chrome). It must keep running in **Expo Go** on iOS (SDK 58): no new

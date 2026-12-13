@@ -115,9 +115,7 @@ export default function NotificationsScreen() {
               />
             ))
           ) : (
-            <Text tone="secondary">
-              {HOST_COPY.notificationsOff}
-            </Text>
+            <Text tone="secondary">{HOST_COPY.notificationsOff}</Text>
           )
         ) : null}
       </Card>

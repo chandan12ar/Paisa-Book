@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import Intelligence from '../../src/app/(tabs)/insights';
+import Intelligence from '../../src/app/insights';
 import { loadIntelligence, type IntelligenceData } from '../../src/features/insights/load';
 import { useMonthStore } from '../../src/state/month-store';
 import { useUiStore } from '../../src/state/ui-store';

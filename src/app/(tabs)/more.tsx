@@ -25,55 +25,30 @@ interface Row {
 /** Settings rows grouped by what they are for. Every href is a real screen under src/app. */
 const SECTIONS: { title: string; tone: number; rows: Row[] }[] = [
   {
+    title: 'Plan and insights',
+    tone: 1,
+    rows: [
+      { title: 'EMIs and bills', subtitle: 'Due dates, balances, reminders', icon: 'calendar', href: '/emis' },
+      { title: 'Intelligence', subtitle: 'Trends, overspend, repayment plan', icon: 'sparkles', href: '/insights' },
+      { title: 'Weekly review', subtitle: 'Your week in money', icon: 'today', href: '/weekly' },
+    ],
+  },
+  {
     title: 'Capture',
     tone: 0,
     rows: [
-      {
-        title: 'Auto-capture',
-        subtitle: 'Bank SMS through your relay and Shortcut',
-        icon: 'flash',
-        href: '/relay',
-      },
-      {
-        title: 'Paste SMS',
-        subtitle: 'Paste messages, see what was understood',
-        icon: 'clipboard',
-        href: '/inbox',
-      },
-      {
-        title: 'Review queue',
-        subtitle: 'Entries that need a second look',
-        icon: 'checkmark-done-circle',
-        href: '/review',
-      },
+      { title: 'Auto-capture', subtitle: 'Bank SMS through your relay', icon: 'flash', href: '/relay' },
+      { title: 'Paste SMS', subtitle: 'Turn bank messages into entries', icon: 'clipboard', href: '/inbox' },
+      { title: 'Review queue', subtitle: 'Entries to check', icon: 'checkmark-done-circle', href: '/review' },
     ],
   },
   {
-    title: 'Money',
+    title: 'Setup',
     tone: 2,
     rows: [
-      { title: 'Accounts', subtitle: 'Banks, cards, cash and wallets', icon: 'business', href: '/accounts' },
-      {
-        title: 'Categories',
-        subtitle: 'Rename, hide, reorder, add your own rules',
-        icon: 'pricetags',
-        href: '/categories',
-      },
-      { title: 'Budget and goals', subtitle: 'Monthly budget, payday, savings goals', icon: 'flag', href: '/money' },
-      { title: 'Lend and borrow', subtitle: 'Who owes whom, and settling up', icon: 'people', href: '/money' },
-    ],
-  },
-  {
-    title: 'Reminders and reviews',
-    tone: 3,
-    rows: [
-      {
-        title: 'Notifications',
-        subtitle: 'EMI reminders, alerts, quiet hours',
-        icon: 'notifications',
-        href: '/notifications',
-      },
-      { title: 'Weekly review', subtitle: 'Your week in money', icon: 'calendar', href: '/weekly' },
+      { title: 'Accounts', subtitle: 'Banks, cards, cash, wallets', icon: 'business', href: '/accounts' },
+      { title: 'Categories', subtitle: 'Rename, hide, add rules', icon: 'pricetags', href: '/categories' },
+      { title: 'Notifications', subtitle: 'EMI reminders, quiet hours', icon: 'notifications', href: '/notifications' },
     ],
   },
   {
@@ -81,18 +56,8 @@ const SECTIONS: { title: string; tone: number; rows: Row[] }[] = [
     tone: 6,
     rows: [
       { title: 'Import old data', subtitle: 'From your earlier tracker', icon: 'cloud-download', href: '/import' },
-      {
-        title: 'Export CSV',
-        subtitle: 'Spreadsheet copy, and delete everything',
-        icon: 'document-text',
-        href: '/data',
-      },
-      {
-        title: 'Backup and restore',
-        subtitle: 'Encrypted copy you save to Files',
-        icon: 'archive',
-        href: '/backup',
-      },
+      { title: 'Export and reset', subtitle: 'CSV, Start fresh, delete all', icon: 'document-text', href: '/data' },
+      { title: 'Backup and restore', subtitle: 'Encrypted copy to Files', icon: 'archive', href: '/backup' },
     ],
   },
 ];

@@ -90,7 +90,5 @@ export function CategoryIcon({
   size?: number;
 }) {
   const t = useTheme();
-  return (
-    <IconTile name={categoryIconName(category)} color={category?.color ?? t.colors.text3} size={size} />
-  );
+  return <IconTile name={categoryIconName(category)} color={category?.color ?? t.colors.text3} size={size} />;
 }

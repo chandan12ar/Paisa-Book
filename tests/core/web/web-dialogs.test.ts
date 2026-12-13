@@ -64,7 +64,17 @@ describe('web stand-ins for Alert', () => {
   it('prompts for a value and gives it to the main button', () => {
     const save = jest.fn();
     const { d } = dialogs({ prompt: ['1,250'] });
-    webPrompt(d, 'Amount', 'How much?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Save', onPress: save }], 'plain-text', '');
+    webPrompt(
+      d,
+      'Amount',
+      'How much?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Save', onPress: save },
+      ],
+      'plain-text',
+      '',
+    );
     expect(save).toHaveBeenCalledWith('1,250');
   });
 

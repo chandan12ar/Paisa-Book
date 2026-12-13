@@ -161,7 +161,7 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
 
 ## Rename (v0.5.1)
 
-Chandan picked the name **Paisa Book** on 13 Dec 2026. Everything moved with it: display name, Expo slug `paisa-book`, URL scheme `paisabook`, bundle id and Android package `in.chandan.paisabook`, Worker and D1 database `paisa-book-relay`, Shortcut "Paisa Book Capture", backup files `.paisabook`, database `paisa-book.db`, Keychain keys `paisabook.*`, and the relay's HKDF label `paisa-book-relay-v1` (test vectors regenerated). Nothing had been deployed or backed up yet, so no data needed migrating.
+The owner picked the name **Paisa Book** on 13 Dec 2026. Everything moved with it: display name, Expo slug `paisa-book`, URL scheme `paisabook`, bundle id and Android package `in.chandan.paisabook`, Worker and D1 database `paisa-book-relay`, Shortcut "Paisa Book Capture", backup files `.paisabook`, database `paisa-book.db`, Keychain keys `paisabook.*`, and the relay's HKDF label `paisa-book-relay-v1` (test vectors regenerated). Nothing had been deployed or backed up yet, so no data needed migrating.
 
 ## Redesign (v0.7.0, 13 Dec 2026)
 
@@ -171,7 +171,7 @@ Chandan picked the name **Paisa Book** on 13 Dec 2026. Everything moved with it:
 - **Activity:** one month at a time, summary card, icon filters, category filter (also from Home and Intelligence), sticky day headers, All-time search, Delete/Move/Cancel in select mode above the tab bar.
 - **Intelligence:** Overview, Spending, People, Trends, Payees, Plan sections; left this month, invested, month comparison, 10 automatic checks (src/core/intelligence/detectors.ts). Ideas: docs/BRAINSTORM-v3.md.
 - **EMIs / More / entry form:** loan progress and 12-month EMI outlook; grouped More with icons; entry form with pinned Save, unsaved-changes guard and a corrected Spent/Received switch.
-- **Categories:** your list (23 + People, Income, Other). Upgrade runs once on start: renames only untouched defaults, folds Fuel into Vehicle (entries, rules, payee memory, limit, learned model). Futsal is its own category (the sport, football icon, first in the list; set version 3 adds it to existing installs, Food – Self stays). Assumption: "Bharat, Bangalore" added as "Bangalore" (rename it in More > Categories).
+- **Categories:** your list (23 + People, Income, Other). Upgrade runs once on start: renames only untouched defaults, folds Fuel into Vehicle (entries, rules, payee memory, limit, learned model). Futsal is its own category (the sport, football icon, first in the list; set version 3 adds it to existing installs, Food – Self stays). Place and family categories ship with neutral names (City Trips, Family Home, Second Home, Family Support) on fresh installs; existing installs keep their names.
 - **Not verified on a real iPhone yet.**
 
 ## Home-screen web app (v0.8.0, 13 Dec 2026)
@@ -211,3 +211,26 @@ Limits on web (honest):
 Checks: tsc, lint clean; Jest 753 passed / 1 skipped; relay 27/27; iOS export ok; web export ok. Phone-sized
 headless Chromium: Home/tabs render, an entry saves and survives a browser restart, Start fresh clears it,
 auto-update reloads once into a new build and shows the toast, a stale `version.json` causes one reload only.
+
+## Dashboard, History and Money (v0.9.0, 13 Dec 2026)
+
+Why: the owner found the app text-heavy, not fitting the screen, and deleting an entry took a tap and a long scroll.
+
+- **Bottom bar:** web app has a floating pill bar above the home indicator: Add (new entry), Dashboard, History, Money,
+  More. The phone app's native tabs are Dashboard, History, Money, More, with the + button on Dashboard.
+- **Dashboard** (`src/app/(tabs)/index.tsx`, maths in `src/core/dashboard`): month switcher, budget card (Total,
+  Spent, Left, % used bar with an even-spend marker, per day so far, on pace for, per day left; tap to edit),
+  Spent / Per day / Entries tiles, safe to spend, daily spending heat map (tap a day to list its entries), category
+  share donut, Where it went vs last month with % change, insight cards (biggest expense, costliest day, all food,
+  subscriptions and tech, this week vs last, no-spend days, most repeated), coming-up EMIs, shortcuts to
+  Intelligence and EMIs and bills.
+- **History** (`/activity`): day groups with the day's total, row cards with category, note or payee, pay method and
+  source, amount, and a delete button on the row (confirm, then Undo in the toast). Search and filters stay.
+- **Money** (now a tab): You'll get / You owe / Overdue tiles (Overdue = unpaid money lent out with a due date
+  already past, `src/core/money-overview.ts`), income this month with a quick add, people with lent/returned,
+  progress and delete, EMIs and bills row, savings goals, budget and payday settings at the bottom.
+- **EMIs and bills** and **Intelligence** are no longer tabs: Dashboard shortcuts and More > Plan and insights open
+  them (`/emis`, `/insights`). Auto-capture is in More > Capture.
+- **Public repo clean-up:** fresh installs get neutral names for the place and family categories (ids unchanged, so
+  existing installs keep their names and entries; tested in `tests/core/data/category-upgrade.test.ts`). Docs and
+  fixtures use neutral sample data. Older commits still hold the earlier text.

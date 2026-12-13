@@ -245,7 +245,7 @@ describe('runPipeline', () => {
     const recent = [row({ id: 'out', amount: 1000000, time: '09:00', date: '2026-12-06', merchantKey: null })];
     const t = runPipeline(
       {
-        text: 'ICICI Bank Acct XX034 is credited with Rs 10,000.00 on 06-Dec-26 09:10 from CHANDAN',
+        text: 'ICICI Bank Acct XX034 is credited with Rs 10,000.00 on 06-Dec-26 09:10 from TEST PERSON',
         receivedAt: AT,
         source: 'sms',
       },

@@ -56,11 +56,7 @@ export function Chip({
       })}
     >
       {icon ? (
-        <Icon
-          name={icon}
-          size={16}
-          color={selected ? toneColor : tone !== 'default' ? toneColor : t.colors.text2}
-        />
+        <Icon name={icon} size={16} color={selected ? toneColor : tone !== 'default' ? toneColor : t.colors.text2} />
       ) : emoji ? (
         <Text importantForAccessibility="no" accessibilityElementsHidden>
           {emoji}

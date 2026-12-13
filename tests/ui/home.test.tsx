@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import Home from '../../src/app/(tabs)/index';
+import { Alert } from 'react-native';
+
+import Dashboard from '../../src/app/(tabs)/index';
+import { monthWallet } from '../../src/data/services/home';
 import type { TxnView } from '../../src/data/repos/transactions';
 import { useMonthStore } from '../../src/state/month-store';
 import { useUiStore } from '../../src/state/ui-store';
@@ -18,6 +21,7 @@ jest.mock('../../src/core/dates', () => ({
   todayIST: () => '2026-12-13',
 }));
 jest.mock('../../src/data/app-ctx', () => ({ appCtx: jest.fn(() => ({})) }));
+jest.mock('../../src/data/repos/money', () => ({ setBudget: jest.fn(async () => undefined) }));
 jest.mock('../../src/data/repos/settings', () => ({
   setJson: jest.fn(async () => undefined),
   SETTING_KEYS: { onboardingDone: 'onboarding_done' },
@@ -89,72 +93,114 @@ jest.mock('../../src/hooks/useAccounts', () => ({
   useAccounts: () => ({ list: [], byId: new Map(), reload: jest.fn() }),
 }));
 jest.mock('../../src/features/quicktag/useUntaggedCount', () => ({ useUntaggedCount: () => 2 }));
-// TxnRow is restyled elsewhere; Home only needs to place one row per entry.
-jest.mock('../../src/features/txn/TxnRow', () => {
-  const { Text } = jest.requireActual('react-native');
-  return { TxnRow: ({ txn }: { txn: { id: string } }) => <Text>{`row ${txn.id}`}</Text> };
+
+const wallet = (month: string, total: number | null, spent = 0) => ({
+  month,
+  base: total,
+  carried: 0,
+  total,
+  spent,
+  left: total == null ? null : total - spent,
+  rollover: false,
 });
 
-describe('Home, month by month', () => {
+describe('Dashboard, month by month', () => {
   beforeEach(() => {
     useMonthStore.setState({ month: null });
     useUiStore.setState({ privacyMode: false });
+    jest.mocked(router.push).mockClear();
+    jest.mocked(monthWallet).mockImplementation(async (_ctx, month) => wallet(month, null));
   });
 
-  test('shows this month: spent, the comparison, left after dues, and the latest entries', async () => {
-    await render(<Home />);
-    expect(await screen.findByText('Spent in December')).toBeTruthy();
+  test('shows this month as tiles, a heat map, the category share and insights', async () => {
+    await render(<Dashboard />);
+    expect(await screen.findByText('Dashboard')).toBeTruthy();
     expect(screen.getByText('December 2026')).toBeTruthy();
-    // The hero reads the amount with what it is; the donut's centre shows the same total.
-    expect(screen.getByLabelText(/^Spent in December 2026, 1,500 rupees\. 150 percent more/)).toBeTruthy();
-    expect(screen.getAllByText('₹1,500').length).toBeGreaterThanOrEqual(1);
-    // ₹1,500 so far against ₹600 by the 13th of November.
-    expect(screen.getByText('150% vs the same days of November')).toBeTruthy();
-    // ₹50,000 received − ₹1,500 spent − ₹3,000 EMI still due.
-    expect(screen.getByLabelText(/^Left, 45,500 rupees/)).toBeTruthy();
+    // No budget yet: the card invites one.
+    expect(screen.getByText('Set a monthly budget')).toBeTruthy();
+    // ₹1,500 so far against ₹600 by the 13th of November; ₹1,500 ÷ 13 days.
+    expect(screen.getByLabelText('Spent, ₹1,500')).toBeTruthy();
+    expect(screen.getByText('↑150% vs Nov')).toBeTruthy();
+    expect(screen.getByLabelText('Per day, ₹115')).toBeTruthy();
+    expect(screen.getByText('13 days')).toBeTruthy();
+    // Heat map: today outlined, the future greyed out.
+    expect(screen.getByLabelText('Wednesday 2, spent 1,000 rupees')).toBeTruthy();
+    expect(screen.getByLabelText('Sunday 13, today, nothing spent')).toBeTruthy();
+    // Where it went vs last month: Food is level with November, Travel is new.
+    expect(screen.getByLabelText('Food, 1,000 rupees, 0 percent less than November')).toBeTruthy();
+    expect(screen.getByLabelText('Travel, 500 rupees, nothing in November')).toBeTruthy();
+    expect(screen.getByLabelText(/^Biggest expense, ₹1,000/)).toBeTruthy();
     expect(screen.getByText('Bike loan')).toBeTruthy();
-    expect(screen.getByText('row d1')).toBeTruthy();
-    expect(screen.getByLabelText('Quick tag, 2 waiting')).toBeTruthy();
     expect(screen.queryByTestId('home-skeleton')).toBeNull();
   });
 
-  test('switching to the previous month changes the label and every number', async () => {
-    await render(<Home />);
-    await screen.findByText('Spent in December');
-    await fireEvent.press(screen.getByLabelText('Previous month'));
-    expect(await screen.findByText('Spent in November')).toBeTruthy();
-    expect(screen.getByText('November 2026')).toBeTruthy();
-    // The title names the month when it is not this month.
-    expect(screen.getByText('November')).toBeTruthy();
-    expect(screen.getByLabelText(/^Spent in November 2026, 1,000 rupees$/)).toBeTruthy();
-    expect(screen.getByText('Nothing recorded in October to compare with')).toBeTruthy();
-    // Dues belong to this month only.
-    expect(screen.queryByText('Bike loan')).toBeNull();
-    expect(screen.getByText('row n2')).toBeTruthy();
-    expect(screen.queryByText('row d1')).toBeNull();
+  test('tapping a day lists its entries', async () => {
+    await render(<Dashboard />);
+    await screen.findByText('Dashboard');
+    expect(screen.queryByTestId('dashboard-day')).toBeNull();
+    await fireEvent.press(screen.getByTestId('heat-day-10'));
+    expect(screen.getByTestId('dashboard-day')).toBeTruthy();
+    expect(screen.getAllByText('Travel').length).toBeGreaterThanOrEqual(1);
+    await fireEvent.press(screen.getByLabelText('Travel, 500 rupees'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/txn/[id]', params: { id: 'd2' } });
   });
 
-  test('a category in Where it went opens Activity filtered to it', async () => {
-    await render(<Home />);
-    await screen.findByText('Spent in December');
+  test('the budget card shows total, spent, left and the pace, and opens the editor', async () => {
+    jest.mocked(monthWallet).mockImplementation(async (_ctx, month) => wallet(month, 3_000_000, 150_000));
+    const prompt = jest.spyOn(Alert, 'prompt').mockImplementation(() => undefined);
+    await render(<Dashboard />);
+    await screen.findByText('Dashboard');
+    expect(screen.getByText('₹30,000')).toBeTruthy();
+    expect(screen.getByText('₹28,500')).toBeTruthy();
+    expect(screen.getByText('5% used')).toBeTruthy();
+    expect(screen.getByTestId('budget-even-marker')).toBeTruthy();
+    expect(screen.getByText('Per day so far')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^Budget 30,000 rupees, spent 1,500 rupees, 28,500 rupees left/));
+    expect(prompt).toHaveBeenCalledWith(
+      'Monthly budget',
+      expect.any(String),
+      expect.any(Array),
+      'plain-text',
+      '30000',
+      'decimal-pad',
+    );
+    prompt.mockRestore();
+  });
+
+  test('a category row opens History filtered to it, and the shortcuts open Intelligence and EMIs', async () => {
+    await render(<Dashboard />);
+    await screen.findByText('Dashboard');
     await fireEvent.press(screen.getByLabelText('Food, 1,000 rupees, 67 percent'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/activity', params: { category: 'cat_food_self' } });
+    await fireEvent.press(screen.getByLabelText('Open Intelligence'));
+    expect(router.push).toHaveBeenCalledWith('/insights');
+    await fireEvent.press(screen.getByLabelText('Open EMIs and bills'));
+    expect(router.push).toHaveBeenCalledWith('/emis');
+  });
+
+  test("switching to the previous month changes every number and drops this month's dues", async () => {
+    await render(<Dashboard />);
+    await screen.findByText('Dashboard');
+    await fireEvent.press(screen.getByLabelText('Previous month'));
+    expect(await screen.findByText('November 2026')).toBeTruthy();
+    expect(screen.getByLabelText('Spent, ₹1,000')).toBeTruthy();
+    expect(screen.queryByText('Bike loan')).toBeNull();
+    expect(screen.queryByTestId('budget-even-marker')).toBeNull();
   });
 
   test('an empty past month says nothing was recorded', async () => {
     useMonthStore.setState({ month: '2026-09' });
-    await render(<Home />);
+    await render(<Dashboard />);
     expect(await screen.findByText('Nothing recorded in September')).toBeTruthy();
-    expect(screen.getByText('Spent in September')).toBeTruthy();
-    expect(screen.queryByText('Paste bank messages')).toBeNull();
   });
 
-  test('privacy mode hides the hero amounts and never reads them out', async () => {
+  test('privacy mode hides the amounts and never reads them out', async () => {
     useUiStore.setState({ privacyMode: true });
-    await render(<Home />);
-    await screen.findByText('Spent in December');
+    await render(<Dashboard />);
+    await screen.findByText('Dashboard');
     expect(screen.queryByText('₹1,500')).toBeNull();
-    expect(screen.getByLabelText(/^Spent in December 2026, amount hidden/)).toBeTruthy();
+    expect(screen.getByLabelText('Spent, ₹••••')).toBeTruthy();
+    expect(screen.getByLabelText('Wednesday 2, spent hidden')).toBeTruthy();
     expect(screen.getByLabelText('Hide amounts')).toBeTruthy();
   });
 });

@@ -31,9 +31,12 @@ export function txnAccessibilityLabel(
 ): string {
   const title = txnTitle(t, cat);
   const special = t.kind !== 'expense' && t.kind !== 'income' ? KIND_LABELS[t.kind] : null;
-  const parts = [special ?? cat?.name ?? 'Uncategorised', account?.label, t.time, PAY_METHOD_LABELS[t.payMethod]].filter(
-    Boolean,
-  );
+  const parts = [
+    special ?? cat?.name ?? 'Uncategorised',
+    account?.label,
+    t.time,
+    PAY_METHOD_LABELS[t.payMethod],
+  ].filter(Boolean);
   const money = privacy ? 'amount hidden' : spokenINR(t.amount);
   const extras = [
     t.forWhom ? `for ${FOR_WHOM_LABELS[t.forWhom]}` : null,

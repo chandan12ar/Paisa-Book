@@ -32,7 +32,7 @@ Not you? - Axis Bank
 INR 2,000.00 debited
 A/c no. XX0012
 01-12-26, 19:45:10
-ATM-WDL/MYSURU/TEST551122
+ATM-WDL/PUNE/TEST551122
 - Axis Bank
 # expect: {"class":"debit","amount":200000,"last4":"0012","channel":"atm","date":"2026-12-01"}
 ---
@@ -103,7 +103,7 @@ Transaction of INR 1,299.00 on Axis Bank Credit Card no. XX0045 at AMAZON on 05-
 INR 2,000.00 debited
 A/c no. XX0012
 05-12-26, 15:30:00
-ATM-WDL/MYSURU MAIN/TEST640002
+ATM-WDL/PUNE MAIN/TEST640002
 Not you? Call the bank - Axis Bank
 # expect: {"class":"debit","amount":200000,"last4":"0012","channel":"atm","date":"2026-12-05","time":"15:30"}
 ---

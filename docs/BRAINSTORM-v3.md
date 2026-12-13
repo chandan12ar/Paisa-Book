@@ -1,8 +1,8 @@
 # Paisa Book v3 brainstorm: the Intelligence tab as the owner's money brain
 
-Written Dec 2026 for the redesign. Thinking as the owner: an AI engineer in Mysuru, salary lands on the 1st,
+Written Dec 2026 for the redesign. Thinking as the owner: a salaried engineer, salary lands on the 1st,
 most money goes out early in the month, almost everything is paid by UPI (PhonePe on iPhone), a few EMIs on
-AutoPay/NACH, lends to friends and family, supports Appa, keeps homes in Mysore and Shimoga, pays for AI
+AutoPay/NACH, lends to friends and family, supports family at home, runs two households, pays for AI
 subscriptions. He wants it "completely automatic" and "all on the numbers".
 
 Legend: **Value** H/M/L, **Effort** S/M/L, **Expo Go** = works on-device in Expo Go with no native code.
@@ -14,9 +14,9 @@ Legend: **Value** H/M/L, **Effort** S/M/L, **Expo Go** = works on-device in Expo
 | --- | -------------------------------------------------------------------------------------------------------------- | ----- | ------ | ------------------------ | ------------------------------------------------------------------- |
 | 1   | Spotted cards: detectors run on every open, no setup, no buttons to press                                      | H     | M      | yes                      | **yes**                                                             |
 | 2   | Repeating same-amount payments (3 months running) suggested as subscriptions, with yearly cost                 | H     | S      | yes                      | **yes** (shown as a finding; one-tap "add as subscription" is next) |
-| 3   | Salary-day sweep: on the day salary lands, a notification with the month's plan (EMIs, rent, Appa, free money) | H     | M      | yes (local notification) | no, needs notifications screen                                      |
-| 4   | Auto-tag "for Appa" / "for home" from recurring payee + amount, so family support is counted without tagging   | M     | M      | yes                      | no, needs Quick tag rules                                           |
-| 5   | Two-home split: tag spends to Mysore or Shimoga by payee/area keywords and show each home's monthly cost       | M     | M      | yes                      | no, needs a home field on entries                                   |
+| 3   | Salary-day sweep: on the day salary lands, a notification with the month's plan (EMIs, rent, family support, free money) | H     | M      | yes (local notification) | no, needs notifications screen                                      |
+| 4   | Auto-tag "family support" / "for home" from recurring payee + amount, so family support is counted without tagging   | M     | M      | yes                      | no, needs Quick tag rules                                           |
+| 5   | Two-home split: tag spends to either home by payee/area keywords and show each home's monthly cost       | M     | M      | yes                      | no, needs a home field on entries                                   |
 
 ## Insight
 
@@ -75,6 +75,6 @@ Detectors live in `src/core/intelligence/detectors.ts`, each pure and unit-teste
 
 - One-tap "add as subscription" from a repeating-payment finding (EMIs builder's form).
 - Salary-day plan notification (notifications screen).
-- Mysore/Shimoga home split and auto "for Appa" tagging (entry model + Quick tag rules).
+- Two-home split and auto "family support" tagging (entry model + Quick tag rules).
 - Month review CSV export (reuse `planToCsv` style, formula-safe).
 - Opt-in Claude summary over redacted aggregates (src/net, Settings).

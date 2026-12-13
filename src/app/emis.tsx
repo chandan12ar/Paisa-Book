@@ -1,23 +1,23 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { diffDays, formatDateShort, monthLabel } from '../../core/dates';
-import { isLoan, loanProgress, monthlyOutflow, yearlyCost } from '../../core/emi/outlook';
-import { addMonths } from '../../core/emi/schedule';
-import { timeAgo } from '../../core/format';
-import { formatINR, MASKED_AMOUNT } from '../../core/money';
-import { appCtx } from '../../data/app-ctx';
-import { listInstalments, type InstalmentView, type ObligationView } from '../../data/repos/obligations';
-import { dismissSuggestion, emiOverview, emiSuggestions, type ObligationCard } from '../../data/services/emi';
-import { MANDATE_SHORT, ordinal, STATUS } from '../../features/emi/labels';
-import { useAccounts } from '../../hooks/useAccounts';
-import { useData } from '../../hooks/useData';
-import { notificationsAllowed, requestNotificationPermission, syncNotifications } from '../../notify/scheduler';
-import { safeLog } from '../../security/privacy';
-import { notifyDataChanged } from '../../state/data-store';
-import { useUiStore } from '../../state/ui-store';
-import { Columns } from '../../ui/charts';
+import { diffDays, formatDateShort, monthLabel } from '../core/dates';
+import { isLoan, loanProgress, monthlyOutflow, yearlyCost } from '../core/emi/outlook';
+import { addMonths } from '../core/emi/schedule';
+import { timeAgo } from '../core/format';
+import { formatINR, MASKED_AMOUNT } from '../core/money';
+import { appCtx } from '../data/app-ctx';
+import { listInstalments, type InstalmentView, type ObligationView } from '../data/repos/obligations';
+import { dismissSuggestion, emiOverview, emiSuggestions, type ObligationCard } from '../data/services/emi';
+import { MANDATE_SHORT, ordinal, STATUS } from '../features/emi/labels';
+import { useAccounts } from '../hooks/useAccounts';
+import { useData } from '../hooks/useData';
+import { notificationsAllowed, requestNotificationPermission, syncNotifications } from '../notify/scheduler';
+import { safeLog } from '../security/privacy';
+import { notifyDataChanged } from '../state/data-store';
+import { useUiStore } from '../state/ui-store';
+import { Columns } from '../ui/charts';
 import {
   Amount,
   Banner,
@@ -29,10 +29,10 @@ import {
   Screen,
   SectionHeader,
   Text,
-} from '../../ui/components';
-import { StatusPill, type PillTone } from '../../ui/components/StatusPill';
-import { ACCOUNT_ICON, Icon, IconTile, OBLIGATION_ICON } from '../../ui/icons';
-import { useTheme } from '../../ui/theme';
+} from '../ui/components';
+import { StatusPill, type PillTone } from '../ui/components/StatusPill';
+import { ACCOUNT_ICON, Icon, IconTile, OBLIGATION_ICON } from '../ui/icons';
+import { useTheme } from '../ui/theme';
 
 type Due = { obligation: ObligationView; instalment: InstalmentView };
 
@@ -263,7 +263,8 @@ export default function Emis() {
 
   if (!data)
     return (
-      <Screen title="EMIs" right={addBtn}>
+      <Screen>
+        <Stack.Screen options={{ headerRight: () => addBtn }} />
         {null}
       </Screen>
     );
@@ -315,7 +316,8 @@ export default function Emis() {
 
   if (!ov.cards.length) {
     return (
-      <Screen title="EMIs" right={addBtn}>
+      <Screen>
+        <Stack.Screen options={{ headerRight: () => addBtn }} />
         {suggestionCards}
         <EmptyState
           icon="receipt"
@@ -356,7 +358,8 @@ export default function Emis() {
   );
 
   return (
-    <Screen title="EMIs" right={addBtn}>
+    <Screen>
+      <Stack.Screen options={{ headerRight: () => addBtn }} />
       {ov.alerts.map((a) => (
         <Banner
           key={a.instalment.id}

@@ -111,7 +111,6 @@ export default function RootLayout() {
               <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications' }} />
               <Stack.Screen name="categories/index" options={{ headerShown: true, title: 'Categories' }} />
               <Stack.Screen name="categories/[id]" options={{ headerShown: true, title: 'Category' }} />
-              <Stack.Screen name="money/index" options={{ headerShown: true, title: 'Money' }} />
               <Stack.Screen
                 name="money/lend"
                 options={{ headerShown: true, title: 'Lent or borrowed', presentation: 'modal' }}
@@ -120,6 +119,8 @@ export default function RootLayout() {
                 name="money/goal"
                 options={{ headerShown: true, title: 'New goal', presentation: 'modal' }}
               />
+              <Stack.Screen name="emis" options={{ headerShown: true, title: 'EMIs and bills' }} />
+              <Stack.Screen name="insights" options={{ headerShown: true, title: 'Intelligence' }} />
               <Stack.Screen name="backup" options={{ headerShown: true, title: 'Backup' }} />
               <Stack.Screen name="data" options={{ headerShown: true, title: 'Data and privacy' }} />
             </Stack>

@@ -66,8 +66,8 @@ Not You?
 Call the bank
 # expect: {"class":"debit","amount":129900,"card":"0045","merchant":"AMAZON PAY INDIA","ref":"TEST630002","channel":"upi"}
 ---
-Rs.2000 withdrawn from HDFC Bank Card x0034 at ATM MYSURU MAIN on 2026-12-05:15:30:00. Avl bal: Rs 8,000.00
-# expect: {"class":"debit","amount":200000,"card":"0034","merchant":"ATM MYSURU MAIN","channel":"atm","bal":800000,"date":"2026-12-05","time":"15:30"}
+Rs.2000 withdrawn from HDFC Bank Card x0034 at ATM PUNE MAIN on 2026-12-05:15:30:00. Avl bal: Rs 8,000.00
+# expect: {"class":"debit","amount":200000,"card":"0034","merchant":"ATM PUNE MAIN","channel":"atm","bal":800000,"date":"2026-12-05","time":"15:30"}
 ---
 You've spent Rs.450 on HDFC Bank Debit Card XX0034 at ZOMATO on 05-12-26. Avl bal: Rs 7,550.00
 # expect: {"class":"debit","amount":45000,"card":"0034","merchant":"ZOMATO","channel":"card","bal":755000}

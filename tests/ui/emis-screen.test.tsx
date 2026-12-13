@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 
-import Emis from '../../src/app/(tabs)/emis';
+import Emis from '../../src/app/emis';
 import type { InstalmentView, ObligationView } from '../../src/data/repos/obligations';
 import type { EmiOverview } from '../../src/data/services/emi';
 
@@ -8,7 +8,7 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() }, Stack: { Screen: () => null } }));
 jest.mock('../../src/hooks/useAccounts', () => ({
   useAccounts: () => ({
     list: [],

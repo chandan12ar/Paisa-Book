@@ -2,12 +2,13 @@ import { Alert } from 'react-native';
 
 import { parseAmountToPaise } from '../../core/money';
 
-/** Asks for a rupee amount with the iOS prompt; extra buttons go between Cancel and Save. */
+/** Asks for a rupee amount with the iOS prompt; extra buttons go between Cancel and Save. `initial` prefills it. */
 export function askAmount(
   title: string,
   message: string,
   onAmount: (paise: number) => void,
   extra: { text: string; onPress: () => void }[] = [],
+  initial = '',
 ) {
   Alert.prompt(
     title,
@@ -28,7 +29,7 @@ export function askAmount(
       },
     ],
     'plain-text',
-    '',
+    initial,
     'decimal-pad',
   );
 }

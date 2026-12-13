@@ -36,7 +36,11 @@ export interface ClearEntriesResult {
 export async function clearEntries(ctx: RepoCtx): Promise<ClearEntriesResult> {
   let entries = 0;
   await withTransaction(ctx, async () => {
-    const row = await ctx.db.select({ n: sql<number>`count(*)` }).from(transactions).where(isNull(transactions.deletedAt)).get();
+    const row = await ctx.db
+      .select({ n: sql<number>`count(*)` })
+      .from(transactions)
+      .where(isNull(transactions.deletedAt))
+      .get();
     entries = Number(row?.n ?? 0);
     await ctx.db.run(sql`DELETE FROM transactions`);
     await ctx.db.run(sql`DELETE FROM inbox_messages`);

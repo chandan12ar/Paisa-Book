@@ -1,86 +1,95 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, View } from 'react-native';
 
+import { budgetPace, categoryChanges, defaultGroups, monthInsightCards, type DashTxn } from '../../core/dashboard';
 import { monthLabel, monthOf, todayIST } from '../../core/dates';
 import { addMonths } from '../../core/emi/schedule';
-import { dayLabel, greeting, timeAgo } from '../../core/format';
+import { dayLabel, timeAgo } from '../../core/format';
 import { formatINR, MASKED_AMOUNT, spokenINR } from '../../core/money';
-import { countNeedsReview, listTxns } from '../../data/repos/transactions';
+import { appCtx } from '../../data/app-ctx';
+import { setBudget } from '../../data/repos/money';
+import { countNeedsReview, countsAsSpend, listTxns, type TxnView } from '../../data/repos/transactions';
 import { homeMoney, monthWallet } from '../../data/services/home';
-import { DayByDay } from '../../features/home/DayByDay';
-import { HomeHero, type HeroBudget } from '../../features/home/HomeHero';
+import { historyTitle } from '../../features/activity/historyLabels';
+import { BudgetCard } from '../../features/dashboard/BudgetCard';
+import { ChangeBars } from '../../features/dashboard/ChangeBars';
+import { HeatCalendar } from '../../features/dashboard/HeatCalendar';
+import { InsightGrid } from '../../features/dashboard/InsightGrid';
 import { HomeSkeleton } from '../../features/home/HomeSkeleton';
 import { PrivacyToggle } from '../../features/home/PrivacyToggle';
-import { QuickActions, type QuickAction } from '../../features/home/QuickActions';
 import { RelayPill, type RelayStatus } from '../../features/home/RelayPill';
 import { SetupCard } from '../../features/home/SetupCard';
-import {
-  buildHomeMonth,
-  dueTotal,
-  leftThisMonth,
-  monthRange,
-  monthTitle,
-  upcomingDues,
-} from '../../features/home/summary';
+import { buildHomeMonth, foldCategories, monthRange, upcomingDues } from '../../features/home/summary';
 import { UpcomingCard } from '../../features/home/UpcomingCard';
-import { WhereItWent } from '../../features/home/WhereItWent';
-import { useUntaggedCount } from '../../features/quicktag/useUntaggedCount';
-import { TxnRow } from '../../features/txn/TxnRow';
+import { askAmount } from '../../features/money/askAmount';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useData } from '../../hooks/useData';
 import { loadRelayState, relayHealth } from '../../relay/manager';
+import { notifyDataChanged } from '../../state/data-store';
 import { useSelectedMonth } from '../../state/month-store';
-import { useQuickTagStore } from '../../state/quicktag-store';
 import { showToast } from '../../state/toast-store';
 import { useUiStore } from '../../state/ui-store';
-import { Banner, Card, EmptyState, Fab, MonthSwitcher, Screen, SectionHeader, Text } from '../../ui/components';
-import { Icon, IconTile } from '../../ui/icons';
+import { Donut, type DonutSlice } from '../../ui/charts';
+import { Banner, EmptyState, Eyebrow, Fab, MonthSwitcher, Screen, StatRow, StatTile, Text } from '../../ui/components';
+import { CategoryIcon, categoryIconName, Icon, IconTile, type IconName } from '../../ui/icons';
 import { useTabBarClearance } from '../../ui/layout';
 import { useTheme } from '../../ui/theme';
 
-/** Fab's size (src/ui/components/Fab.tsx) and its gap above the tab bar, so the last card ends above it. */
+/** Fab's size (src/ui/components/Fab.tsx), so the last card ends above it on the phone app. */
 const FAB_SIZE = 58;
 /** Bottom padding Screen's ScrollView already adds (spacing.s10 × 2). */
 const SCREEN_BOTTOM_PADDING = 80;
 /** Stop the pull-to-refresh spinner even if a reload brings back nothing new. */
 const REFRESH_TIMEOUT_MS = 4000;
+/** The web app has Add in its bottom bar; the phone app keeps the floating + button. */
+const SHOW_FAB = Platform.OS !== 'web';
 
-export default function Home() {
+function toDash(t: TxnView): DashTxn {
+  return {
+    id: t.id,
+    date: t.date,
+    amount: t.amount,
+    categoryId: t.categoryId,
+    label: t.merchantName?.trim() || t.note?.trim() || null,
+    spend: countsAsSpend(t),
+  };
+}
+
+export default function Dashboard() {
   const t = useTheme();
   const today = todayIST();
   const { month, isCurrent } = useSelectedMonth();
   const cats = useCategories(true);
   const accounts = useAccounts(true);
-  const untagged = useUntaggedCount();
-  const requestQuickTag = useQuickTagStore((s) => s.requestOpen);
   const privacy = useUiStore((s) => s.privacyMode);
   const clearance = useTabBarClearance();
+  const money = (p: number) => (privacy ? MASKED_AMOUNT : formatINR(p));
 
-  // App-wide state: review count, auto-capture health and this month's money (safe to spend, dues, budget).
+  // App-wide state: review count, auto-capture health and this month's money (budget, dues, safe to spend).
   const app = useData(
     async (ctx) => {
-      const [review, relay, health, money] = await Promise.all([
+      const [review, relay, health, home] = await Promise.all([
         countNeedsReview(ctx),
         loadRelayState(),
         relayHealth(ctx),
         homeMoney(ctx, today),
       ]);
-      return { review, relay, health, money };
+      return { review, relay, health, home };
     },
     [today],
   );
 
-  // The month on screen and the one before it, for the comparison.
+  // The month on screen and the one before it, for the comparisons.
   const monthData = useData(
     async (ctx) => {
       const [txns, prevTxns, wallet] = await Promise.all([
         listTxns(ctx, monthRange(month)),
         listTxns(ctx, monthRange(addMonths(month, -1))),
-        month === monthOf(today) ? Promise.resolve(null) : monthWallet(ctx, month),
+        monthWallet(ctx, month),
       ]);
-      return { month, view: buildHomeMonth(txns, prevTxns, month, today), recent: txns.slice(0, 5), wallet };
+      return { month, txns, prevTxns, view: buildHomeMonth(txns, prevTxns, month, today), wallet };
     },
     [month, today],
   );
@@ -101,88 +110,108 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [pulledFrom]);
 
-  const openTxn = useCallback((id: string) => router.push({ pathname: '/txn/[id]', params: { id } }), []);
+  // The heat-map day whose entries show under the calendar; cleared when the month changes.
+  const [picked, setPicked] = useState<{ month: string; day: number } | null>(null);
+  const day = picked?.month === month ? picked.day : null;
+  const setDay = useCallback((d: number | null) => setPicked(d == null ? null : { month, day: d }), [month]);
 
-  const quickActions = useMemo<QuickAction[]>(
-    () => [
-      {
-        key: 'add',
-        label: 'Add',
-        icon: 'add-circle',
-        hint: 'Adds an entry by hand',
-        onPress: () => router.push('/txn/new'),
-      },
-      {
-        key: 'paste',
-        label: 'Paste SMS',
-        icon: 'clipboard',
-        hint: 'Reads bank messages you paste',
-        onPress: () => router.push('/inbox'),
-      },
-      {
-        key: 'tag',
-        label: 'Quick tag',
-        icon: 'pricetags',
-        hint: 'Tags captured payments one by one',
-        badge: untagged,
-        onPress: () => (untagged > 0 ? requestQuickTag() : showToast('Nothing waiting for a tag.')),
-      },
-      {
-        key: 'import',
-        label: 'Import',
-        icon: 'cloud-download',
-        hint: 'Brings in your old tracker',
-        onPress: () => router.push('/import'),
-      },
-    ],
-    [untagged, requestQuickTag],
+  const openTxn = useCallback((id: string) => router.push({ pathname: '/txn/[id]', params: { id } }), []);
+  const openCategory = useCallback(
+    (id: string | null) =>
+      id ? router.push({ pathname: '/activity', params: { category: id } }) : router.push('/activity'),
+    [],
   );
 
   // Month data left over from the month before a switch is not shown: the skeleton is, until the new one lands.
   const md = monthData.data?.month === month ? monthData.data : undefined;
   const a = app.data;
-  const money = a?.money;
   const ready = md && a;
 
-  const title = monthTitle(month, today, greeting());
-  const bottomSpace = Math.max(0, clearance + FAB_SIZE + t.spacing.s3 + t.spacing.s4 - SCREEN_BOTTOM_PADDING);
+  const derived = useMemo(() => {
+    if (!md) return null;
+    const v = md.view;
+    const dash = [...md.txns, ...md.prevTxns].map(toDash);
+    const groups = defaultGroups(cats.list.map((c) => ({ id: c.id, name: c.name })));
+    const prevTotals = buildHomeMonth(md.prevTxns, [], v.prevMonth, today);
+    return {
+      pace: budgetPace({
+        spent: md.wallet.total != null ? md.wallet.spent : v.spent,
+        budget: md.wallet.total,
+        daysElapsed: v.daysElapsed,
+        daysInMonth: v.daysInMonth,
+      }),
+      insights: monthInsightCards({ txns: dash, month, today, groups }),
+      changes: categoryChanges(v.byCategory, prevTotals.byCategory, 8),
+    };
+  }, [md, cats.list, month, today]);
 
-  let hero = null;
-  if (ready && money) {
-    const view = md.view;
-    const dues = isCurrent ? money.dueThisMonth : [];
-    const dueLeft = dueTotal(dues);
-    const left = leftThisMonth({ received: view.received, spent: view.spent, emiPaid: view.emiPaid, dueLeft });
-    const taken = [
-      'spending',
-      view.emiPaid ? 'EMIs paid' : null,
-      dueLeft ? 'EMIs and bills still due this month' : null,
-    ].filter(Boolean);
-    const leftNote = `Money received minus ${taken.join(', ').replace(/, ([^,]*)$/, ' and $1')}`;
-    const w = isCurrent ? money.wallet : md.wallet;
-    const budget: HeroBudget | null =
-      w && w.total != null ? { total: w.total, spent: w.spent, carried: w.carried } : null;
-    hero = <HomeHero view={view} left={left} leftNote={leftNote} budget={budget} />;
-  }
+  const slices = useMemo<DonutSlice[]>(() => {
+    if (!md) return [];
+    return foldCategories(md.view.byCategory, 6).map((c) => {
+      if (c.key === 'other')
+        return {
+          key: c.key,
+          label: `Other (${c.folded ?? 0})`,
+          value: c.amount,
+          color: t.colors.seriesMuted,
+          icon: 'ellipsis-horizontal',
+        };
+      const cat = c.categoryId ? cats.byId.get(c.categoryId) : undefined;
+      return {
+        key: c.key,
+        label: cat?.name ?? 'Uncategorised',
+        value: c.amount,
+        color: cat?.color ?? t.colors.text3,
+        icon: categoryIconName(cat ?? null),
+      };
+    });
+  }, [md, cats.byId, t.colors.seriesMuted, t.colors.text3]);
+
+  const editBudget = useCallback(() => {
+    const w = md?.wallet;
+    const has = w?.base != null && w.base > 0;
+    askAmount(
+      'Monthly budget',
+      'How much do you want to spend a month?',
+      (p) => {
+        void setBudget(appCtx(), 'default', p, w?.rollover ?? false)
+          .then(() => {
+            notifyDataChanged();
+            showToast('Budget saved');
+          })
+          .catch(() => showToast('Could not save the budget'));
+      },
+      [],
+      has ? String(Math.round(w.base! / 100)) : '',
+    );
+  }, [md]);
 
   const relayStatus: { status: RelayStatus; line: string } | null = !a
     ? null
     : !a.relay.paired
-      ? a.money.setup.hidden
+      ? a.home.setup.hidden
         ? { status: 'off', line: 'Auto-capture off · Set it up' }
         : null // the setup checklist already has this step while it shows
       : a.health.lastError
         ? { status: 'problem', line: 'Auto-capture has a problem · Tap to see' }
-        : { status: 'on', line: `Auto-capture on · last message ${timeAgo(a.health.lastMessage)}` };
+        : null; // all good: nothing to say
 
-  const sts = money?.sts;
-  const upcoming = money && isCurrent ? upcomingDues(money.dueThisMonth, money.next7, 4) : [];
   const monthName = monthLabel(month, 'long').split(' ')[0]!;
+  const prevName = md ? monthLabel(md.view.prevMonth, 'long').split(' ')[0]! : '';
+  // The stat tile is narrow, so it uses the short month name (Nov).
+  const prevShort = md ? monthLabel(md.view.prevMonth, 'abbr') : '';
+  const bottomSpace = SHOW_FAB
+    ? Math.max(0, clearance + FAB_SIZE + t.spacing.s3 + t.spacing.s4 - SCREEN_BOTTOM_PADDING)
+    : 0;
+  const dayDate = day != null ? `${month}-${String(day).padStart(2, '0')}` : null;
+  const dayTxns = md && dayDate ? md.txns.filter((x) => x.date === dayDate && !x.deletedAt) : [];
+  const upcoming = a && isCurrent ? upcomingDues(a.home.dueThisMonth, a.home.next7, 3) : [];
+  const sts = a?.home.sts;
 
   return (
     <View style={{ flex: 1 }}>
       <Screen
-        title={title}
+        title="Dashboard"
         right={<PrivacyToggle />}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.colors.text2} />}
       >
@@ -191,69 +220,207 @@ export default function Home() {
         {a && a.review > 0 ? (
           <Banner
             tone="warn"
-            title={a.review === 1 ? '1 transaction to check' : `${a.review} transactions to check`}
-            line="A tap each. It teaches me for next time."
+            title={a.review === 1 ? '1 entry to check' : `${a.review} entries to check`}
             onPress={() => router.push('/review')}
           />
         ) : null}
 
         {monthData.error && !md ? (
           <Banner tone="danger" title="Could not load this month" line="Pull down to try again." onPress={onRefresh} />
-        ) : !ready ? (
+        ) : !ready || !derived ? (
           <HomeSkeleton />
         ) : (
           <>
-            {hero}
-
-            {isCurrent && money && !money.setup.hidden ? (
-              <SetupCard state={{ ...money.setup, capture: a.relay.paired }} />
+            {isCurrent && !a.home.setup.hidden ? (
+              <SetupCard state={{ ...a.home.setup, capture: a.relay.paired }} />
             ) : null}
-
-            <QuickActions actions={quickActions} />
-
             {relayStatus ? <RelayPill {...relayStatus} onPress={() => router.push('/relay')} /> : null}
 
+            <BudgetCard
+              total={md.wallet.total}
+              spent={md.wallet.total != null ? md.wallet.spent : md.view.spent}
+              pace={derived.pace}
+              showPace={isCurrent}
+              onEdit={editBudget}
+            />
+
+            {!isCurrent && md.view.count === 0 ? (
+              <EmptyState icon="receipt" title={`Nothing recorded in ${monthName}`} />
+            ) : null}
+
+            <StatRow>
+              <StatTile
+                label="Spent"
+                value={money(md.view.spent)}
+                sub={
+                  md.view.delta
+                    ? md.view.delta.direction === 'same'
+                      ? `Same as ${prevShort}`
+                      : `${md.view.delta.direction === 'up' ? '↑' : '↓'}${Math.min(999, md.view.delta.pct)}% vs ${prevShort}`
+                    : undefined
+                }
+              />
+              <StatTile
+                label="Per day"
+                value={money(Math.round(md.view.average / 100) * 100)}
+                sub={`${md.view.daysElapsed} days`}
+              />
+              <StatTile
+                label="Entries"
+                value={String(md.view.count)}
+                sub={md.view.received > 0 ? `+${money(md.view.received)} in` : undefined}
+                onPress={() => router.push('/activity')}
+              />
+            </StatRow>
+
             {isCurrent && sts?.status === 'ok' ? (
-              <Card style={{ paddingVertical: t.spacing.s3 }}>
-                <Pressable
-                  onPress={() => router.push('/money')}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Safe to spend today, ${privacy ? 'amount hidden' : spokenINR(sts.perDay)} a day for ${sts.days} days, until ${dayLabel(sts.until)}. Keeps aside bills and EMIs. Opens Money`}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3, minHeight: 44 }}
-                >
-                  <IconTile name="shield-checkmark" color={t.colors.success} size={36} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text variant="footnote" tone="secondary">
-                      Safe to spend today
-                    </Text>
-                    <Text variant="headline" style={{ fontVariant: ['tabular-nums'] }}>
-                      {`${privacy ? MASKED_AMOUNT : formatINR(sts.perDay)} a day`}
-                    </Text>
-                    <Text variant="caption" tone="tertiary" numberOfLines={1}>
-                      {`For ${sts.days} days, until ${dayLabel(sts.until)} · balances from ${timeAgo(sts.basedOn)}`}
-                    </Text>
-                  </View>
-                  <Icon name="chevron-forward" size={16} tone="tertiary" />
-                </Pressable>
-              </Card>
-            ) : isCurrent && money?.setup.hidden ? (
-              <Banner
-                title={"See what's safe to spend"}
-                line="Add your account balance and payday, and Home shows a daily number."
-                onPress={() => router.push('/accounts')}
+              <Pressable
+                onPress={() => router.push('/money')}
+                accessibilityRole="button"
+                accessibilityLabel={`Safe to spend, ${privacy ? 'amount hidden' : spokenINR(sts.perDay)} a day until ${dayLabel(sts.until)}. Opens Money`}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: t.spacing.s3,
+                  backgroundColor: t.colors.surface,
+                  borderRadius: t.radius.r3,
+                  borderWidth: 1,
+                  borderColor: t.colors.border,
+                  paddingHorizontal: t.spacing.s3,
+                  paddingVertical: t.spacing.s3,
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <IconTile name="shield-checkmark" color={t.colors.success} size={32} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="caption" tone="secondary">
+                    Safe to spend
+                  </Text>
+                  <Text variant="headline" style={{ fontVariant: ['tabular-nums'] }}>
+                    {`${money(sts.perDay)} a day`}
+                  </Text>
+                </View>
+                <Text variant="caption" tone="tertiary">{`till ${dayLabel(sts.until)} · ${timeAgo(sts.basedOn)}`}</Text>
+              </Pressable>
+            ) : null}
+
+            {md.view.spent > 0 || isCurrent ? (
+              <HeatCalendar
+                month={month}
+                daily={md.view.daily}
+                todayDay={isCurrent ? md.view.daysElapsed : null}
+                selected={day}
+                onSelect={setDay}
               />
             ) : null}
 
+            {dayDate ? (
+              <View
+                testID="dashboard-day"
+                style={{
+                  backgroundColor: t.colors.surface,
+                  borderRadius: t.radius.r4,
+                  borderWidth: 1,
+                  borderColor: t.colors.border,
+                  padding: t.spacing.s4,
+                  gap: t.spacing.s3,
+                }}
+              >
+                <Eyebrow
+                  right={
+                    <Text variant="subhead" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+                      {money(md.view.daily[day! - 1] ?? 0)}
+                    </Text>
+                  }
+                >
+                  {dayLabel(dayDate)}
+                </Eyebrow>
+                {dayTxns.length === 0 ? (
+                  <Text variant="footnote" tone="tertiary">
+                    No entries
+                  </Text>
+                ) : (
+                  dayTxns.map((x) => {
+                    const cat = x.categoryId ? cats.byId.get(x.categoryId) : null;
+                    const credit = x.direction === 'credit';
+                    return (
+                      <Pressable
+                        key={x.id}
+                        onPress={() => openTxn(x.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${historyTitle(x, cat)}, ${privacy ? 'amount hidden' : spokenINR(x.amount)}`}
+                        style={({ pressed }) => ({
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: t.spacing.s3,
+                          opacity: pressed ? 0.7 : 1,
+                        })}
+                      >
+                        <CategoryIcon category={cat} size={30} />
+                        <View style={{ flex: 1 }}>
+                          <Text variant="subhead" numberOfLines={1}>
+                            {historyTitle(x, cat)}
+                          </Text>
+                          {x.merchantName || x.note ? (
+                            <Text variant="caption" tone="tertiary" numberOfLines={1}>
+                              {x.note?.trim() || x.merchantName}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Text
+                          variant="subhead"
+                          tone={credit ? 'success' : 'primary'}
+                          style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}
+                        >
+                          {privacy ? MASKED_AMOUNT : formatINR(x.amount, { signed: credit })}
+                        </Text>
+                      </Pressable>
+                    );
+                  })
+                )}
+              </View>
+            ) : null}
+
+            {slices.length ? (
+              <View
+                style={{
+                  backgroundColor: t.colors.surface,
+                  borderRadius: t.radius.r4,
+                  borderWidth: 1,
+                  borderColor: t.colors.border,
+                  padding: t.spacing.s4,
+                  gap: t.spacing.s3,
+                }}
+              >
+                <Eyebrow>Category share</Eyebrow>
+                <Donut
+                  slices={slices}
+                  size={176}
+                  thickness={22}
+                  centerLabel="Spent"
+                  onPressRow={(key) => openCategory(key === 'other' || key === 'uncategorised' ? null : key)}
+                />
+              </View>
+            ) : null}
+
+            <ChangeBars rows={derived.changes} categories={cats.byId} prevName={prevName} onOpen={openCategory} />
+
+            <InsightGrid
+              cards={derived.insights}
+              onOpenTxn={openTxn}
+              onOpenDay={(date) => (monthOf(date) === month ? setDay(Number(date.slice(8, 10))) : undefined)}
+            />
+
             {isCurrent
-              ? money?.limits.map((l) => {
+              ? a.home.limits.map((l) => {
                   const name = cats.byId.get(l.categoryId)?.name ?? l.name;
                   return (
                     <Banner
                       key={l.categoryId}
                       tone={l.spent >= l.limit ? 'danger' : 'warn'}
-                      title={`${name}: ${l.spent >= l.limit ? 'over' : 'near'} this month's limit`}
-                      line={privacy ? 'Tap to see the entries.' : `${formatINR(l.spent)} of ${formatINR(l.limit)}`}
-                      onPress={() => router.push({ pathname: '/activity', params: { category: l.categoryId } })}
+                      title={`${name}: ${l.spent >= l.limit ? 'over' : 'near'} limit`}
+                      line={privacy ? undefined : `${formatINR(l.spent)} of ${formatINR(l.limit)}`}
+                      onPress={() => openCategory(l.categoryId)}
                     />
                   );
                 })
@@ -267,74 +434,71 @@ export default function Home() {
               onSeeAll={() => router.push('/emis')}
             />
 
-            {/* A category opens Activity filtered to it (same month, shared store); Other and uncategorised open
-                Intelligence, which breaks the month down further. */}
-            <WhereItWent
-              month={month}
-              byCategory={md.view.byCategory}
-              categories={cats.byId}
-              onOpenCategory={(id) =>
-                id ? router.push({ pathname: '/activity', params: { category: id } }) : router.push('/insights')
-              }
-              onSeeAll={() => router.push('/insights')}
-            />
+            <View style={{ flexDirection: 'row', gap: t.spacing.s2 }}>
+              <Shortcut
+                icon="sparkles"
+                color={t.colors.series[6]!}
+                label="Intelligence"
+                onPress={() => router.push('/insights')}
+              />
+              <Shortcut
+                icon="calendar"
+                color={t.colors.series[0]!}
+                label="EMIs and bills"
+                onPress={() => router.push('/emis')}
+              />
+            </View>
 
-            {md.view.spent > 0 ? (
-              <DayByDay
-                month={month}
-                daily={md.view.daily}
-                average={md.view.average}
-                todayDay={isCurrent ? md.view.daysElapsed : null}
-              />
-            ) : null}
-
-            <SectionHeader
-              title="Recent"
-              action={md.recent.length ? { label: 'See all', onPress: () => router.push('/activity') } : undefined}
-            />
-            {md.recent.length ? (
-              <Card style={{ paddingHorizontal: 0, paddingVertical: t.spacing.s1, gap: 0 }}>
-                {md.recent.map((r) => (
-                  <TxnRow
-                    key={r.id}
-                    txn={r}
-                    category={r.categoryId ? cats.byId.get(r.categoryId) : null}
-                    account={r.accountId ? accounts.byId.get(r.accountId) : null}
-                    onPress={openTxn}
-                  />
-                ))}
-              </Card>
-            ) : isCurrent ? (
-              <EmptyState
-                icon="receipt"
-                title="Nothing yet this month"
-                line="Paste a few bank messages and they turn into entries, or add one by hand."
-                primary={{ label: 'Paste bank messages', onPress: () => router.push('/inbox') }}
-                secondary={{ label: 'Add by hand', onPress: () => router.push('/txn/new') }}
-              />
-            ) : (
-              <EmptyState
-                icon="receipt"
-                title={`Nothing recorded in ${monthName}`}
-                line="No entries were added for this month."
-              />
-            )}
-
-            {money?.backupDue ? (
-              <Banner
-                tone="warn"
-                title="Time for a backup"
-                line="Your data lives only on this phone. Save an encrypted copy to Files."
-                onPress={() => router.push('/backup')}
-              />
+            {a.home.backupDue ? (
+              <Banner tone="warn" title="Time for a backup" onPress={() => router.push('/backup')} />
             ) : null}
           </>
         )}
 
-        {/* Ends the content above the floating tab bar and the + button on every iPhone size. */}
+        {/* Ends the content above the + button on the phone app. */}
         <View testID="home-bottom-space" style={{ height: bottomSpace }} />
       </Screen>
-      <Fab onPress={() => router.push('/txn/new')} />
+      {SHOW_FAB ? <Fab onPress={() => router.push('/txn/new')} /> : null}
     </View>
+  );
+}
+
+function Shortcut({
+  icon,
+  color,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  color: string;
+  label: string;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${label}`}
+      style={({ pressed }) => ({
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.spacing.s2,
+        backgroundColor: t.colors.surface,
+        borderRadius: t.radius.r3,
+        borderWidth: 1,
+        borderColor: t.colors.border,
+        padding: t.spacing.s3,
+        minHeight: 56,
+        opacity: pressed ? 0.75 : 1,
+      })}
+    >
+      <IconTile name={icon} color={color} size={30} />
+      <Text variant="subhead" numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>
+        {label}
+      </Text>
+      <Icon name="chevron-forward" size={14} tone="tertiary" />
+    </Pressable>
   );
 }

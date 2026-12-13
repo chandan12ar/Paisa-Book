@@ -1,8 +1,8 @@
 # CLAUDE.md: Paisa Book (private expense + EMI tracker for iPhone)
 
-This file is the complete build spec. Claude Code builds the whole app from it, phase by phase, **without asking the owner questions**. Every product, design and technical decision below is already made. Constraint that shapes everything: **no paid Apple membership for now**. The app runs in **Expo Go** on Chandan's own iPhone, and automatic SMS capture works through a free, end-to-end-encrypted relay (section 8.2). Native features that need a paid build are an optional later phase. Where something is genuinely unknown, the default to use is written down; take it and note it in `PROGRESS.md`.
+This file is the complete build spec. Claude Code builds the whole app from it, phase by phase, **without asking the owner questions**. Every product, design and technical decision below is already made. Constraint that shapes everything: **no paid Apple membership for now**. The app runs in **Expo Go** on the owner's own iPhone, and automatic SMS capture works through a free, end-to-end-encrypted relay (section 8.2). Native features that need a paid build are an optional later phase. Where something is genuinely unknown, the default to use is written down; take it and note it in `PROGRESS.md`.
 
-Owner: Chandan (AI engineer, Mysuru). Builds on a **Windows 11 Intel i7 laptop** (no Mac). Tests on his **iPhone**. Uses Claude Code, Python, TypeScript, Git, GitHub (`chandan12ar`).
+Owner: one person, the app's only user for now. Builds on a **Windows 11 laptop** (no Mac). Tests on an **iPhone**. Uses Claude Code, Python, TypeScript, Git, GitHub (`chandan12ar`).
 
 Working name: **Paisa Book** (Hindi/Kannada for "expense"). Keep the name in one constant (`src/config/app.ts` → `APP_NAME`) and `app.config.ts` so renaming is one edit.
 
@@ -13,7 +13,7 @@ Working name: **Paisa Book** (Hindi/Kannada for "expense"). Keep the name in one
 1. **Do not ask questions.** Use the decisions and defaults here. If a library API differs from what's written, adapt to the installed version, keep the intent, and log the change in `PROGRESS.md` → "Deviations".
 2. **Work in phases** (section 17). Finish a phase completely (code + tests + `npm run check` green) before starting the next. Commit at the end of each milestone with a clear message (`phase-2: EMI engine and alerts`).
 3. Keep `PROGRESS.md` up to date: phase status, what was built, deviations, known issues, what the owner must do by hand.
-4. **Stop only for things only a human can do**, listed in section 19 (Expo login, Apple account, scanning a QR on the iPhone, Shortcuts setup on the phone, real SMS samples). When you hit one, finish everything else that doesn't depend on it, write the exact steps for Chandan in `PROGRESS.md` → "Needs you", then continue with the next independent work.
+4. **Stop only for things only a human can do**, listed in section 19 (Expo login, Apple account, scanning a QR on the iPhone, Shortcuts setup on the phone, real SMS samples). When you hit one, finish everything else that doesn't depend on it, write the exact steps for the owner in `PROGRESS.md` → "Needs you", then continue with the next independent work.
 5. Never add a dependency that sends data off the device (analytics, crash reporting, ads, remote config). The only network traffic allowed: the Paisa Book Relay (`src/relay/`), opt-in cloud AI (`src/net/`), and Expo's own dev server / EAS Update that delivers the app's JavaScript (code only, never user data). Section 13 lists the rest.
 6. Never commit secrets, real SMS, real statements, a database file or a backup file. Test fixtures are synthetic or fully redacted (section 8.7).
 7. TypeScript strict everywhere. No `any` without a comment explaining why.
@@ -35,10 +35,10 @@ Then restructure into the layout in section 5, add `PROGRESS.md`, commit `phase-
 
 **One line:** a private iPhone app that logs every rupee automatically from bank SMS, tracks every EMI and bill (what's due, from which account, is the money there, was it taken once or twice), and categorises spending intelligently, with all data encrypted on the phone.
 
-**Who:** Chandan first (salaried, pays almost everything by UPI through PhonePe, accounts at Union Bank of India and ICICI Bank plus others, several EMIs on AutoPay/NACH). Later: Indian salaried users who want automation without giving their data to an app that sells loans.
+**Who:** the owner first (salaried, pays almost everything by UPI through PhonePe, accounts at Union Bank of India and ICICI Bank plus others, several EMIs on AutoPay/NACH). Later: Indian salaried users who want automation without giving their data to an app that sells loans.
 
 **Principles (non-negotiable)**
-1. **Private by construction.** No app server holding user data, no account, no analytics. The only server is Chandan's own Paisa Book Relay, which stores bank messages only as ciphertext it cannot decrypt, deletes them as soon as the app pulls them (7 days at most), and OTP messages are filtered out on the phone before anything is sent (and dropped again by the relay). Data otherwise leaves the phone only when the user exports it or turns on an opt-in feature that says exactly what is sent.
+1. **Private by construction.** No app server holding user data, no account, no analytics. The only server is the owner's own Paisa Book Relay, which stores bank messages only as ciphertext it cannot decrypt, deletes them as soon as the app pulls them (7 days at most), and OTP messages are filtered out on the phone before anything is sent (and dropped again by the relay). Data otherwise leaves the phone only when the user exports it or turns on an opt-in feature that says exactly what is sent.
 2. **Automatic first, manual in two taps.**
 3. **Every number is explainable.** Tap any total and see the transactions behind it. Every auto-entry shows where it came from.
 4. **Spending ledger stays clean.** Transfers between own accounts, refunds, failed payments, income, lending and EMIs' principal are never double-counted as spending.
@@ -428,7 +428,7 @@ Output `ParsedMessage { direction, amountPaise, dateISO?, time?, accountLast4?, 
 ### 8.7 Fixtures and the privacy rule for tests
 - `tests/fixtures/sms/<bank>.txt`: messages separated by `---`, each followed by a `# expect: {json}` line. Write **at least 15 synthetic messages per bank profile** and 40 generic ones covering: UPI debit, UPI credit, NACH/AutoPay debit, card POS, ATM, IMPS/NEFT, salary credit, refund, failed, OTP, promo, due reminder, balance-only, odd spacing, Hindi words mixed in, amounts with and without paise and commas.
 - Synthetic data only: fake names, account last4 from `0000–0099`, references starting `TEST`. `npm run fixtures:check` fails if a fixture contains a 10+ digit number that doesn't start with `TEST` or a real-looking phone number.
-- Chandan will later add redacted real samples to `tests/fixtures/sms/real/` (gitignored by default; tests run them if present).
+- the owner will later add redacted real samples to `tests/fixtures/sms/real/` (gitignored by default; tests run them if present).
 
 ---
 
@@ -468,13 +468,13 @@ Match if score ≥ 65. Highest score wins. Tie → `needs_review`.
 On match: txn.kind = 'emi', link instalment, instalment.paidTxnIds += txn.id, status = paid, fire "Paid" notification (if enabled).
 
 ### 10.4 Double debit (`emi/doubles.ts`)
-- A second debit matches an already-paid instalment (score ≥ 65) → status `double_debited`, immediate alert: "Possible double EMI: Snapmint ₹1,499 taken twice (12:37 PhonePe, 15:18 NACH Union ••0902). Tap for a dispute note."
+- A second debit matches an already-paid instalment (score ≥ 65) → status `double_debited`, immediate alert: "Possible double EMI: Snapmint ₹1,499 taken twice (12:37 PhonePe, 15:18 NACH Union ••0042). Tap for a dispute note."
 - Dispute note generator: prefilled text for the lender (amount, both dates/times, references, request refund to which account within 5 working days) and a second one for the bank (NACH/mandate dispute). Copy / share sheet only; the app never sends anything.
 - Generic duplicate guard (non-EMI): same merchant, same amount, |Δt| ≤ 10 min, different references → "Possible duplicate charge" in Inbox.
 - Prevention: 1 day before an AutoPay/NACH due date, the reminder says "On AutoPay: don't pay this manually."
 
 ### 10.5 Money to keep per account (`emi/shortfall.ts`)
-For each own account: `required = Σ amounts of active obligations debiting this account with dueDate in [today, nextSalaryDate]` (if no salary source: next 7 days). `available = lastBalance` (from the newest SMS with available balance; show its age). Shortfall = required − available > 0 → alert at 9:00 the day before the first due date in the window: "Keep ₹4,200 more in Union ••0902 by 3 Dec for 2 EMIs." EMI tab shows per account: needed, last balance (with "as of 2 h ago"), status chip (OK / Short ₹X / Unknown balance).
+For each own account: `required = Σ amounts of active obligations debiting this account with dueDate in [today, nextSalaryDate]` (if no salary source: next 7 days). `available = lastBalance` (from the newest SMS with available balance; show its age). Shortfall = required − available > 0 → alert at 9:00 the day before the first due date in the window: "Keep ₹4,200 more in Union ••0042 by 3 Dec for 2 EMIs." EMI tab shows per account: needed, last balance (with "as of 2 h ago"), status chip (OK / Short ₹X / Unknown balance).
 
 ### 10.6 Detecting new obligations (`emi/detect.ts`)
 - NACH/AutoPay/mandate debits with the same amount (±2%) and similar merchant in 2 consecutive months → suggest "Looks like an EMI: Bajaj Finance ₹2,340 on the 5th from ICICI. Add it?"
@@ -514,8 +514,8 @@ With principal + rate + tenure: amortisation schedule, outstanding now, interest
 
 Local notifications only. iOS allows **64 pending**; keep a rolling window: on every launch/foreground/data change, cancel all app-scheduled and reschedule the next 60 days, max 50, priority order: double debit/missed (immediate), shortfall, EMI due T-0, T-1, T-3, weekly review, limits.
 Templates (respect "Notification privacy": when on, hide amounts → "EMI due tomorrow"):
-- T-3: "Snapmint EMI ₹1,499 due Thu 3 Dec · Union ••0902 · AutoPay"
-- T-1: "Tomorrow: ₹1,499 Snapmint from Union ••0902. On AutoPay, don't pay it manually."
+- T-3: "Snapmint EMI ₹1,499 due Thu 3 Dec · Union ••0042 · AutoPay"
+- T-1: "Tomorrow: ₹1,499 Snapmint from Union ••0042. On AutoPay, don't pay it manually."
 - Due day 09:00: "Due today: …"
 - Paid: "Snapmint ₹1,499 paid ✓" (default off)
 - Missed: "No debit seen for Snapmint (due 3 Dec). Check with the lender."
@@ -539,12 +539,12 @@ Quiet hours delay non-urgent alerts to 07:00. `alerts_log` prevents repeats.
 | Malicious message injection (fake "debited" SMS) | Messages only create entries, never trigger payments; unknown senders/accounts → needs_review; amounts > ₹1,00,000 from unrecognised senders → needs_review |
 | Backup theft | Backups encrypted: scrypt (N=2^17, r=8, p=1) → 256-bit key → XChaCha20-Poly1305 (`@noble/ciphers`), file `.paisabook` with header {v, salt, nonce}; passphrase never stored; strength meter; restore verifies MAC before touching data |
 | Logs leaking data | `src/security/privacy.ts` `redact()` used by all logging; no `console.log` of txns/messages in production builds (babel plugin strips console in prod) |
-| Supply chain | Lockfile committed, `npm audit` in `check`, pinned versions. JS updates only from Chandan's own EAS project via EAS Update (needed to run in Expo Go without the laptop); no third-party OTA/remote-config services. Relay has its own lockfile and `npm audit`. |
+| Supply chain | Lockfile committed, `npm audit` in `check`, pinned versions. JS updates only from the owner's own EAS project via EAS Update (needed to run in Expo Go without the laptop); no third-party OTA/remote-config services. Relay has its own lockfile and `npm audit`. |
 | Relay: stolen ingest token | Can only add fake messages (no read access); those land as `needs_review` when the sender/account is unknown, never trigger payments; rotate the token from Settings → Auto-capture (re-pair). |
 | Relay: stolen pull token or compromised Cloudflare account | Attacker gets only ciphertext; the private key never leaves the phone's Keychain. Messages are deleted on ack and after 7 days at most, so there is little to steal. OTP/CVV/PIN text is dropped by the Shortcut and again by the Worker. |
 | Relay: Cloudflare sees plaintext in transit | Honest limit: Cloudflare terminates TLS, so plaintext exists in Worker memory for the few ms before encryption. Mitigations: no logging, observability off, no body in errors, encrypt before any storage. State this plainly in SECURITY.md. Native mode removes the server entirely. |
 | Relay abuse / cost | Free plan only, no payment card on the Cloudflare account, so it can't bill; per-token rate limits (30/min, 500/day); bodies ≤ 4 KB. |
-| Pairing hijack | `/v1/pair` works only while no device is paired and needs the pairing secret (constant-time compare). Re-pairing needs `wrangler d1 execute` to clear the device row, done by Chandan on his laptop. |
+| Pairing hijack | `/v1/pair` works only while no device is paired and needs the pairing secret (constant-time compare). Re-pairing needs `wrangler d1 execute` to clear the device row, done by the owner on his laptop. |
 | Clipboard/screenshot | Dispute notes copied only on tap; no automatic clipboard reads (except explicit "Paste messages" button) |
 
 ### 13.2 Encryption at rest in Expo Go (Phases 0–4, and the default)
@@ -578,7 +578,7 @@ Write it: data flow (including the relay path and the honest TLS-termination not
 - **Elevation**: cards use border + subtle shadow in light, no shadow in dark.
 
 ### 14.2 Components (`src/ui/components`)
-Screen (safe area + large title + scroll), Card, ListRow, SectionHeader, Amount (formats ₹, colour by direction, privacy-mode mask), CategoryChip, CategoryAvatar (emoji in tinted circle), AccountBadge (`Union ••0902`), StatusChip, ProgressBar, Ring, Button (primary/secondary/ghost/destructive; 50 pt tall), IconButton (44 pt hit area), TextField, AmountKeypad (custom, big keys, quick ₹50/100/200/500 chips from v15), SegmentedControl, Sheet (gorhom), Toast (with Undo), EmptyState (icon, title, one line, primary action), Skeleton, Banner (info/warn/danger), DateChip, SearchBar, SwipeRow, Chart wrappers.
+Screen (safe area + large title + scroll), Card, ListRow, SectionHeader, Amount (formats ₹, colour by direction, privacy-mode mask), CategoryChip, CategoryAvatar (emoji in tinted circle), AccountBadge (`Union ••0042`), StatusChip, ProgressBar, Ring, Button (primary/secondary/ghost/destructive; 50 pt tall), IconButton (44 pt hit area), TextField, AmountKeypad (custom, big keys, quick ₹50/100/200/500 chips from v15), SegmentedControl, Sheet (gorhom), Toast (with Undo), EmptyState (icon, title, one line, primary action), Skeleton, Banner (info/warn/danger), DateChip, SearchBar, SwipeRow, Chart wrappers.
 All interactive components: `accessibilityRole`, `accessibilityLabel` (amounts read as "1,499 rupees"), min 44×44 pt, haptic feedback on confirm actions.
 
 ### 14.3 Navigation
@@ -665,7 +665,7 @@ UI tests (RNTL): Add expense flow, Review swipe confirm, Add EMI form validation
 | **2 EMIs & bills** | Obligations CRUD, schedule, matching, doubles, missed, shortfall, detection suggestions, payoff, EMI tab UI, local notifications, weekly review | Expo Go |
 | **3 Smart categories** | Rules, merchant memory, Bayes, review queue, bulk re-categorise, merchant nicknames, person vs shop | Expo Go |
 | **4 Polish & insights** | Encrypted backup/restore + weekly backup reminder, Home (safe to spend, wallet), Insights, budgets/limits, Money (income/lends/goals), onboarding, empty states, accessibility pass, performance pass, CSV statement import | Expo Go |
-| **5 Native build (optional, later)** | Only when Chandan says he has the paid Apple Developer Program. Native capture mode (App Intent + config plugin, section 8.3a), SQLCipher migration, Face ID, background drain, EAS dev build. Relay mode stays available as a fallback. | EAS + paid Apple account |
+| **5 Native build (optional, later)** | Only when the owner says he has the paid Apple Developer Program. Native capture mode (App Intent + config plugin, section 8.3a), SQLCipher migration, Face ID, background drain, EAS dev build. Relay mode stays available as a fallback. | EAS + paid Apple account |
 | **6 Release prep** | Apple Foundation Models categoriser (native module), opt-in cloud AI, home-screen widget (expo-apple-targets, "Safe to spend" + next EMI), App Store assets, privacy nutrition label ("Data Not Collected"), TestFlight | EAS |
 | **Later** | Android build + native SMS reader (READ_SMS via a local Expo module; check Google Play SMS permission policy first), family space, Pro tier | — |
 
@@ -682,7 +682,7 @@ UI tests (RNTL): Add expense flow, Review swipe confirm, Add EMI form validation
 
 ---
 
-## 19. Things only Chandan can do (write steps in PROGRESS.md "Needs you" when reached)
+## 19. Things only the owner can do (write steps in PROGRESS.md "Needs you" when reached)
 
 1. Scan the Expo QR with his iPhone (each phase's acceptance check on device).
 2. `npx expo login` / `eas login` (his Expo account).

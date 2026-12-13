@@ -2,12 +2,12 @@ import { memo } from 'react';
 import { View } from 'react-native';
 
 import { dayLabel } from '../../core/format';
-import { spokenINR } from '../../core/money';
+import { formatINR, MASKED_AMOUNT, spokenINR } from '../../core/money';
 import { useUiStore } from '../../state/ui-store';
-import { Amount, Text } from '../../ui/components';
+import { Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
-/** "Today ……… ₹1,240 · +₹500": one day's label with what went out and came in. Sticky in the list. */
+/** "TUE, 8 DEC ……… ₹1,240": one day's label and what it spent. Sticky in the History list. */
 export const DayHeader = memo(function DayHeader({
   date,
   spent,
@@ -20,34 +20,49 @@ export const DayHeader = memo(function DayHeader({
   const t = useTheme();
   const privacy = useUiStore((s) => s.privacyMode);
   const label = dayLabel(date);
-  const said = [
-    spent > 0 ? `spent ${privacy ? 'amount hidden' : spokenINR(spent)}` : null,
-    received > 0 ? `received ${privacy ? 'amount hidden' : spokenINR(received)}` : null,
-  ].filter(Boolean);
+  // A day with only money in shows that instead, so the right side is never blank.
+  const showReceived = spent === 0 && received > 0;
+  const total = privacy
+    ? MASKED_AMOUNT
+    : showReceived
+      ? formatINR(received, { signed: true })
+      : spent > 0
+        ? formatINR(spent)
+        : '';
+  const spoken = privacy ? 'amount hidden' : spokenINR(showReceived ? received : spent);
+  const said = showReceived ? `received ${spoken}` : spent > 0 ? `spent ${spoken}` : null;
   return (
     <View
+      testID={`day-header-${date}`}
       accessible
       accessibilityRole="header"
-      accessibilityLabel={said.length ? `${label}, ${said.join(', ')}` : label}
+      accessibilityLabel={said ? `${label}, ${said}` : label}
       style={{
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: t.spacing.s4,
-        paddingTop: t.spacing.s3,
+        paddingHorizontal: t.spacing.s5,
+        paddingTop: t.spacing.s4,
         paddingBottom: t.spacing.s2,
         backgroundColor: t.colors.bg,
-        borderBottomWidth: 1,
-        borderBottomColor: t.colors.border,
       }}
     >
-      <Text variant="subhead" style={{ fontWeight: '600' }}>
+      <Text
+        variant="caption"
+        tone="secondary"
+        style={{ textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: '600' }}
+      >
         {label}
       </Text>
-      <View style={{ flexDirection: 'row', gap: t.spacing.s2, alignItems: 'center' }}>
-        {spent > 0 ? <Amount paise={spent} variant="subhead" /> : null}
-        {received > 0 ? <Amount paise={received} direction="credit" signed variant="subhead" /> : null}
-      </View>
+      {total ? (
+        <Text
+          variant="footnote"
+          tone={showReceived && !privacy ? 'success' : 'secondary'}
+          style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}
+        >
+          {total}
+        </Text>
+      ) : null}
     </View>
   );
 });

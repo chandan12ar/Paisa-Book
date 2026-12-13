@@ -110,7 +110,13 @@ export function MonthPicker({
   const [year, setYear] = useState(Number(value.slice(0, 4)));
   const thisYear = Number(now.slice(0, 4));
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onShow={() => setYear(Number(value.slice(0, 4)))}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      onShow={() => setYear(Number(value.slice(0, 4)))}
+    >
       <Pressable
         onPress={onClose}
         accessibilityLabel="Close"
@@ -146,7 +152,13 @@ export function MonthPicker({
               accessibilityRole="button"
               accessibilityLabel="Next year"
               hitSlop={8}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: year >= thisYear ? 0.3 : 1 }}
+              style={{
+                width: 44,
+                height: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: year >= thisYear ? 0.3 : 1,
+              }}
             >
               <Icon name="chevron-forward" size={22} tone="accent" />
             </Pressable>

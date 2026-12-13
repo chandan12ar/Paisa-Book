@@ -19,7 +19,7 @@ describe('theme contrast (WCAG AA ≥ 4.5:1 for text)', () => {
 
 describe('redact', () => {
   test('masks amounts, VPAs, numbers', () => {
-    const out = redact('Rs.1,499.00 debited A/c XX0902 to swiggy@icici ref 412345678901 call 9876543210');
+    const out = redact('Rs.1,499.00 debited A/c XX0042 to swiggy@icici ref 412345678901 call 9876543210');
     expect(out).not.toMatch(/1,499|swiggy@icici|412345678901|9876543210/);
     expect(out).toContain('[amt]');
     expect(out).toContain('[vpa]');
