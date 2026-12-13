@@ -28,6 +28,7 @@ import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { showToast } from '../../state/toast-store';
 import { Button, Chip, Segmented, SectionHeader, Text, TextField } from '../../ui/components';
+import { OBLIGATION_ICON } from '../../ui/icons';
 import { useTheme } from '../../ui/theme';
 
 const REMIND = [7, 3, 1, 0];
@@ -162,7 +163,7 @@ export default function EditEmi() {
             <Chip
               key={x.value}
               label={x.label}
-              emoji={x.emoji}
+              icon={OBLIGATION_ICON[x.value]}
               selected={d.type === x.value}
               onPress={() => set('type', x.value)}
             />
@@ -223,7 +224,12 @@ export default function EditEmi() {
                 onPress={() => set('accountId', d.accountId === a.id ? null : a.id)}
               />
             ))}
-          <Chip label="+ Account" onPress={() => router.push('/accounts/edit')} />
+          <Chip
+            label="Account"
+            icon="add"
+            onPress={() => router.push('/accounts/edit')}
+            accessibilityLabel="Add account"
+          />
         </View>
 
         <SectionHeader title="How it's paid" />

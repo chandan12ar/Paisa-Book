@@ -12,6 +12,6 @@ export default function EditTxn() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, loading } = useData((ctx) => getTxn(ctx, id), [id]);
   if (loading && !data) return <View style={{ flex: 1, backgroundColor: t.colors.bg }} />;
-  if (!data || data.deletedAt) return <EmptyState emoji="🔍" title="Not found" line="This entry was deleted." />;
+  if (!data || data.deletedAt) return <EmptyState icon="search" title="Not found" line="This entry was deleted." />;
   return <TxnForm key={data.id} txn={data} />;
 }

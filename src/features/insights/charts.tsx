@@ -5,7 +5,7 @@
  */
 import { View } from 'react-native';
 
-import { formatINR, formatINRCompact, MASKED_AMOUNT, spokenINR } from '../../core/money';
+import { formatINR, MASKED_AMOUNT, spokenINR } from '../../core/money';
 import { useUiStore } from '../../state/ui-store';
 import { Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
@@ -59,64 +59,6 @@ export function BarList({ items, max }: { items: BarItem[]; max?: number }) {
           ) : null}
         </View>
       ))}
-    </View>
-  );
-}
-
-/** Vertical columns with a short label under each and the value above the highlighted one. */
-export function Columns({
-  items,
-  highlight,
-  height = 120,
-  highlightNote = 'this month',
-}: {
-  items: BarItem[];
-  highlight?: string;
-  height?: number;
-  highlightNote?: string;
-}) {
-  const t = useTheme();
-  const privacy = useUiStore((s) => s.privacyMode);
-  const top = Math.max(1, ...items.map((i) => i.value));
-  return (
-    <View
-      accessible
-      accessibilityLabel={items
-        .map(
-          (i) =>
-            `${i.label}${i.key === highlight ? `, ${highlightNote}` : ''}: ${privacy ? 'hidden' : spokenINR(i.value)}`,
-        )
-        .join('. ')}
-      style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}
-    >
-      {items.map((i) => {
-        const on = i.key === highlight;
-        return (
-          <View key={i.key} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-            <Text variant="caption" tone={on ? 'primary' : 'tertiary'} numberOfLines={1}>
-              {privacy || !i.value ? ' ' : formatINRCompact(i.value)}
-            </Text>
-            <View
-              style={{
-                width: '70%',
-                height: Math.max(2, (i.value / top) * height),
-                borderTopLeftRadius: 4,
-                borderTopRightRadius: 4,
-                // Inactive bars in text3 (3:1+ against the card); the highlighted one also gets a bold label.
-                backgroundColor: on ? t.colors.primary : t.colors.text3,
-              }}
-            />
-            <Text
-              variant="caption"
-              tone={on ? 'primary' : 'secondary'}
-              numberOfLines={1}
-              style={on ? { fontWeight: '700' } : undefined}
-            >
-              {i.label}
-            </Text>
-          </View>
-        );
-      })}
     </View>
   );
 }

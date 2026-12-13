@@ -103,13 +103,17 @@ export function alignCategoryFor(
 const ALIASES: Record<string, string> = {
   groceries: 'daily essentials',
   grocery: 'daily essentials',
-  petrol: 'fuel',
-  diesel: 'fuel',
+  bills: 'utilities',
+  bill: 'utilities',
+  fuel: 'vehicle',
+  petrol: 'vehicle',
+  diesel: 'vehicle',
   medicine: 'health',
   doctor: 'health',
   movies: 'entertainment',
-  loan: 'emi',
-  loans: 'emi',
+  emi: 'loans',
+  emis: 'loans',
+  loan: 'loans',
 };
 
 /**

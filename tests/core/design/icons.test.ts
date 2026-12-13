@@ -13,6 +13,18 @@ describe('icons (design check)', () => {
     for (const c of DEFAULT_CATEGORIES) expect(CATEGORY_ICON[c.id]).toBeTruthy();
   });
 
+  it('gives the Dec 2026 categories their own icons', () => {
+    expect(CATEGORY_ICON.cat_vehicle).toBe('car-sport');
+    expect(CATEGORY_ICON.cat_gym).toBe('barbell');
+    expect(CATEGORY_ICON.cat_appa).toBe('person-circle');
+    expect(CATEGORY_ICON.cat_bangalore).toBe('business');
+    expect(CATEGORY_ICON.cat_recharge).toBe('phone-portrait');
+    expect(CATEGORY_ICON.cat_mysore_home).not.toBe(CATEGORY_ICON.cat_shimoga_home);
+    // Visible categories never share an icon, so the grid reads at a glance.
+    const visible = DEFAULT_CATEGORIES.filter((c) => !c.hidden).map((c) => CATEGORY_ICON[c.id]);
+    expect(new Set(visible).size).toBe(visible.length);
+  });
+
   it('guesses an icon for categories the user made', () => {
     expect(categoryIconName({ id: 'cat_x1', name: 'Groceries' })).toBe('basket');
     expect(categoryIconName({ id: 'cat_x2', name: 'Gym membership' })).toBe('barbell');

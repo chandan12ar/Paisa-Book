@@ -18,7 +18,7 @@ import {
   quickTagSteps,
 } from '../../../src/features/relay/guide';
 
-const cats = DEFAULT_CATEGORIES.map((c) => ({ ...c, hidden: false }));
+const cats = DEFAULT_CATEGORIES.map((c) => ({ ...c, hidden: c.hidden ?? false }));
 
 describe('for whom', () => {
   it('reads what a Shortcut or a person typed', () => {
@@ -66,7 +66,10 @@ describe('for whom', () => {
     expect(resolveCategory('Essentials', null, cats)).toBe('cat_essentials');
     expect(resolveCategory('groceries', null, cats)).toBe('cat_essentials');
     expect(resolveCategory('Health', null, cats)).toBe('cat_health');
-    expect(resolveCategory('petrol', null, cats)).toBe('cat_fuel');
+    // Fuel was folded into Vehicle (Dec 2026); Shortcut menus set up earlier still say Fuel, Bills and EMI.
+    expect(resolveCategory('petrol', null, cats)).toBe('cat_vehicle');
+    expect(resolveCategory('Fuel', null, cats)).toBe('cat_vehicle');
+    expect(resolveCategory('EMI', null, cats)).toBe('cat_emi');
     expect(resolveCategory('cat_travel', null, cats)).toBe('cat_travel');
     expect(resolveCategory('Space travel', null, cats)).toBeNull();
     expect(resolveCategory('', null, cats)).toBeNull();
@@ -142,7 +145,7 @@ describe('quick tag choices', () => {
       cats.filter((c) => c.id !== 'cat_income'),
       ['cat_travel', 'cat_food_family', 'cat_travel', 'cat_unknown'],
     );
-    expect(choices.slice(0, 3).map((c) => c.label)).toEqual(['Travel', 'Food', 'Rent']);
+    expect(choices.slice(0, 3).map((c) => c.label)).toEqual(['Travel', 'Food', 'Mobile Recharge']);
     const food = choices[1]!;
     expect(food.categoryIds).toEqual(['cat_food_self', 'cat_food_family', 'cat_food_friends']);
     expect(food.emoji).toBe('🍜');

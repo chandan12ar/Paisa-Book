@@ -23,7 +23,8 @@ export function applyMigrations(raw: DatabaseSync, upTo?: number): void {
   }
 }
 
-export async function makeTestCtx(): Promise<RepoCtx & { raw: DatabaseSync }> {
+/** A fresh in-memory database with the migrations applied; `seed: false` leaves it empty (old-install tests). */
+export async function makeTestCtx(opts: { seed?: boolean } = {}): Promise<RepoCtx & { raw: DatabaseSync }> {
   const raw = new DatabaseSync(':memory:');
   applyMigrations(raw);
   const db = drizzle(
@@ -41,6 +42,6 @@ export async function makeTestCtx(): Promise<RepoCtx & { raw: DatabaseSync }> {
     { schema },
   ) as unknown as AppDb;
   const keys = { dataKey: new Uint8Array(32).fill(7), indexKey: new Uint8Array(32).fill(9) };
-  await seed(db as never);
+  if (opts.seed !== false) await seed(db as never);
   return { db, keys, raw };
 }

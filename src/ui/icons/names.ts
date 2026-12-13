@@ -8,23 +8,30 @@ export const CATEGORY_ICON: Record<string, string> = {
   cat_food_self: 'fast-food',
   cat_food_family: 'restaurant',
   cat_food_friends: 'pizza',
-  cat_rent: 'home',
+  cat_recharge: 'phone-portrait',
+  cat_ai_subs: 'sparkles',
+  cat_bangalore: 'business',
+  cat_rent: 'key',
   cat_utilities: 'flash',
   cat_essentials: 'cart',
   cat_travel: 'car',
-  cat_fuel: 'speedometer',
-  cat_recharge: 'phone-portrait',
   cat_shopping: 'bag-handle',
   cat_entertainment: 'film',
   cat_gifts: 'gift',
   cat_health: 'medkit',
-  cat_ai_subs: 'sparkles',
   cat_electronics: 'hardware-chip',
   cat_savings: 'trending-up',
   cat_emi: 'receipt',
-  cat_income: 'cash',
+  cat_vehicle: 'car-sport',
+  cat_gym: 'barbell',
+  cat_mysore_home: 'home',
+  cat_shimoga_home: 'home-outline',
+  cat_appa: 'person-circle',
   cat_people: 'people',
+  cat_income: 'cash',
   cat_other: 'cube',
+  // Folded into Vehicle (Dec 2026); kept for old entries and backups.
+  cat_fuel: 'speedometer',
 };
 
 /** For categories the user made: first keyword found in the name wins. */
@@ -95,6 +102,16 @@ export const ACCOUNT_ICON: Record<string, string> = {
   loan: 'receipt',
 };
 
+/** EMI and bill types (EMIs tab). */
+export const OBLIGATION_ICON: Record<string, string> = {
+  emi: 'receipt',
+  credit_card: 'card',
+  subscription: 'repeat',
+  bill: 'flash',
+  rent: 'home',
+  sip: 'trending-up',
+};
+
 /** Every glyph name this file uses, for the design check. */
 export function allIconNames(): string[] {
   return [
@@ -104,5 +121,6 @@ export function allIconNames(): string[] {
     'help-circle',
     ...Object.values(FOR_WHOM_ICON),
     ...Object.values(ACCOUNT_ICON),
+    ...Object.values(OBLIGATION_ICON),
   ];
 }

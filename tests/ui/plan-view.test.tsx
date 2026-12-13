@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import type { MonthPlan } from '../../src/core/intelligence/plan';
 import { setRepayStrategy } from '../../src/data/services/intelligence';
-import { Breakdown } from '../../src/features/insights/Breakdown';
 import { PlanView } from '../../src/features/intelligence/PlanView';
 import { useUiStore } from '../../src/state/ui-store';
 
@@ -244,30 +243,5 @@ describe('Plan loading, errors and saving', () => {
         checked: true,
       }),
     );
-  });
-});
-
-describe('Breakdown', () => {
-  beforeEach(() => useUiStore.setState({ privacyMode: false }));
-
-  test('shows skeleton cards under the month switcher while loading', async () => {
-    mockResult = { data: undefined, loading: true, error: null, reload: mockReload };
-    await render(<Breakdown />);
-    expect(screen.getByRole('button', { name: 'Previous month' })).toBeTruthy();
-    expect(screen.getByTestId('skeleton')).toBeTruthy();
-  });
-
-  test('an error offers Try again', async () => {
-    mockReload.mockClear();
-    withData(undefined, 'Could not load this.');
-    await render(<Breakdown />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(mockReload).toHaveBeenCalledTimes(1);
-  });
-
-  test('the empty state says it fills in as entries arrive', async () => {
-    withData({ ins: {}, subs: [], any: false });
-    await render(<Breakdown />);
-    expect(screen.getByText('This fills in as entries arrive. Paste a few bank messages to start.')).toBeTruthy();
   });
 });

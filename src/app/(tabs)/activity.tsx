@@ -4,13 +4,24 @@ import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { dayLabel } from '../../core/format';
+import { monthLabel } from '../../core/dates';
 import { parseQuery } from '../../core/search/query';
 import { appCtx } from '../../data/app-ctx';
 import { listTxns } from '../../data/repos/transactions';
 import { deleteTxns, recategoriseMany, restoreTxns } from '../../data/services/txn-actions';
 import { BULK_BAR_HEIGHT, BulkBar } from '../../features/activity/BulkBar';
-import { buildSections, type ActivityFilter, type ActivityItem } from '../../features/activity/buildSections';
+import {
+  buildSections,
+  headerIndices,
+  isActivityFilter,
+  monthRange,
+  summarise,
+  type ActivityFilter,
+  type ActivityItem,
+} from '../../features/activity/buildSections';
+import { CategoryFilterSheet } from '../../features/activity/CategoryFilterSheet';
+import { DayHeader } from '../../features/activity/DayHeader';
+import { MonthSummary } from '../../features/activity/MonthSummary';
 import { useUntaggedCount } from '../../features/quicktag/useUntaggedCount';
 import { TxnRow } from '../../features/txn/TxnRow';
 import { useAccounts } from '../../hooks/useAccounts';
@@ -18,29 +29,52 @@ import { useCategories } from '../../hooks/useCategories';
 import { useData } from '../../hooks/useData';
 import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
+import { useSelectedMonth } from '../../state/month-store';
 import { useQuickTagStore } from '../../state/quicktag-store';
 import { showToast } from '../../state/toast-store';
-import { Amount, Banner, Chip, EmptyState, Fab, Text } from '../../ui/components';
+import { Chip, EmptyState, Fab, MonthSwitcher, Segmented, Text } from '../../ui/components';
+import { CategoryIcon, Icon, IconTile } from '../../ui/icons';
 import { useTabBarClearance } from '../../ui/layout';
 import { useTheme } from '../../ui/theme';
 
-const FILTERS: { value: ActivityFilter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'review', label: 'To review' },
-  { value: 'spend', label: 'Spending' },
-  { value: 'income', label: 'Income' },
-  { value: 'emi', label: 'EMIs' },
-  { value: 'transfers', label: 'Transfers' },
+const FILTERS: { value: ActivityFilter; label: string; icon: string }[] = [
+  { value: 'all', label: 'All', icon: 'list' },
+  { value: 'review', label: 'To review', icon: 'alert-circle' },
+  { value: 'spend', label: 'Spending', icon: 'trending-down' },
+  { value: 'income', label: 'Income', icon: 'trending-up' },
+  { value: 'emi', label: 'EMIs', icon: 'calendar' },
+  { value: 'transfers', label: 'Transfers', icon: 'swap-horizontal' },
+];
+
+type Scope = 'month' | 'all';
+const SCOPES: { value: Scope; label: string }[] = [
+  { value: 'month', label: 'This month' },
+  { value: 'all', label: 'All time' },
 ];
 
 export default function Activity() {
   const t = useTheme();
   const clearance = useTabBarClearance();
-  const params = useLocalSearchParams<{ filter?: ActivityFilter }>();
-  const [filter, setFilter] = useState<ActivityFilter>(params.filter ?? 'all');
+  const { month, isCurrent } = useSelectedMonth();
+  const params = useLocalSearchParams<{ filter?: string; category?: string }>();
+  const [filter, setFilter] = useState<ActivityFilter>(isActivityFilter(params.filter) ? params.filter : 'all');
+  const [categoryId, setCategoryId] = useState<string | null>(params.category ?? null);
+  // Home can deep-link here again while the tab is mounted: follow new params (adjusting state during render).
+  const [seen, setSeen] = useState({ filter: params.filter, category: params.category });
+  if (seen.filter !== params.filter || seen.category !== params.category) {
+    setSeen({ filter: params.filter, category: params.category });
+    if (isActivityFilter(params.filter)) setFilter(params.filter);
+    if (params.category !== seen.category) setCategoryId(params.category ?? null);
+  }
+  const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<Scope>('month');
   const deferred = useDeferredValue(query);
-  const { data, loading, reload } = useData((ctx) => listTxns(ctx), []);
+  const searching = query.trim().length > 0;
+  const allTime = deferred.trim().length > 0 && scope === 'all';
+
+  const { data, loading, reload } = useData((ctx) => listTxns(ctx, allTime ? {} : monthRange(month)), [month, allTime]);
+  const anything = useData((ctx) => listTxns(ctx, { limit: 1 }), []);
   const cats = useCategories(true);
   const accounts = useAccounts(true);
   const untagged = useUntaggedCount();
@@ -48,12 +82,21 @@ export default function Activity() {
 
   const items = useMemo(
     () =>
-      buildSections(data ?? [], filter, parseQuery(deferred), {
-        categoryName: (id) => (id ? (cats.byId.get(id)?.name ?? '') : ''),
-        accountLabel: (id) => (id ? (accounts.byId.get(id)?.label ?? '') : ''),
-      }),
-    [data, filter, deferred, cats.byId, accounts.byId],
+      buildSections(
+        data ?? [],
+        filter,
+        parseQuery(deferred),
+        {
+          categoryName: (id) => (id ? (cats.byId.get(id)?.name ?? '') : ''),
+          accountLabel: (id) => (id ? (accounts.byId.get(id)?.label ?? '') : ''),
+        },
+        { categoryId },
+      ),
+    [data, filter, deferred, cats.byId, accounts.byId, categoryId],
   );
+  const summary = useMemo(() => summarise(items), [items]);
+  const pickable = useMemo(() => cats.list.filter((c) => !c.hidden), [cats.list]);
+  const sticky = useMemo(() => headerIndices(items), [items]);
 
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const toggle = useCallback(
@@ -72,9 +115,9 @@ export default function Activity() {
   );
   const startSelect = useCallback((id: string) => setSelected((s) => s ?? new Set([id])), []);
 
-  const moveTo = (categoryId: string) => {
+  const moveTo = (target: string) => {
     const ids = [...(selected ?? [])];
-    const name = cats.byId.get(categoryId)?.name ?? 'this category';
+    const name = cats.byId.get(target)?.name ?? 'this category';
     if (ids.length === 0) return;
     Alert.alert(
       `Move ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'} to ${name}?`,
@@ -84,7 +127,7 @@ export default function Activity() {
         {
           text: 'Move',
           onPress: () =>
-            void recategoriseMany(appCtx(), ids, categoryId)
+            void recategoriseMany(appCtx(), ids, target)
               .then((n) => {
                 setSelected(null);
                 notifyDataChanged();
@@ -134,34 +177,7 @@ export default function Activity() {
 
   const renderItem = useCallback(
     ({ item }: { item: ActivityItem }) => {
-      if (item.type === 'header') {
-        return (
-          <View
-            accessibilityRole="header"
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              paddingHorizontal: t.spacing.s4,
-              paddingTop: t.spacing.s4,
-              paddingBottom: t.spacing.s1,
-              backgroundColor: t.colors.bg,
-            }}
-          >
-            <Text variant="footnote" tone="secondary" style={{ fontWeight: '600' }}>
-              {dayLabel(item.date)}
-            </Text>
-            {item.spent > 0 ? (
-              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                <Text variant="footnote" tone="tertiary">
-                  Spent
-                </Text>
-                <Amount paise={item.spent} variant="footnote" />
-              </View>
-            ) : null}
-          </View>
-        );
-      }
+      if (item.type === 'header') return <DayHeader date={item.date} spent={item.spent} received={item.received} />;
       return (
         <TxnRow
           txn={item.txn}
@@ -173,14 +189,122 @@ export default function Activity() {
         />
       );
     },
-    [t, cats.byId, accounts.byId, open, startSelect, selected],
+    [cats.byId, accounts.byId, open, startSelect, selected],
   );
 
-  const noData = !loading && (data?.length ?? 0) === 0;
+  const noData = !anything.loading && (anything.data?.length ?? 0) === 0;
+  const activeCat = categoryId ? cats.byId.get(categoryId) : undefined;
+  const monthName = monthLabel(month);
+
+  const pickCategory = useCallback((id: string | null) => {
+    setCategoryId(id);
+    setPicking(false);
+  }, []);
+
+  const listHeader = (
+    <View style={{ gap: t.spacing.s3, paddingTop: t.spacing.s1 }}>
+      <View style={{ paddingHorizontal: t.spacing.s4, gap: t.spacing.s3 }}>
+        {allTime ? (
+          <Text variant="footnote" tone="secondary">
+            Results from every month
+          </Text>
+        ) : null}
+        <MonthSummary summary={summary} scopeLabel={allTime ? 'All time' : monthName} />
+        {untagged > 0 && !selected ? (
+          <Pressable
+            onPress={requestQuickTag}
+            accessibilityRole="button"
+            accessibilityLabel={`${untagged === 1 ? '1 payment to tag' : `${untagged} payments to tag`}. Say what it was and who it was for.`}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: t.spacing.s3,
+              padding: t.spacing.s3,
+              borderRadius: t.radius.r3,
+              borderWidth: 1,
+              borderColor: t.colors.border,
+              backgroundColor: pressed ? t.colors.surface2 : t.colors.surface,
+            })}
+          >
+            <IconTile name="pricetags" color={t.colors.info} size={36} />
+            <View style={{ flex: 1 }}>
+              <Text variant="headline">{untagged === 1 ? '1 payment to tag' : `${untagged} payments to tag`}</Text>
+              <Text variant="footnote" tone="secondary">
+                Say what it was and who it was for.
+              </Text>
+            </View>
+            <Icon name="chevron-forward" size={18} tone="tertiary" />
+          </Pressable>
+        ) : null}
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4, paddingBottom: t.spacing.s2 }}
+        style={{ flexGrow: 0 }}
+      >
+        {activeCat ? (
+          <Pressable
+            onPress={() => setCategoryId(null)}
+            accessibilityRole="button"
+            accessibilityLabel={`Category ${activeCat.name}. Remove this filter`}
+            hitSlop={6}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: t.spacing.s2,
+              minHeight: 44,
+              paddingLeft: t.spacing.s1,
+              paddingRight: t.spacing.s3,
+              borderRadius: t.radius.pill,
+              borderWidth: 1,
+              borderColor: t.colors.primary,
+              backgroundColor: `${t.colors.primary}22`,
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <CategoryIcon category={activeCat} size={32} />
+            <Text variant="subhead" style={{ fontWeight: '600' }}>
+              {activeCat.name}
+            </Text>
+            <Icon name="close-circle" size={18} tone="secondary" />
+          </Pressable>
+        ) : null}
+        {FILTERS.map((f) => (
+          <Chip
+            key={f.value}
+            label={f.label}
+            icon={f.icon}
+            selected={filter === f.value}
+            onPress={() => setFilter(f.value)}
+          />
+        ))}
+        <Chip
+          label={activeCat ? 'Change category' : 'Category'}
+          icon="pricetag"
+          onPress={() => setPicking(true)}
+          accessibilityHint="Shows a list of categories to pick from"
+        />
+      </ScrollView>
+    </View>
+  );
+
+  const emptyList = loading ? null : !allTime && (data?.length ?? 0) === 0 ? (
+    <EmptyState
+      icon="calendar-outline"
+      title={`Nothing recorded in ${monthName}`}
+      line={isCurrent ? 'Add one by hand or paste a bank SMS.' : 'Pick another month above.'}
+      primary={isCurrent ? { label: 'Add expense', onPress: () => router.push('/txn/new') } : undefined}
+    />
+  ) : filter === 'review' && !searching && !categoryId ? (
+    <EmptyState icon="checkmark-done-circle" title="All caught up" line={`Nothing to check in ${monthName}.`} />
+  ) : (
+    <EmptyState icon="search" title="Nothing matches" line="Try fewer words or another filter." />
+  );
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <View style={{ paddingHorizontal: t.spacing.s4, paddingTop: t.spacing.s2, gap: t.spacing.s3 }}>
+      <View style={{ paddingHorizontal: t.spacing.s4, paddingTop: t.spacing.s2, gap: t.spacing.s3, paddingBottom: t.spacing.s2 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text variant="largeTitle" accessibilityRole="header">
             Activity
@@ -191,57 +315,50 @@ export default function Activity() {
               accessibilityRole="button"
               accessibilityLabel={selected ? 'Done selecting' : 'Select entries to change their category'}
               hitSlop={8}
-              style={{ minHeight: 44, justifyContent: 'center' }}
+              style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
             >
+              <Icon name={selected ? 'checkmark-done' : 'checkbox-outline'} size={20} tone="accent" />
               <Text variant="headline" tone="accent">
                 {selected ? 'Done' : 'Select'}
               </Text>
             </Pressable>
           ) : null}
         </View>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search: swiggy >200 last month #work @icici"
-          placeholderTextColor={t.colors.text3}
-          accessibilityLabel="Search transactions"
-          accessibilityHint="Type words, amounts like >200, dates like last month, #tags or @account"
-          autoCorrect={false}
-          autoCapitalize="none"
-          clearButtonMode="while-editing"
-          style={[
-            t.type.body,
-            {
-              color: t.colors.text,
+        {!noData ? <MonthSwitcher /> : null}
+        {!noData ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: t.spacing.s2,
               backgroundColor: t.colors.surface2,
               borderRadius: t.radius.r2,
               paddingHorizontal: t.spacing.s3,
-              minHeight: 44,
-            },
-          ]}
-        />
-        {untagged > 0 && !selected ? (
-          <Banner
-            title={untagged === 1 ? '1 payment to tag' : `${untagged} payments to tag`}
-            line="Say what it was and who it was for. Tap to start."
-            onPress={requestQuickTag}
-          />
+            }}
+          >
+            <Icon name="search" size={18} tone="tertiary" />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search: swiggy >200 #work @icici"
+              placeholderTextColor={t.colors.text3}
+              accessibilityLabel="Search transactions"
+              accessibilityHint="Type words, amounts like >200, dates like last month, #tags or @account"
+              autoCorrect={false}
+              autoCapitalize="none"
+              clearButtonMode="while-editing"
+              style={[t.type.body, { flex: 1, color: t.colors.text, minHeight: 44 }]}
+            />
+          </View>
+        ) : null}
+        {searching ? (
+          <Segmented value={scope} options={SCOPES} onChange={setScope} accessibilityLabel="Search in" />
         ) : null}
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4, paddingVertical: t.spacing.s3 }}
-        style={{ flexGrow: 0 }}
-      >
-        {FILTERS.map((f) => (
-          <Chip key={f.value} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
-        ))}
-      </ScrollView>
       {noData ? (
         <View style={{ paddingHorizontal: t.spacing.s4 }}>
           <EmptyState
-            emoji="🧾"
+            icon="receipt-outline"
             title="No spending yet"
             line="Paste a bank SMS or add one by hand."
             primary={{ label: 'Paste messages', onPress: () => router.push('/inbox') }}
@@ -254,21 +371,20 @@ export default function Activity() {
           renderItem={renderItem}
           keyExtractor={(i) => i.key}
           getItemType={(i) => i.type}
+          stickyHeaderIndices={sticky}
+          ListHeaderComponent={listHeader}
           contentContainerStyle={{ paddingBottom: clearance + (selected ? BULK_BAR_HEIGHT + t.spacing.s4 : 96) }}
           refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={t.colors.text2} />}
-          ListEmptyComponent={
-            !loading ? (
-              <View style={{ paddingHorizontal: t.spacing.s4 }}>
-                <EmptyState
-                  emoji={filter === 'review' ? '✅' : '🔎'}
-                  title={filter === 'review' ? 'All caught up ✓' : 'Nothing matches'}
-                  line={filter === 'review' ? undefined : 'Try fewer words or another filter.'}
-                />
-              </View>
-            ) : null
-          }
+          ListEmptyComponent={emptyList ? <View style={{ paddingHorizontal: t.spacing.s4 }}>{emptyList}</View> : null}
         />
       )}
+      <CategoryFilterSheet
+        visible={picking}
+        categories={pickable}
+        selectedId={categoryId}
+        onPick={pickCategory}
+        onClose={() => setPicking(false)}
+      />
       {selected ? (
         <BulkBar
           count={selected.size}

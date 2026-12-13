@@ -15,7 +15,7 @@ describe('legacy import commit', () => {
     const plan = planLegacyImport(sample);
     const r1 = await commitLegacyImport(ctx, plan);
     expect(r1.txns).toBe(plan.txns.length);
-    expect(r1.categoriesCreated).toBeGreaterThanOrEqual(3); // Commute, Gym, Pets (+ any unknown names)
+    expect(r1.categoriesCreated).toBeGreaterThanOrEqual(2); // Commute, Pets (+ any unknown names); Gym is built in
     const rows = await listTxns(ctx);
     expect(rows.filter((r) => r.kind === 'expense').reduce((s, r) => s + r.amount, 0)).toBe(
       plan.txns.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.amount, 0),

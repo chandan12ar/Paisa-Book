@@ -26,7 +26,8 @@ describe('legacy v15 import plan', () => {
     expect(byKey.get('commute')).toMatchObject({ name: 'Commute', emoji: '🛵', existingId: null });
     expect(byKey.has('travel')).toBe(false);
     expect(byKey.get('food – self')).toMatchObject({ existingId: 'cat_food_self', monthlyLimit: 600000 });
-    expect(byKey.get('gym')).toMatchObject({ emoji: '🏋️', existingId: null });
+    // Gym is a built-in since Dec 2026, so his v15 Gym lands in it.
+    expect(byKey.get('gym')).toMatchObject({ emoji: '🏋️', existingId: 'cat_gym' });
     expect(plan.txns.find((t) => t.legacyId === 'v15:tx:t3')!.categoryKey).toBe('commute');
   });
 

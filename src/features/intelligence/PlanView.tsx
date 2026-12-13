@@ -13,7 +13,7 @@ import { buildAdvice, type Advice } from '../../core/intelligence/advice';
 import { planToCsv } from '../../core/intelligence/csv';
 import type { MonthPlan } from '../../core/intelligence/plan';
 import type { RepayStrategy } from '../../core/intelligence/repay';
-import { formatINR, MASKED_AMOUNT, spokenINR } from '../../core/money';
+import { formatINR } from '../../core/money';
 import { appCtx } from '../../data/app-ctx';
 import { loadPlan, setPlanMoney, setRepayStrategy } from '../../data/services/intelligence';
 import { useData } from '../../hooks/useData';
@@ -21,20 +21,14 @@ import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { showToast } from '../../state/toast-store';
 import { useUiStore } from '../../state/ui-store';
-import {
-  Amount,
-  Banner,
-  Button,
-  Card,
-  EmptyState,
-  ProgressBar,
-  SectionHeader,
-  Segmented,
-  Text,
-} from '../../ui/components';
+import { Amount, Banner, Button, Card, EmptyState, ProgressBar, Segmented, Text } from '../../ui/components';
+import { Icon, IconTile } from '../../ui/icons';
 import { useTheme } from '../../ui/theme';
 import { AMOUNT_MAX_SCALE } from '../../ui/theme/type';
+import { makeFmt, type Fmt } from '../insights/fmt';
+import { findingIcon } from '../insights/icons';
 import { ForWhomCard } from '../insights/ForWhomCard';
+import { CardLink, IconHeader } from '../insights/parts';
 import { SkeletonBlock, SkeletonCards } from '../insights/Skeleton';
 import { askAmount } from '../money/askAmount';
 
@@ -45,21 +39,7 @@ const MONEY_SOURCE: Record<MonthPlan['money']['source'], string> = {
   none: 'Not set',
 };
 
-/** Amount formatters for one privacy setting: `fmt` for the screen, `spoken` for VoiceOver labels. */
-export interface Fmt {
-  fmt: (p: number) => string;
-  spoken: (p: number) => string;
-  /** Like `spoken`, but says "amount hidden" when it stands alone after a label. */
-  spokenAmount: (p: number) => string;
-}
-
-export function makeFmt(privacy: boolean): Fmt {
-  return {
-    fmt: (p) => (privacy ? MASKED_AMOUNT : formatINR(p)),
-    spoken: (p) => (privacy ? 'hidden' : spokenINR(p)),
-    spokenAmount: (p) => (privacy ? 'amount hidden' : spokenINR(p)),
-  };
-}
+export { makeFmt, type Fmt };
 
 function save(fn: () => Promise<unknown>, ok: string, onError?: () => void) {
   fn()
@@ -186,10 +166,10 @@ function Line({
   );
 }
 
-const TONE: Record<Advice['tone'], { mark: string; label: string; color: 'warning' | 'accent' | 'success' }> = {
-  warn: { mark: '!', label: 'Watch out', color: 'warning' },
-  tip: { mark: 'i', label: 'Tip', color: 'accent' },
-  good: { mark: '✓', label: 'Going well', color: 'success' },
+const TONE: Record<Advice['tone'], { icon: string; label: string; color: 'warning' | 'accent' | 'success' }> = {
+  warn: { icon: 'warning', label: 'Watch out', color: 'warning' },
+  tip: { icon: 'information-circle', label: 'Tip', color: 'accent' },
+  good: { icon: 'checkmark-circle', label: 'Going well', color: 'success' },
 };
 
 /** `heard` is the same advice built with spoken amounts, so VoiceOver never reads a masked "₹••••". */
@@ -198,46 +178,32 @@ function AdviceCard({ a, heard, f }: { a: Advice; heard: Advice; f: Fmt }) {
   const tone = TONE[a.tone];
   const color = { warning: t.colors.warning, accent: t.colors.primary, success: t.colors.success }[tone.color];
   return (
-    <View
-      accessible
-      accessibilityLabel={`${tone.label}. ${heard.title}. ${heard.body}${a.saving ? ` Could save ${f.spoken(a.saving)} a month.` : ''}`}
-      style={{
-        flexDirection: 'row',
-        gap: t.spacing.s3,
-        backgroundColor: t.colors.surface,
-        borderRadius: t.radius.r3,
-        borderWidth: 1,
-        borderColor: t.colors.border,
-        padding: t.spacing.s3,
-      }}
-    >
+    <Card style={{ gap: t.spacing.s2 }}>
       <View
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: 14,
-          borderWidth: 1.5,
-          borderColor: color,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+        accessible
+        accessibilityLabel={`${tone.label}. ${heard.title}. ${heard.body}${a.saving ? ` Could save ${f.spoken(a.saving)} a month.` : ''}`}
+        style={{ flexDirection: 'row', gap: t.spacing.s3 }}
       >
-        <Text variant="subhead" style={{ color, fontWeight: '700' }}>
-          {tone.mark}
-        </Text>
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="headline">{a.title}</Text>
-        <Text variant="subhead" tone="secondary">
-          {a.body}
-        </Text>
-        {a.saving ? (
-          <Text variant="footnote" tone="accent" style={{ fontWeight: '600' }}>
-            {`Could save ${f.fmt(a.saving)} a month`}
+        <IconTile name={findingIcon(a.id)} color={color} size={40} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon name={tone.icon} size={14} color={color} />
+            <Text variant="caption" tone="secondary" style={{ fontWeight: '600' }}>
+              {tone.label}
+            </Text>
+          </View>
+          <Text variant="headline">{a.title}</Text>
+          {a.saving ? (
+            <Text variant="headline" style={{ color, fontVariant: ['tabular-nums'] }}>
+              {`Could save ${f.fmt(a.saving)} a month`}
+            </Text>
+          ) : null}
+          <Text variant="subhead" tone="secondary">
+            {a.body}
           </Text>
-        ) : null}
+        </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
@@ -429,7 +395,7 @@ function Repayment({ plan, f }: { plan: MonthPlan; f: Fmt }) {
   const intro = 'Overdue and due-this-month come first.';
   return (
     <>
-      <SectionHeader title="Paying people back" />
+      <IconHeader icon="hand-left" title="Paying people back" />
       <Card style={{ gap: t.spacing.s3 }}>
         <Text
           variant="subhead"
@@ -489,19 +455,26 @@ function Repayment({ plan, f }: { plan: MonthPlan; f: Fmt }) {
               const say = (x: (p: number) => string) =>
                 `In ${s.months} months: ${x(s.monthly)} a month${s.fits ? ', fits this month' : `, ${x(s.monthly - r.available)} more than spare`}`;
               return (
-                <Text
+                <View
                   key={s.months}
-                  variant="footnote"
-                  tone={s.fits ? 'secondary' : 'tertiary'}
+                  accessible
                   accessibilityLabel={say(f.spoken)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 }}
                 >
-                  {`${s.fits ? '✓' : '✗'} ${say(f.fmt)}`}
-                </Text>
+                  <Icon
+                    name={s.fits ? 'checkmark-circle' : 'close-circle'}
+                    size={16}
+                    color={s.fits ? t.colors.success : t.colors.text3}
+                  />
+                  <Text variant="footnote" tone={s.fits ? 'secondary' : 'tertiary'} style={{ flex: 1 }}>
+                    {say(f.fmt)}
+                  </Text>
+                </View>
               );
             })}
           </View>
         ) : null}
-        <Button kind="ghost" label="Record a repayment" onPress={() => router.push('/money')} />
+        <CardLink label="Record a repayment" onPress={() => router.push('/money')} />
       </Card>
     </>
   );
@@ -523,7 +496,7 @@ function Working({ plan, f }: { plan: MonthPlan; f: Fmt }) {
   const sp = f.spoken;
   return (
     <>
-      <SectionHeader title="How this works out" />
+      <IconHeader icon="calculator" title="How this works out" />
       <Card style={{ gap: 0 }}>
         <Line
           label="Money for the month"
@@ -614,7 +587,7 @@ function ThisMonth({ plan, f }: { plan: MonthPlan; f: Fmt }) {
       : 'Your usual everyday spending is used up for this month';
   return (
     <>
-      <SectionHeader title="This month so far" />
+      <IconHeader icon="calendar-clear" title="This month so far" />
       <Card style={{ gap: t.spacing.s3 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s3 }}>
           {[
@@ -716,7 +689,7 @@ export function PlanView() {
   if (error && !data)
     return (
       <EmptyState
-        emoji="⚠️"
+        icon="alert-circle"
         title="Could not work out the plan"
         line="Something went wrong reading your entries on this phone."
         primary={{ label: 'Try again', onPress: reload }}
@@ -732,7 +705,7 @@ export function PlanView() {
   if (!hasAnything)
     return (
       <EmptyState
-        emoji="🧭"
+        icon="compass"
         title="Your plan starts here"
         line="Add your salary, EMIs or money you owe, or let a few weeks of bank messages come in, and Paisa Book plans the month for you."
         primary={{ label: 'Add the money for this month', onPress: () => editMoney(plan) }}
@@ -757,7 +730,7 @@ export function PlanView() {
       <Hero plan={plan} f={f} />
       {advice.length ? (
         <>
-          <SectionHeader title="What to do this month" />
+          <IconHeader icon="bulb" title="What to do this month" />
           <View style={{ gap: t.spacing.s2 }}>
             {advice.slice(0, 6).map((a, i) => {
               const h = heard[i];

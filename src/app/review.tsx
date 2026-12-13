@@ -13,6 +13,7 @@ import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
 import { showToast } from '../state/toast-store';
 import { Button, Card, Chip, EmptyState, Screen, Text } from '../ui/components';
+import { categoryIconName, Icon, IconTile } from '../ui/icons';
 import { useTheme } from '../ui/theme';
 
 /** Why a row is here, in plain words. */
@@ -67,17 +68,24 @@ export default function Review() {
   if (data && !rows.length) {
     return (
       <Screen>
-        <EmptyState emoji="✅" title="All caught up ✓" line="New messages that need a second look will show up here." />
+        <EmptyState
+          icon="checkmark-done-circle"
+          title="All caught up"
+          line="New messages that need a second look will show up here."
+        />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Text tone="secondary">
-        {rows.length === 1 ? '1 transaction needs a look.' : `${rows.length} transactions need a look.`} Fixing one
-        teaches me the merchant for next time.
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3, marginTop: t.spacing.s2 }}>
+        <IconTile name="checkmark-done-circle" color={t.colors.warning} size={40} />
+        <Text tone="secondary" style={{ flex: 1 }}>
+          {rows.length === 1 ? '1 transaction needs a look.' : `${rows.length} transactions need a look.`} Fixing one
+          teaches me the merchant for next time.
+        </Text>
+      </View>
       {rows.map((r) => {
         const acc = r.accountId ? accounts.byId.get(r.accountId) : undefined;
         const cat = r.categoryId ? cats.byId.get(r.categoryId) : undefined;
@@ -86,9 +94,12 @@ export default function Review() {
           <Card key={r.id} style={{ paddingHorizontal: 0 }}>
             <TxnRow txn={r} category={cat} account={acc} onPress={open} />
             <View style={{ paddingHorizontal: t.spacing.s4, gap: t.spacing.s2 }}>
-              <Text variant="footnote" tone="secondary">
-                {reasonLine(r, !!acc?.pending)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+                <Icon name="help-circle-outline" size={16} tone="warning" />
+                <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
+                  {reasonLine(r, !!acc?.pending)}
+                </Text>
+              </View>
               {acc?.pending ? (
                 <Button
                   label="Name this account"
@@ -119,7 +130,7 @@ export default function Review() {
                         <Chip
                           key={id}
                           label={c.name}
-                          emoji={c.emoji}
+                          icon={categoryIconName(c)}
                           accessibilityLabel={`Mark as ${c.name}`}
                           onPress={() =>
                             act(r.id, async () => {
@@ -132,7 +143,12 @@ export default function Review() {
                         />
                       );
                     })}
-                    <Chip label="Other…" onPress={() => open(r.id)} accessibilityLabel="Open to pick any category" />
+                    <Chip
+                      label="Other…"
+                      icon="ellipsis-horizontal"
+                      onPress={() => open(r.id)}
+                      accessibilityLabel="Open to pick any category"
+                    />
                   </View>
                 </>
               )}

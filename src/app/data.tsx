@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { txnsToCsv } from '../core/export/csv';
 import { todayIST } from '../core/dates';
@@ -19,9 +19,12 @@ import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
 import { showToast } from '../state/toast-store';
 import { Button, Card, ListRow, Screen, SectionHeader, Text } from '../ui/components';
+import { IconTile } from '../ui/icons';
+import { useTheme } from '../ui/theme';
 
 /** Data (CLAUDE.md §11 Settings → Data): backup, import, export CSV, delete everything. */
 export default function DataScreen() {
+  const t = useTheme();
   const [busy, setBusy] = useState(false);
 
   const exportCsv = () =>
@@ -136,28 +139,51 @@ export default function DataScreen() {
   return (
     <Screen>
       <Card>
-        <Text variant="headline">Everything stays on this phone</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+          <IconTile name="shield-checkmark" color={t.colors.success} size={40} />
+          <Text variant="headline" style={{ flex: 1 }}>
+            Everything stays on this phone
+          </Text>
+        </View>
         <Text variant="footnote" tone="secondary">
           No account, no analytics, no ads. Names, notes and bank messages are encrypted on the phone. The only thing
           that talks to the internet is your own auto-capture relay.
         </Text>
       </Card>
       <SectionHeader title="Copies" />
-      <Card>
+      <Card style={{ gap: 0, paddingVertical: t.spacing.s1 }}>
         <ListRow
           title="Backup and restore"
           subtitle="Encrypted, with your passphrase"
+          icon="archive"
+          chevron
           onPress={() => router.push('/backup')}
         />
-        <ListRow title="Import old data" subtitle="From your v15 tracker" onPress={() => router.push('/import')} />
+        <ListRow
+          title="Import old data"
+          subtitle="From your v15 tracker"
+          icon="cloud-download"
+          chevron
+          onPress={() => router.push('/import')}
+        />
         <ListRow
           title="Export as CSV"
           subtitle="For a spreadsheet; not encrypted"
+          icon="document-text"
+          iconColor={t.colors.warning}
           onPress={busy ? undefined : exportCsv}
         />
       </Card>
       <SectionHeader title="Danger zone" />
-      <Button label="Delete all data" kind="destructive" onPress={wipe} loading={busy} />
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+          <IconTile name="trash" color={t.colors.danger} size={36} />
+          <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
+            Removes every entry, EMI, account and setting from this phone. Make a backup first.
+          </Text>
+        </View>
+        <Button label="Delete all data" kind="destructive" onPress={wipe} loading={busy} />
+      </Card>
     </Screen>
   );
 }

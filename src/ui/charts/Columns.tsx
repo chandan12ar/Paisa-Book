@@ -37,6 +37,7 @@ export function Columns({
   averageLabel = 'Average',
   onPressItem,
   emptyLabel = 'Nothing yet',
+  floatLabels = false,
 }: {
   items: ColumnItem[];
   series: ColumnSeries[];
@@ -45,6 +46,8 @@ export function Columns({
   averageLabel?: string;
   onPressItem?: (key: string) => void;
   emptyLabel?: string;
+  /** Dense charts (days of a month): let a short axis label overflow its narrow column, centred under it. */
+  floatLabels?: boolean;
 }) {
   const t = useTheme();
   const privacy = useUiStore((s) => s.privacyMode);
@@ -161,17 +164,30 @@ export function Columns({
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: barGap, marginRight: 36 + t.spacing.s2 }}>
-        {items.map((it) => (
-          <Text
-            key={it.key}
-            variant="caption"
-            tone={it.highlight ? 'primary' : 'tertiary'}
-            numberOfLines={1}
-            style={{ flex: 1, textAlign: 'center', fontWeight: it.highlight ? '600' : '400' }}
-          >
-            {it.label}
-          </Text>
-        ))}
+        {items.map((it) =>
+          floatLabels ? (
+            <View key={it.key} style={{ flex: 1, alignItems: 'center' }}>
+              <Text
+                variant="caption"
+                tone={it.highlight ? 'primary' : 'tertiary'}
+                numberOfLines={1}
+                style={{ width: 28, textAlign: 'center', fontWeight: it.highlight ? '600' : '400' }}
+              >
+                {it.label}
+              </Text>
+            </View>
+          ) : (
+            <Text
+              key={it.key}
+              variant="caption"
+              tone={it.highlight ? 'primary' : 'tertiary'}
+              numberOfLines={1}
+              style={{ flex: 1, textAlign: 'center', fontWeight: it.highlight ? '600' : '400' }}
+            >
+              {it.label}
+            </Text>
+          ),
+        )}
       </View>
     </View>
   );

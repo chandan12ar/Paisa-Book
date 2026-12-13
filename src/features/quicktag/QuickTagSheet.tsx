@@ -4,7 +4,7 @@ import { AccessibilityInfo, Alert, KeyboardAvoidingView, Modal, Pressable, Scrol
 import { dayLabel } from '../../core/format';
 import { categoryForChoice, choiceForCategory, quickTagChoices } from '../../core/quicktag/choices';
 import { spokenINR } from '../../core/money';
-import { FOR_WHOM, FOR_WHOM_LABELS, type ForWhom } from '../../core/quicktag/for-whom';
+import { FOR_WHOM, FOR_WHOM_LABELS, forWhomFromCategoryName, type ForWhom } from '../../core/quicktag/for-whom';
 import { appCtx } from '../../data/app-ctx';
 import { getTxn, type TxnView } from '../../data/repos/transactions';
 import { quickTagSuggestion, recentCategoryIds, saveQuickTag, skipQuickTags } from '../../data/services/quick-tag';
@@ -13,9 +13,20 @@ import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { useUiStore } from '../../state/ui-store';
 import { Amount, Button, Chip, SectionHeader, Text, TextField } from '../../ui/components';
+import { FOR_WHOM_ICON } from '../../ui/icons';
 import { useTheme } from '../../ui/theme';
+import { TileGrid, type GridTile } from '../txn/CategoryGrid';
 
-const FIRST_CHOICES = 6;
+const FIRST_CHOICES = 7;
+
+/** The category whose icon stands for a choice: the "Self" one for Food, else the first. */
+function iconCategory<C extends { id: string; name: string; color: string }>(
+  ids: readonly string[],
+  byId: ReadonlyMap<string, C>,
+): C | null {
+  const all = ids.map((id) => byId.get(id)).filter((c): c is C => !!c);
+  return all.find((c) => forWhomFromCategoryName(c.name) === 'self') ?? all[0] ?? null;
+}
 
 interface Loaded {
   txn: TxnView;
@@ -214,24 +225,30 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
               </View>
 
               <SectionHeader title="What was it?" />
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
-                {shownChoices.map((c) => (
-                  <Chip
-                    key={c.key}
-                    label={c.label}
-                    emoji={c.emoji}
-                    selected={selectedChoice === c}
-                    onPress={() => setCategoryId(categoryForChoice(c, forWhom, cats.list, categoryId))}
-                  />
-                ))}
-                {choices.length > FIRST_CHOICES ? (
-                  <Chip
-                    label={showAll ? 'Fewer' : 'More'}
-                    onPress={() => setShowAll((v) => !v)}
-                    accessibilityLabel={showAll ? 'Show fewer categories' : 'Show more categories'}
-                  />
-                ) : null}
-              </View>
+              <TileGrid
+                compact
+                accessibilityLabel="What was it"
+                tiles={[
+                  ...shownChoices.map((c): GridTile => ({
+                    key: c.key,
+                    label: c.label,
+                    category: iconCategory(c.categoryIds, cats.byId),
+                    selected: selectedChoice === c,
+                    onPress: () => setCategoryId(categoryForChoice(c, forWhom, cats.list, categoryId)),
+                  })),
+                  ...(choices.length > FIRST_CHOICES
+                    ? [
+                        {
+                          key: 'more',
+                          label: showAll ? 'Fewer' : 'More',
+                          icon: showAll ? 'chevron-up' : 'chevron-down',
+                          onPress: () => setShowAll((v) => !v),
+                          accessibilityLabel: showAll ? 'Show fewer categories' : 'Show more categories',
+                        },
+                      ]
+                    : []),
+                ]}
+              />
 
               <SectionHeader title="For whom?" />
               {/* Not a radio group: a second tap clears the choice. */}
@@ -240,6 +257,7 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
                   <Chip
                     key={w}
                     label={FOR_WHOM_LABELS[w]}
+                    icon={FOR_WHOM_ICON[w]}
                     selected={forWhom === w}
                     onPress={() => pickWho(w)}
                     accessibilityHint={forWhom === w ? 'Tap again to clear' : undefined}

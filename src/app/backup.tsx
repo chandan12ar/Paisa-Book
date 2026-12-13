@@ -19,6 +19,7 @@ import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
 import { showToast } from '../state/toast-store';
 import { Banner, Button, Card, ProgressBar, Screen, SectionHeader, Text, TextField } from '../ui/components';
+import { IconTile } from '../ui/icons';
 import { useTheme } from '../ui/theme';
 
 function removeQuietly(f: File) {
@@ -188,11 +189,18 @@ export default function Backup() {
   return (
     <Screen>
       <Card>
-        <Text variant="headline">
-          {last
-            ? `Last backup ${new Date(last).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-            : 'No backup yet'}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+          <IconTile
+            name={last ? 'cloud-done' : 'cloud-offline'}
+            color={last ? t.colors.success : t.colors.warning}
+            size={40}
+          />
+          <Text variant="headline" style={{ flex: 1 }}>
+            {last
+              ? `Last backup ${new Date(last).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+              : 'No backup yet'}
+          </Text>
+        </View>
         <Text variant="footnote" tone="secondary">
           Your data lives only on this phone, inside Expo Go. If Expo Go is deleted, so is your data. A weekly backup
           saved to Files keeps it safe.

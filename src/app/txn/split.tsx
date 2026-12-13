@@ -12,6 +12,7 @@ import { useData } from '../../hooks/useData';
 import { notifyDataChanged } from '../../state/data-store';
 import { showToast } from '../../state/toast-store';
 import { Amount, Button, Card, Text, TextField } from '../../ui/components';
+import { Icon, IconTile } from '../../ui/icons';
 import { useTheme } from '../../ui/theme';
 
 interface Part {
@@ -64,17 +65,27 @@ export default function Split() {
           Total to split
         </Text>
         <Amount paise={txn.amount} variant="title1" />
-        <Text variant="subhead" tone={left === 0 ? 'success' : 'warning'} accessibilityLiveRegion="polite">
-          {left === 0
-            ? 'Parts add up ✓'
-            : left > 0
-              ? `${formatINR(left)} still to assign`
-              : `${formatINR(-left)} too much`}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+          <Icon
+            name={left === 0 ? 'checkmark-circle' : 'alert-circle'}
+            size={18}
+            tone={left === 0 ? 'success' : 'warning'}
+          />
+          <Text variant="subhead" tone={left === 0 ? 'success' : 'warning'} accessibilityLiveRegion="polite">
+            {left === 0
+              ? 'Parts add up'
+              : left > 0
+                ? `${formatINR(left)} still to assign`
+                : `${formatINR(-left)} too much`}
+          </Text>
+        </View>
       </Card>
       {parts.map((p, i) => (
         <Card key={i}>
-          <Text variant="headline">Part {i + 1}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+            <IconTile name="git-branch-outline" size={28} />
+            <Text variant="headline">{`Part ${i + 1}`}</Text>
+          </View>
           <TextField
             label="Amount"
             value={p.amountText}

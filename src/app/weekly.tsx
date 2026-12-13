@@ -12,6 +12,7 @@ import { useCategories } from '../hooks/useCategories';
 import { useData } from '../hooks/useData';
 import { useUiStore } from '../state/ui-store';
 import { Amount, Banner, Button, Card, ListRow, Screen, SectionHeader, Text } from '../ui/components';
+import { categoryIconName, Icon, OBLIGATION_ICON } from '../ui/icons';
 import { useTheme } from '../ui/theme';
 
 /** Sunday-evening look back and ahead (CLAUDE.md §11 "Weekly review"). */
@@ -36,7 +37,10 @@ export default function Weekly() {
 
   return (
     <Screen>
-      <Text tone="secondary">{`${formatDateShort(w.from)} to ${formatDateShort(w.to)}`}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2, marginTop: t.spacing.s2 }}>
+        <Icon name="calendar-outline" size={16} tone="secondary" />
+        <Text tone="secondary">{`${formatDateShort(w.from)} to ${formatDateShort(w.to)}`}</Text>
+      </View>
       <Card>
         <Text variant="footnote" tone="secondary">
           Spent
@@ -86,7 +90,8 @@ export default function Weekly() {
                 <ListRow
                   key={c.categoryId ?? 'none'}
                   title={cat ? cat.name : 'Uncategorised'}
-                  emoji={cat?.emoji}
+                  icon={categoryIconName(cat ?? null)}
+                  iconColor={cat?.color ?? t.colors.text3}
                   right={<Amount paise={c.amount} />}
                 />
               );
@@ -107,6 +112,7 @@ export default function Weekly() {
             <ListRow
               key={u.instalment.id}
               title={u.obligation.name}
+              icon={OBLIGATION_ICON[u.obligation.type] ?? 'receipt'}
               subtitle={dayLabel(u.instalment.dueDate)}
               right={<Amount paise={u.instalment.amount ?? u.obligation.amount ?? 0} />}
             />

@@ -1,5 +1,6 @@
 import { Pressable } from 'react-native';
 
+import { Icon } from '../icons';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 
@@ -8,6 +9,8 @@ interface Props {
   selected?: boolean;
   onPress?: () => void;
   emoji?: string;
+  /** Optional leading icon from the app's icon set (preferred over emoji). Decorative. */
+  icon?: string;
   tone?: 'default' | 'warning' | 'danger' | 'success';
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -18,6 +21,7 @@ export function Chip({
   selected,
   onPress,
   emoji,
+  icon,
   tone = 'default',
   accessibilityLabel,
   accessibilityHint,
@@ -51,7 +55,13 @@ export function Chip({
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      {emoji ? (
+      {icon ? (
+        <Icon
+          name={icon}
+          size={16}
+          color={selected ? toneColor : tone !== 'default' ? toneColor : t.colors.text2}
+        />
+      ) : emoji ? (
         <Text importantForAccessibility="no" accessibilityElementsHidden>
           {emoji}
         </Text>

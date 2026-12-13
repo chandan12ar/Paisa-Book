@@ -2,7 +2,7 @@
  * Legacy v15 import (CLAUDE.md §15). Pure: turns the old app's JSON backup into an import plan.
  * Tolerant of missing fields; anything it can't read is counted in `skipped`, never thrown.
  */
-import { DEFAULT_CATEGORIES } from '../categorise/defaults';
+import { DEFAULT_CATEGORIES, type CategorySeed } from '../categorise/defaults';
 import { isValidISODate, toISODate, type ISODate } from '../dates';
 import { rupeesToPaise } from '../money';
 
@@ -112,7 +112,17 @@ export function legacyPayMethod(pay: unknown): PayMethod {
   return 'other';
 }
 
-const builtInByName = new Map(DEFAULT_CATEGORIES.map((c) => [c.name.toLowerCase(), c]));
+/**
+ * Built-in categories by lower-case name: current names first, then earlier default names (v15's
+ * "Utilities (Bills)" is today's Utilities; "Fuel" now lives in Vehicle). Folded-away categories are skipped.
+ */
+const builtInByName = (() => {
+  const m = new Map<string, CategorySeed>();
+  const live = DEFAULT_CATEGORIES.filter((c) => !c.hidden);
+  for (const c of live) m.set(c.name.toLowerCase(), c);
+  for (const c of live) for (const l of c.legacyNames ?? []) if (!m.has(l.toLowerCase())) m.set(l.toLowerCase(), c);
+  return m;
+})();
 
 export function planLegacyImport(input: unknown): ImportPlan {
   const root: Obj = Array.isArray(input) ? { v: 1, txs: input } : isObj(input) ? input : {};
@@ -144,7 +154,7 @@ export function planLegacyImport(input: unknown): ImportPlan {
         key,
         name,
         emoji: (isObj(edit) ? str(edit.i) : null) ?? builtIn?.emoji ?? '🏷️',
-        existingId: builtIn && builtIn.name.toLowerCase() === key ? builtIn.id : null,
+        existingId: builtIn && builtInByName.get(key) === builtIn ? builtIn.id : null,
         monthlyLimit: null,
       });
     }

@@ -42,4 +42,8 @@ export const SETTING_KEYS = {
   lastBackupAt: 'last_backup_at',
   planMoney: 'plan_money',
   repayStrategy: 'repay_strategy',
+  /** Which default category set this install has been moved to (src/data/services/category-upgrade.ts). */
+  categorySetVersion: 'category_set_version',
+  /** Category merges (JSON [from, to][]) still to apply to the learned model; applied when it next loads. */
+  categoryMergesPending: 'category_merges_pending',
 } as const;

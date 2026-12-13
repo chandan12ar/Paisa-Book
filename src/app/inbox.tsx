@@ -13,6 +13,7 @@ import { useData } from '../hooks/useData';
 import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
 import { Button, Card, EmptyState, SectionHeader, Text } from '../ui/components';
+import { Icon, IconTile } from '../ui/icons';
 import { useTheme } from '../ui/theme';
 
 function summaryLine(s: IngestSummary): string {
@@ -111,10 +112,13 @@ export default function Inbox() {
       contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}
       keyboardShouldPersistTaps="handled"
     >
-      <Text tone="secondary">
-        Copy bank SMS from Messages and paste them here. Several at once is fine: leave a blank line between them. OTPs
-        are skipped and never saved.
-      </Text>
+      <View style={{ flexDirection: 'row', gap: t.spacing.s3 }}>
+        <IconTile name="clipboard" size={40} />
+        <Text tone="secondary" style={{ flex: 1 }}>
+          Copy bank SMS from Messages and paste them here. Several at once is fine: leave a blank line between them.
+          OTPs are skipped and never saved.
+        </Text>
+      </View>
       <TextInput
         value={text}
         onChangeText={setText}
@@ -143,12 +147,22 @@ export default function Inbox() {
         disabled={!text.trim()}
       />
       <Button label="Import a text file" kind="secondary" onPress={() => void pickFile()} />
+      <Text variant="footnote" tone="tertiary" style={{ textAlign: 'center' }}>
+        A plain .txt file with one message per paragraph.
+      </Text>
 
       {result ? (
         <Card>
-          <Text variant="headline" accessibilityLiveRegion="polite">
-            {result.added ? `Added ${result.added} ${result.added === 1 ? 'entry' : 'entries'}` : 'Nothing new added'}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+            <Icon
+              name={result.added ? 'checkmark-circle' : 'information-circle'}
+              size={20}
+              tone={result.added ? 'success' : 'secondary'}
+            />
+            <Text variant="headline" accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+              {result.added ? `Added ${result.added} ${result.added === 1 ? 'entry' : 'entries'}` : 'Nothing new added'}
+            </Text>
+          </View>
           <Text variant="subhead" tone="secondary">
             {summaryLine(result)}
           </Text>
@@ -163,10 +177,12 @@ export default function Inbox() {
           <SectionHeader title="Failed to add" />
           {failed.map((m) => (
             <Card key={m.id}>
-              <Text variant="footnote" tone="tertiary">
-                {timeAgo(m.receivedAt)}
-                {m.sender ? ` · ${m.sender}` : ''}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+                <Icon name="alert-circle" size={16} tone="danger" />
+                <Text variant="footnote" tone="tertiary">
+                  {`${timeAgo(m.receivedAt)}${m.sender ? ` · ${m.sender}` : ''}`}
+                </Text>
+              </View>
               <Text variant="subhead" selectable numberOfLines={6}>
                 {m.text ?? '(text not kept)'}
               </Text>
@@ -191,10 +207,12 @@ export default function Inbox() {
       {unrecognised && unrecognised.length ? (
         unrecognised.map((m) => (
           <Card key={m.id}>
-            <Text variant="footnote" tone="tertiary">
-              {timeAgo(m.receivedAt)}
-              {m.sender ? ` · ${m.sender}` : ''}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+              <Icon name="help-circle" size={16} tone="warning" />
+              <Text variant="footnote" tone="tertiary">
+                {`${timeAgo(m.receivedAt)}${m.sender ? ` · ${m.sender}` : ''}`}
+              </Text>
+            </View>
             <Text variant="subhead" selectable numberOfLines={6}>
               {m.text ?? '(text removed)'}
             </Text>
@@ -209,7 +227,7 @@ export default function Inbox() {
           </Card>
         ))
       ) : (
-        <EmptyState emoji="✨" title="Every message understood." />
+        <EmptyState icon="sparkles" title="Every message understood" />
       )}
     </ScrollView>
   );

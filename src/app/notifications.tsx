@@ -8,17 +8,24 @@ import { DEFAULT_PREFS, type NotifyPrefs } from '../notify/plan';
 import { lastNotifyProblem, scheduledList, syncNotifications } from '../notify/scheduler';
 import { safeLog } from '../security/privacy';
 import { Banner, Button, Card, ListRow, Screen, SectionHeader, Text } from '../ui/components';
+import { useTheme } from '../ui/theme';
 
-const ROWS: { key: keyof NotifyPrefs; title: string; subtitle: string }[] = [
-  { key: 'emiReminders', title: 'EMI and bill reminders', subtitle: 'Days before, as set on each EMI' },
-  { key: 'shortfall', title: 'Account running short', subtitle: 'The day before an EMI the balance can’t cover' },
-  { key: 'double', title: 'EMI taken twice', subtitle: 'Right away, with a dispute note' },
-  { key: 'missed', title: 'EMI not seen', subtitle: 'After the grace days' },
-  { key: 'paid', title: 'EMI paid', subtitle: 'A tick when the debit matches' },
-  { key: 'weeklyReview', title: 'Weekly review', subtitle: 'Sundays at 8 PM' },
+const ROWS: { key: keyof NotifyPrefs; title: string; subtitle: string; icon: string }[] = [
+  { key: 'emiReminders', title: 'EMI and bill reminders', subtitle: 'Days before, as set on each EMI', icon: 'alarm' },
+  {
+    key: 'shortfall',
+    title: 'Account running short',
+    subtitle: 'The day before an EMI the balance can’t cover',
+    icon: 'wallet',
+  },
+  { key: 'double', title: 'EMI taken twice', subtitle: 'Right away, with a dispute note', icon: 'copy' },
+  { key: 'missed', title: 'EMI not seen', subtitle: 'After the grace days', icon: 'alert-circle' },
+  { key: 'paid', title: 'EMI paid', subtitle: 'A tick when the debit matches', icon: 'checkmark-circle' },
+  { key: 'weeklyReview', title: 'Weekly review', subtitle: 'Sundays at 8 PM', icon: 'calendar' },
 ];
 
 export default function NotificationsScreen() {
+  const t = useTheme();
   const [list, setList] = useState<{ id: string; title: string; date: string | null }[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { data, reload } = useData(async (ctx) => ({
@@ -43,12 +50,14 @@ export default function NotificationsScreen() {
 
   return (
     <Screen>
-      <Card>
+      <SectionHeader title="Alerts" />
+      <Card style={{ gap: 0, paddingVertical: t.spacing.s1 }}>
         {ROWS.map((r) => (
           <ListRow
             key={r.key}
             title={r.title}
             subtitle={r.subtitle}
+            icon={r.icon}
             right={
               <Switch
                 accessibilityLabel={r.title}
@@ -62,6 +71,7 @@ export default function NotificationsScreen() {
       <SectionHeader title="Privacy" />
       <Card>
         <ListRow
+          icon="eye-off"
           title="Hide amounts and names"
           subtitle="Lock screen shows “EMI due tomorrow” only"
           right={
@@ -97,6 +107,8 @@ export default function NotificationsScreen() {
             list.map((n) => (
               <ListRow
                 key={n.id}
+                icon="time"
+                iconColor={t.colors.info}
                 title={n.title}
                 subtitle={n.date ? new Date(n.date).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Now'}
               />

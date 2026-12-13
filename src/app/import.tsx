@@ -12,6 +12,7 @@ import { commitLegacyImport, type ImportResult } from '../data/services/legacy-i
 import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
 import { Button, Card, ListRow, Screen, SectionHeader, Text } from '../ui/components';
+import { IconTile } from '../ui/icons';
 import { useTheme } from '../ui/theme';
 
 /** One-time import of the old manual app's v15 backup (CLAUDE.md §15). Preview first, then commit. */
@@ -79,7 +80,12 @@ export default function ImportScreen() {
     <Screen>
       {!plan ? (
         <Card>
-          <Text variant="headline">Bring in your old tracker</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+            <IconTile name="cloud-download" size={40} />
+            <Text variant="headline" style={{ flex: 1 }}>
+              Bring in your old tracker
+            </Text>
+          </View>
           <Text tone="secondary">
             {
               "In your old app, open Settings and export a backup. Save it to Files, then pick it here. You'll see what comes in before anything is saved, and importing twice never doubles anything."
@@ -90,14 +96,23 @@ export default function ImportScreen() {
       ) : (
         <>
           <Card>
-            <Text variant="headline">{done ? 'Imported' : 'Ready to import'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+              <IconTile
+                name={done ? 'checkmark-done-circle' : 'document-text'}
+                color={done ? t.colors.success : t.colors.primary}
+                size={40}
+              />
+              <Text variant="headline" style={{ flex: 1 }}>
+                {done ? 'Imported' : 'Ready to import'}
+              </Text>
+            </View>
             {plan.stats.from && plan.stats.to ? (
               <Text tone="secondary">
                 {formatDate(plan.stats.from)} to {formatDate(plan.stats.to)}
               </Text>
             ) : null}
-            <ListRow title="Expenses and income" right={<Text>{plan.txns.length}</Text>} />
-            <ListRow title="Lent and borrowed" right={<Text>{plan.lends.length}</Text>} />
+            <ListRow title="Expenses and income" icon="swap-vertical" right={<Text>{plan.txns.length}</Text>} />
+            <ListRow title="Lent and borrowed" icon="people" right={<Text>{plan.lends.length}</Text>} />
             <ListRow title="Savings goals" right={<Text>{plan.goals.length}</Text>} />
             <ListRow title="Bills and rent" right={<Text>{plan.obligations.length}</Text>} />
             <ListRow title="Budgets" right={<Text>{plan.budgets.length}</Text>} />

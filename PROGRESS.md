@@ -14,10 +14,12 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
 | Review fixes | Done | v0.4.1 |
 | Intelligence dashboard + quick tag | Done | v0.5.0 |
 | Renamed Kharcha → Paisa Book | Done | v0.5.1 |
+| SMS parser fixes, relay re-pair | Done | v0.6.0 |
+| Redesign: icons, month history, charts, your categories | Done | v0.7.0 |
 | 5 Native build | Optional, needs the paid Apple Developer account | |
 | 6 Release prep | Not started | |
 
-**Where the code is.** The repo is local only for now: creating it on GitHub was refused from here. A full copy with history and tags is in the project's files at `/mnt/project-files/expense-tracker/paisa-book/`.
+**Where the code is.** github.com/chandan12ar/Paisa-Book, branch main. Tags exist only locally (pushing tags is refused from here).
 
 ## 2. Needs you
 
@@ -160,3 +162,14 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
 ## Rename (v0.5.1)
 
 Chandan picked the name **Paisa Book** on 13 Dec 2026. Everything moved with it: display name, Expo slug `paisa-book`, URL scheme `paisabook`, bundle id and Android package `in.chandan.paisabook`, Worker and D1 database `paisa-book-relay`, Shortcut "Paisa Book Capture", backup files `.paisabook`, database `paisa-book.db`, Keychain keys `paisabook.*`, and the relay's HKDF label `paisa-book-relay-v1` (test vectors regenerated). Nothing had been deployed or backed up yet, so no data needed migrating.
+
+## Redesign (v0.7.0, 13 Dec 2026)
+
+- **Design system:** one icon family (Ionicons via @expo/vector-icons, ships with Expo Go), refreshed dark colours, a shared month picker, Donut and Columns charts (react-native-svg). Brief for builders: docs/REDESIGN.md.
+- **Month history:** Home, Activity and Intelligence share one month; arrows or tap the month to jump anywhere.
+- **Home:** hero (spent, change vs last month, received, left, entries, budget bar), quick actions, auto-capture pill, coming-up dues, where-it-went donut, day-by-day chart, recent.
+- **Activity:** one month at a time, summary card, icon filters, category filter (also from Home and Intelligence), sticky day headers, All-time search, Delete/Move/Cancel in select mode above the tab bar.
+- **Intelligence:** Overview, Spending, People, Trends, Payees, Plan sections; left this month, invested, month comparison, 10 automatic checks (src/core/intelligence/detectors.ts). Ideas: docs/BRAINSTORM-v3.md.
+- **EMIs / More / entry form:** loan progress and 12-month EMI outlook; grouped More with icons; entry form with pinned Save, unsaved-changes guard and a corrected Spent/Received switch.
+- **Categories:** your list (22 + People, Income, Other). Upgrade runs once on start: renames only untouched defaults, folds Fuel into Vehicle (entries, rules, payee memory, limit, learned model). Assumptions: "futsal" read as Food – Self; "Bharat, Bangalore" added as "Bangalore" (rename it in More > Categories).
+- **Not verified on a real iPhone yet.**

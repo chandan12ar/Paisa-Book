@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { timeAgo } from '../core/format';
 import { appCtx } from '../data/app-ctx';
@@ -17,8 +17,107 @@ import { loadRelayState, pairRelay, relayHealth, syncRelay, unpairRelay, type Re
 import { notifyDataChanged } from '../state/data-store';
 import { showToast } from '../state/toast-store';
 import { Banner, Button, Card, SectionHeader, Text, TextField } from '../ui/components';
+import { StatusPill, type PillTone } from '../ui/components/StatusPill';
+import { Icon, IconTile } from '../ui/icons';
 import { safeLog } from '../security/privacy';
 import { useTheme } from '../ui/theme';
+
+/** A numbered step: badge, title, detail, and an optional copy button. */
+function StepCard({
+  badge,
+  badgeIcon,
+  title,
+  detail,
+  copy,
+  onCopy,
+  children,
+}: {
+  badge: string;
+  /** Shown in place of the badge text, e.g. a check mark for the test step. */
+  badgeIcon?: string;
+  title: string;
+  detail?: string;
+  copy?: { label: string; value: string };
+  onCopy?: (label: string, value: string) => void;
+  children?: ReactNode;
+}) {
+  const t = useTheme();
+  return (
+    <Card style={{ gap: t.spacing.s3 }}>
+      <View style={{ flexDirection: 'row', gap: t.spacing.s3 }}>
+        <View
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: `${t.colors.primary}26`,
+          }}
+        >
+          {badgeIcon ? (
+            <Icon name={badgeIcon} size={16} tone="accent" />
+          ) : (
+            <Text variant="subhead" style={{ color: t.colors.primary, fontWeight: '700' }}>
+              {badge}
+            </Text>
+          )}
+        </View>
+        <View style={{ flex: 1, gap: t.spacing.s1 }}>
+          <Text variant="headline" accessibilityLabel={badgeIcon ? title : `Step ${badge}: ${title}`}>
+            {title}
+          </Text>
+          {detail ? (
+            <Text variant="subhead" tone="secondary">
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {children}
+      {copy && onCopy ? (
+        <Pressable
+          onPress={() => onCopy(copy.label.replace('Copy ', ''), copy.value)}
+          accessibilityRole="button"
+          accessibilityLabel={copy.label}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: t.spacing.s2,
+            minHeight: 44,
+            borderRadius: t.radius.r2,
+            backgroundColor: t.colors.surface2,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Icon name="copy-outline" size={18} tone="accent" />
+          <Text variant="subhead" tone="accent">
+            {copy.label}
+          </Text>
+        </Pressable>
+      ) : null}
+    </Card>
+  );
+}
+
+function NoteList({ icon, notes }: { icon: string; notes: readonly string[] }) {
+  const t = useTheme();
+  return (
+    <Card style={{ gap: t.spacing.s3 }}>
+      {notes.map((n) => (
+        <View key={n} style={{ flexDirection: 'row', gap: t.spacing.s2 }}>
+          <Icon name={icon} size={16} tone="secondary" />
+          <Text variant="footnote" tone="secondary" style={{ flex: 1 }}>
+            {n}
+          </Text>
+        </View>
+      ))}
+    </Card>
+  );
+}
 
 export default function AutoCapture() {
   const t = useTheme();
@@ -116,22 +215,28 @@ export default function AutoCapture() {
         contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}
         keyboardShouldPersistTaps="handled"
       >
-        <Card>
-          <Text variant="headline">How auto-capture works</Text>
+        <Card style={{ gap: t.spacing.s3 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+            <IconTile name="flash" size={40} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text variant="headline">How auto-capture works</Text>
+              <StatusPill label="Not paired yet" tone="warning" icon="unlink" />
+            </View>
+          </View>
           <Text variant="subhead" tone="secondary">
             A Shortcut on this iPhone sends each bank SMS to your own free Cloudflare relay. The relay locks it with a
-            key only this phone has, and Paisa Book picks it up and deletes it from the relay. OTPs never leave the phone.
+            key only this phone has, and Paisa Book picks it up and deletes it from the relay. OTPs never leave the
+            phone.
           </Text>
         </Card>
-        <SectionHeader title="1. Set up the relay on your laptop" />
-        <Card>
-          <Text variant="subhead" tone="secondary">
-            {
-              'Follow "Paisa Book Relay" in README.md: create a free Cloudflare account, run the deploy commands, and note the address and pairing secret it prints.'
-            }
-          </Text>
-        </Card>
-        <SectionHeader title="2. Pair this phone" />
+        <StepCard
+          badge="1"
+          title="Set up the relay on your laptop"
+          detail={
+            'Follow "Paisa Book Relay" in README.md: create a free Cloudflare account, run the deploy commands, and note the address and pairing secret it prints.'
+          }
+        />
+        <SectionHeader title="Pair this phone" />
         <TextField
           label="Relay address"
           value={url}
@@ -163,17 +268,35 @@ export default function AutoCapture() {
   }
 
   const lastMsg = health?.lastMessage;
+  const healthPill: { label: string; tone: PillTone; icon: string } = health?.lastError
+    ? { label: 'Needs attention', tone: 'danger', icon: 'alert' }
+    : lastMsg
+      ? { label: 'Connected', tone: 'success', icon: 'checkmark' }
+      : { label: 'Paired, waiting for a message', tone: 'accent', icon: 'time' };
   return (
     <ScrollView
       style={{ backgroundColor: t.colors.bg }}
       contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}
     >
       {health?.lastError ? <Banner tone="danger" title="Relay problem" line={health.lastError} /> : null}
-      <Card>
-        <Text variant="headline">Capture health</Text>
-        <Text variant="subhead" tone="secondary" accessibilityLiveRegion="polite">
-          Last message received: {timeAgo(lastMsg)} · Last check: {timeAgo(health?.lastSync)}
-        </Text>
+      <Card style={{ gap: t.spacing.s3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+          <IconTile name="pulse" color={health?.lastError ? t.colors.danger : t.colors.success} size={40} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="headline">Capture health</Text>
+            <StatusPill {...healthPill} />
+          </View>
+        </View>
+        <View style={{ gap: t.spacing.s1 }} accessible accessibilityLiveRegion="polite">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+            <Icon name="mail-unread-outline" size={16} tone="secondary" />
+            <Text variant="subhead" tone="secondary">{`Last message received: ${timeAgo(lastMsg)}`}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
+            <Icon name="refresh" size={16} tone="secondary" />
+            <Text variant="subhead" tone="secondary">{`Last check: ${timeAgo(health?.lastSync)}`}</Text>
+          </View>
+        </View>
         <Text variant="footnote" tone="tertiary">
           {"Checks on open, when you come back to the app, and every minute while it's open."}
         </Text>
@@ -181,10 +304,13 @@ export default function AutoCapture() {
       </Card>
 
       <SectionHeader title="Your ingest token" />
-      <Card>
-        <Text variant="subhead" tone="secondary">
-          The Shortcut needs this. It can only add messages, never read them.
-        </Text>
+      <Card style={{ gap: t.spacing.s3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+          <IconTile name="key" size={36} />
+          <Text variant="subhead" tone="secondary" style={{ flex: 1 }}>
+            The Shortcut needs this. It can only add messages, never read them.
+          </Text>
+        </View>
         {showToken ? (
           <Text variant="footnote" selectable style={{ fontFamily: 'Menlo' }}>
             {state.ingestToken}
@@ -206,40 +332,26 @@ export default function AutoCapture() {
 
       <SectionHeader title="Build the Shortcut" />
       {shortcutSteps(state.url!).map((s, i) => (
-        <Card key={s.title}>
-          <Text variant="headline">
-            {i + 1}. {s.title}
-          </Text>
-          <Text variant="subhead" tone="secondary">
-            {s.detail}
-          </Text>
-          {s.copy ? (
-            <Button
-              label={s.copy.label}
-              kind="ghost"
-              onPress={() => void copy(s.copy!.label.replace('Copy ', ''), s.copy!.value)}
-            />
-          ) : null}
-        </Card>
+        <StepCard key={s.title} badge={String(i + 1)} title={s.title} detail={s.detail} copy={s.copy} onCopy={copy} />
       ))}
-      <Card>
-        <Text variant="headline">Test it</Text>
-        <Text variant="subhead" tone="secondary">
-          {
-            'From another phone, text yourself "Rs.1 debited test". Wait a few seconds, then tap Check now. A ₹1 entry appears in review; delete it after.'
-          }
-        </Text>
-      </Card>
-      <Card>
-        {SHORTCUT_NOTES.map((n) => (
-          <Text key={n} variant="footnote" tone="secondary">
-            • {n}
-          </Text>
-        ))}
-      </Card>
+      <StepCard
+        badge="Test"
+        badgeIcon="checkmark"
+        title="Test it"
+        detail={
+          'From another phone, text yourself "Rs.1 debited test". Wait a few seconds, then tap Check now. A ₹1 entry appears in review; delete it after.'
+        }
+      />
+      <NoteList icon="information-circle-outline" notes={SHORTCUT_NOTES} />
 
       <SectionHeader title="Tag it as you pay (optional)" />
       <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+          <IconTile name="pricetags" size={36} />
+          <Text variant="headline" style={{ flex: 1 }}>
+            Quick tag from the Shortcut
+          </Text>
+        </View>
         <Text variant="subhead" tone="secondary">
           {QUICK_TAG_INTRO}
         </Text>
@@ -248,29 +360,16 @@ export default function AutoCapture() {
         </Text>
       </Card>
       {quickTagSteps(state.url!).map((s, i) => (
-        <Card key={s.title}>
-          <Text variant="headline">
-            {String.fromCharCode(65 + i)}. {s.title}
-          </Text>
-          <Text variant="subhead" tone="secondary">
-            {s.detail}
-          </Text>
-          {s.copy ? (
-            <Button
-              label={s.copy.label}
-              kind="ghost"
-              onPress={() => void copy(s.copy!.label.replace('Copy ', ''), s.copy!.value)}
-            />
-          ) : null}
-        </Card>
+        <StepCard
+          key={s.title}
+          badge={String.fromCharCode(65 + i)}
+          title={s.title}
+          detail={s.detail}
+          copy={s.copy}
+          onCopy={copy}
+        />
       ))}
-      <Card>
-        {QUICK_TAG_NOTES.map((n) => (
-          <Text key={n} variant="footnote" tone="secondary">
-            • {n}
-          </Text>
-        ))}
-      </Card>
+      <NoteList icon="information-circle-outline" notes={QUICK_TAG_NOTES} />
       <Button label="Unpair this phone" kind="destructive" onPress={unpair} />
     </ScrollView>
   );

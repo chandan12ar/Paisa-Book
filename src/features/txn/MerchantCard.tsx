@@ -7,6 +7,7 @@ import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { showToast } from '../../state/toast-store';
 import { Button, Text } from '../../ui/components';
+import { IconTile } from '../../ui/icons';
 import { useTheme } from '../../ui/theme';
 
 /**
@@ -54,13 +55,23 @@ export function MerchantCard({ txn }: { txn: TxnView }) {
       style={{
         gap: t.spacing.s3,
         padding: t.spacing.s4,
-        borderRadius: t.radius.r3,
+        borderRadius: t.radius.r4,
         backgroundColor: t.colors.surface,
         borderWidth: 1,
         borderColor: t.colors.border,
       }}
     >
-      <Text variant="headline">{name}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
+        <IconTile name={txn.isPerson ? 'person' : 'storefront'} size={36} />
+        <View style={{ flex: 1 }}>
+          <Text variant="headline" numberOfLines={1}>
+            {name}
+          </Text>
+          <Text variant="footnote" tone="secondary">
+            {txn.isPerson ? 'Person' : 'Shop or service'}
+          </Text>
+        </View>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
         <View style={{ flex: 1, paddingRight: t.spacing.s3 }}>
           <Text variant="body">This is a person</Text>

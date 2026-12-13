@@ -7,6 +7,7 @@ import { appCtx } from '../../data/app-ctx';
 import { archiveAccount, createAccount, getAccount, updateAccount, type AccountType } from '../../data/repos/accounts';
 import { notifyDataChanged } from '../../state/data-store';
 import { Button, Chip, SectionHeader, TextField } from '../../ui/components';
+import { ACCOUNT_ICON } from '../../ui/icons';
 import { useTheme } from '../../ui/theme';
 
 const TYPES: { value: AccountType; label: string }[] = [
@@ -72,6 +73,7 @@ export default function EditAccount() {
         {BANK_CHOICES.map((b) => (
           <Chip
             key={b}
+            icon="business"
             label={b === 'other' ? 'Other' : bankLabel(b)}
             selected={bank === b}
             onPress={() => setBank(b)}
@@ -93,7 +95,13 @@ export default function EditAccount() {
       <SectionHeader title="Type" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
         {TYPES.map((x) => (
-          <Chip key={x.value} label={x.label} selected={type === x.value} onPress={() => setType(x.value)} />
+          <Chip
+            key={x.value}
+            label={x.label}
+            icon={ACCOUNT_ICON[x.value] ?? 'wallet'}
+            selected={type === x.value}
+            onPress={() => setType(x.value)}
+          />
         ))}
       </View>
       <Button label={id ? 'Save' : 'Add account'} onPress={() => void save()} />

@@ -228,7 +228,7 @@ export default function Money() {
       <SectionHeader title="Lent and borrowed" action={{ label: 'Add', onPress: () => router.push('/money/lend') }} />
       {data.lends.length === 0 ? (
         <EmptyState
-          emoji="🤝"
+          icon="people"
           title="No one owes anyone"
           line="Track money you lend friends or borrow, with part payments."
           primary={{ label: 'Add one', onPress: () => router.push('/money/lend') }}
@@ -325,7 +325,7 @@ export default function Money() {
       <SectionHeader title="Savings goals" action={{ label: 'Add', onPress: () => router.push('/money/goal') }} />
       {goals.length === 0 ? (
         <EmptyState
-          emoji="🎯"
+          icon="flag"
           title="No goals yet"
           line="Saving for a trip, a phone or an emergency fund? Track it here."
           primary={{ label: 'Add a goal', onPress: () => router.push('/money/goal') }}
