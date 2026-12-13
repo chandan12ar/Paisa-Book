@@ -100,12 +100,7 @@ export function DailySaveCard({ data }: { data: DailySave }) {
     >
       <Gradient colors={dark ? ['#3A2A0C', '#2B1F55'] : ['#FFF3CF', '#F3E8FF']} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3 }}>
-        <Image
-          source={COIN}
-          style={{ width: 44, height: 44 }}
-          accessibilityIgnoresInvertColors
-          accessible={false}
-        />
+        <Image source={COIN} style={{ width: 44, height: 44 }} accessibilityIgnoresInvertColors accessible={false} />
         <View style={{ flex: 1 }}>
           <Text variant="headline" style={{ color: ink }}>
             Save a little every day

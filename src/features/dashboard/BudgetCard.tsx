@@ -34,7 +34,8 @@ export function BudgetCard({
   const t = useTheme();
   const privacy = useUiStore((s) => s.privacyMode);
   // Three figures share a row: from ₹10 lakh up they switch to the short form (₹12.5L) so nothing is cut.
-  const money = (p: number) => (privacy ? MASKED_AMOUNT : Math.abs(p) >= 10_00_000_00 ? formatINRCompact(p) : formatINR(p));
+  const money = (p: number) =>
+    privacy ? MASKED_AMOUNT : Math.abs(p) >= 10_00_000_00 ? formatINRCompact(p) : formatINR(p);
   const spoken = (p: number) => (privacy ? 'hidden' : spokenINR(p));
   const has = total != null && total > 0;
   const left = has ? total - spent : null;
