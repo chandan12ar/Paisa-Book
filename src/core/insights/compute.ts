@@ -36,7 +36,12 @@ export interface MonthInsights {
   biggest: InsightTxn | null;
 }
 
-const INCOME_KINDS = new Set(['income', 'refund']);
+const INCOME_KINDS = new Set(['income']);
+
+/** A refund lowers spending in its month (and its category) instead of counting as money earned (CLAUDE.md §8.6). */
+function isRefund(t: InsightTxn): boolean {
+  return t.direction === 'credit' && t.kind === 'refund';
+}
 
 function weekdayIndex(date: string): number {
   const d = new Date(`${date}T00:00:00Z`).getUTCDay(); // Sun = 0
@@ -54,9 +59,23 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
   let spent = 0;
   let earned = 0;
   let biggest: InsightTxn | null = null;
+  let refunds = 0;
+  const trendRefunds = new Map<string, number>();
 
   for (const t of txns) {
     const m = t.date.slice(0, 7);
+    if (isRefund(t)) {
+      // Subtracted after the loop, so the order of rows doesn't matter.
+      if (trend.has(m)) trendRefunds.set(m, (trendRefunds.get(m) ?? 0) + t.amount);
+      if (m === month) {
+        refunds += t.amount;
+        const k = t.categoryId ?? 'none';
+        const c = cats.get(k) ?? { key: k, amount: 0, count: 0, prev: 0 };
+        c.amount -= t.amount;
+        cats.set(k, c);
+      }
+      continue;
+    }
     if (t.spend && trend.has(m)) trend.set(m, trend.get(m)! + t.amount);
     if (t.spend && m === prevMonth) {
       const k = t.categoryId ?? 'none';
@@ -67,7 +86,12 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
     if (m !== month) continue;
     if (t.direction === 'credit' && INCOME_KINDS.has(t.kind)) earned += t.amount;
     if (t.isPerson && t.merchantId && (t.spend || t.direction === 'credit')) {
-      const p = people.get(t.merchantId) ?? { key: t.merchantId, name: t.merchantName ?? 'Someone', paid: 0, received: 0 };
+      const p = people.get(t.merchantId) ?? {
+        key: t.merchantId,
+        name: t.merchantName ?? 'Someone',
+        paid: 0,
+        received: 0,
+      };
       if (t.direction === 'debit') p.paid += t.amount;
       else p.received += t.amount;
       people.set(t.merchantId, p);
@@ -82,12 +106,20 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
     c.count++;
     cats.set(k, c);
     if (t.merchantId && !t.isPerson) {
-      const mm = merchants.get(t.merchantId) ?? { key: t.merchantId, name: t.merchantName ?? 'Unknown', amount: 0, count: 0 };
+      const mm = merchants.get(t.merchantId) ?? {
+        key: t.merchantId,
+        name: t.merchantName ?? 'Unknown',
+        amount: 0,
+        count: 0,
+      };
       mm.amount += t.amount;
       mm.count++;
       merchants.set(t.merchantId, mm);
     }
   }
+
+  spent = Math.max(0, spent - refunds);
+  for (const [m, r] of trendRefunds) trend.set(m, Math.max(0, trend.get(m)! - r));
 
   return {
     month,

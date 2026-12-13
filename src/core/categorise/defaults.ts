@@ -7,7 +7,16 @@ export interface CategorySeed {
   group: string;
 }
 
-export const CATEGORY_GROUPS = ['Food & Drink', 'Home & Bills', 'Getting Around', 'Lifestyle', 'Health', 'Tech', 'Money', 'Other'] as const;
+export const CATEGORY_GROUPS = [
+  'Food & Drink',
+  'Home & Bills',
+  'Getting Around',
+  'Lifestyle',
+  'Health',
+  'Tech',
+  'Money',
+  'Other',
+] as const;
 
 export const DEFAULT_CATEGORIES: CategorySeed[] = [
   { id: 'cat_food_self', name: 'Food – Self', emoji: '🍜', color: '#FF9F0A', group: 'Food & Drink' },
@@ -39,17 +48,85 @@ export const EMI_CATEGORY_ID = 'cat_emi';
 
 /** Seed rules: lowercase substrings → category (section 7). */
 export const SEED_RULES: { categoryId: string; patterns: string[] }[] = [
-  { categoryId: 'cat_food_self', patterns: ['swiggy', 'zomato', 'eatsure', 'dominos', 'mcdonald', 'kfc', 'starbucks', 'chai', 'cafe', 'bakery', 'tea', 'coffee', 'chaayos', 'haldiram', 'darshini', 'restaurant', 'hotel'] },
-  { categoryId: 'cat_essentials', patterns: ['bigbasket', 'blinkit', 'zepto', 'instamart', 'dmart', 'jiomart', 'reliance fresh', 'more retail', 'supermarket', 'nandini', 'milk', 'kirana', 'provision'] },
+  {
+    categoryId: 'cat_food_self',
+    patterns: [
+      'swiggy',
+      'zomato',
+      'eatsure',
+      'dominos',
+      'mcdonald',
+      'kfc',
+      'starbucks',
+      'chai',
+      'cafe',
+      'bakery',
+      'tea',
+      'coffee',
+      'chaayos',
+      'haldiram',
+      'darshini',
+      'restaurant',
+      'hotel',
+    ],
+  },
+  {
+    categoryId: 'cat_essentials',
+    patterns: [
+      'bigbasket',
+      'blinkit',
+      'zepto',
+      'instamart',
+      'dmart',
+      'jiomart',
+      'reliance fresh',
+      'more retail',
+      'supermarket',
+      'nandini',
+      'milk',
+      'kirana',
+      'provision',
+    ],
+  },
   { categoryId: 'cat_travel', patterns: ['uber', 'ola', 'rapido', 'irctc', 'redbus', 'metro', 'fastag'] },
   { categoryId: 'cat_fuel', patterns: ['indian oil', 'iocl', 'hpcl', 'bpcl', 'shell', 'petrol'] },
   { categoryId: 'cat_recharge', patterns: ['jio', 'airtel', 'vi ', 'vodafone', 'bsnl'] },
-  { categoryId: 'cat_utilities', patterns: ['bescom', 'cesc', 'electricity', 'water', 'gas', 'broadband', 'act fibernet'] },
-  { categoryId: 'cat_shopping', patterns: ['amazon', 'flipkart', 'myntra', 'ajio', 'meesho', 'nykaa', 'decathlon', 'ikea', 'westside', 'trends', 'zudio'] },
-  { categoryId: 'cat_entertainment', patterns: ['netflix', 'hotstar', 'prime video', 'spotify', 'bookmyshow', 'pvr', 'inox'] },
-  { categoryId: 'cat_ai_subs', patterns: ['openai', 'chatgpt', 'anthropic', 'claude', 'github', 'google one', 'icloud', 'notion', 'cursor'] },
-  { categoryId: 'cat_electronics', patterns: ['reliance digital', 'croma', 'vijay sales', 'sangeetha mobiles', 'poorvika'] },
+  {
+    categoryId: 'cat_utilities',
+    patterns: ['bescom', 'cesc', 'electricity', 'water', 'gas', 'broadband', 'act fibernet'],
+  },
+  {
+    categoryId: 'cat_shopping',
+    patterns: [
+      'amazon',
+      'flipkart',
+      'myntra',
+      'ajio',
+      'meesho',
+      'nykaa',
+      'decathlon',
+      'ikea',
+      'westside',
+      'trends',
+      'zudio',
+    ],
+  },
+  {
+    categoryId: 'cat_entertainment',
+    patterns: ['netflix', 'hotstar', 'prime video', 'spotify', 'bookmyshow', 'pvr', 'inox'],
+  },
+  {
+    categoryId: 'cat_ai_subs',
+    patterns: ['openai', 'chatgpt', 'anthropic', 'claude', 'github', 'google one', 'icloud', 'notion', 'cursor'],
+  },
+  {
+    categoryId: 'cat_electronics',
+    patterns: ['reliance digital', 'croma', 'vijay sales', 'sangeetha mobiles', 'poorvika'],
+  },
   { categoryId: 'cat_health', patterns: ['apollo', 'pharmeasy', '1mg', 'netmeds', 'hospital', 'clinic', 'pharmacy'] },
   { categoryId: 'cat_savings', patterns: ['zerodha', 'groww', 'coin', 'mutual fund', 'sip', 'ppf', 'nps'] },
-  { categoryId: 'cat_emi', patterns: ['bajaj finance', 'snapmint', 'home credit', 'hdb financial', 'tata capital', 'loan', 'emi'] },
+  {
+    categoryId: 'cat_emi',
+    patterns: ['bajaj finance', 'snapmint', 'home credit', 'hdb financial', 'tata capital', 'loan', 'emi'],
+  },
 ];

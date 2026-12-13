@@ -28,14 +28,14 @@ export default function Weekly() {
     },
     [today],
   );
-  if (!data) return <Screen title="Your week">{null}</Screen>;
+  if (!data) return <Screen>{null}</Screen>;
   const { w, ov, review } = data;
   const max = Math.max(1, ...w.byDay.map((d) => d.amount));
   const diff = w.spent - w.prevSpent;
   const next7 = ov.upcoming.filter((u) => u.instalment.dueDate <= addDays(today, 7));
 
   return (
-    <Screen title="Your week">
+    <Screen>
       <Text tone="secondary">{`${formatDateShort(w.from)} to ${formatDateShort(w.to)}`}</Text>
       <Card>
         <Text variant="footnote" tone="secondary">
@@ -43,16 +43,31 @@ export default function Weekly() {
         </Text>
         <Amount paise={w.spent} variant="largeTitle" />
         <Text variant="footnote" tone={diff > 0 ? 'warning' : 'success'}>
-          {w.prevSpent === 0 ? `${w.count} payments` : `${privacy ? '' : `${formatINR(Math.abs(diff))} `}${diff > 0 ? 'more' : 'less'} than the week before · ${w.count} payments`}
+          {w.prevSpent === 0
+            ? `${w.count} payments`
+            : `${privacy ? '' : `${formatINR(Math.abs(diff))} `}${diff > 0 ? 'more' : 'less'} than the week before · ${w.count} payments`}
         </Text>
         <View
-          style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.spacing.s2, height: 96, marginTop: t.spacing.s2 }}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            gap: t.spacing.s2,
+            height: 96,
+            marginTop: t.spacing.s2,
+          }}
           accessible
           accessibilityLabel={`Daily spend: ${w.byDay.map((d) => `${dayLabel(d.date)} ${privacy ? 'hidden' : formatINR(d.amount)}`).join(', ')}`}
         >
           {w.byDay.map((d) => (
             <View key={d.date} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-              <View style={{ width: '70%', height: Math.max(2, (d.amount / max) * 72), borderRadius: 4, backgroundColor: d.amount ? t.colors.primary : t.colors.surface2 }} />
+              <View
+                style={{
+                  width: '70%',
+                  height: Math.max(2, (d.amount / max) * 72),
+                  borderRadius: 4,
+                  backgroundColor: d.amount ? t.colors.primary : t.colors.surface2,
+                }}
+              />
               <Text variant="caption" tone="tertiary">
                 {dayLabel(d.date).slice(0, 3)}
               </Text>
@@ -67,7 +82,14 @@ export default function Weekly() {
           <Card>
             {w.byCategory.slice(0, 5).map((c) => {
               const cat = c.categoryId ? cats.byId.get(c.categoryId) : undefined;
-              return <ListRow key={c.categoryId ?? 'none'} title={cat ? `${cat.emoji} ${cat.name}` : 'Uncategorised'} right={<Amount paise={c.amount} />} />;
+              return (
+                <ListRow
+                  key={c.categoryId ?? 'none'}
+                  title={cat ? cat.name : 'Uncategorised'}
+                  emoji={cat?.emoji}
+                  right={<Amount paise={c.amount} />}
+                />
+              );
             })}
             {w.biggest ? (
               <Text variant="footnote" tone="secondary">
@@ -81,7 +103,14 @@ export default function Weekly() {
       <SectionHeader title="Coming up" />
       <Card>
         {next7.length ? (
-          next7.map((u) => <ListRow key={u.instalment.id} title={u.obligation.name} subtitle={dayLabel(u.instalment.dueDate)} right={<Amount paise={u.instalment.amount ?? u.obligation.amount ?? 0} />} />)
+          next7.map((u) => (
+            <ListRow
+              key={u.instalment.id}
+              title={u.obligation.name}
+              subtitle={dayLabel(u.instalment.dueDate)}
+              right={<Amount paise={u.instalment.amount ?? u.obligation.amount ?? 0} />}
+            />
+          ))
         ) : (
           <Text tone="secondary">No EMIs or bills in the next 7 days.</Text>
         )}
@@ -93,7 +122,14 @@ export default function Weekly() {
         ) : null}
       </Card>
 
-      {review ? <Banner tone="warn" title={`${review} to check`} line="Clear them in a minute so next week's numbers are right." onPress={() => router.push('/review')} /> : null}
+      {review ? (
+        <Banner
+          tone="warn"
+          title={`${review} to check`}
+          line="Clear them in a minute so next week's numbers are right."
+          onPress={() => router.push('/review')}
+        />
+      ) : null}
       <Button label="See all activity" kind="secondary" onPress={() => router.push('/activity')} />
     </Screen>
   );

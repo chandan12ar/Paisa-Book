@@ -9,10 +9,20 @@ import { listTxns } from '../data/repos/transactions';
 import { emiOverview } from '../data/services/emi';
 import type { RepoCtx } from '../data/types';
 import { safeLog } from '../security/privacy';
-import { buildPlan, DEFAULT_PREFS, doubleAlert, missedAlert, paidAlert, type ImmediateAlert, type NotifyPrefs, type PlannedNote } from './plan';
+import {
+  buildPlan,
+  DEFAULT_PREFS,
+  doubleAlert,
+  missedAlert,
+  paidAlert,
+  type ImmediateAlert,
+  type NotifyPrefs,
+  type PlannedNote,
+} from './plan';
 
 Notifications.setNotificationHandler({
-  handleNotification: () => Promise.resolve({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  handleNotification: () =>
+    Promise.resolve({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
 
 export async function loadPrefs(ctx: RepoCtx): Promise<{ prefs: NotifyPrefs; hide: boolean }> {
@@ -28,13 +38,29 @@ export async function notificationsAllowed(): Promise<boolean> {
 
 /** Asks iOS once; only from a button the user pressed. */
 export async function requestNotificationPermission(): Promise<boolean> {
-  const p = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
+  const p = await Notifications.requestPermissionsAsync({
+    ios: { allowAlert: true, allowSound: true, allowBadge: false },
+  });
   return p.granted;
 }
 
-const CHANNEL: Record<string, string> = { nach: 'AutoPay', upi: 'UPI', card: 'card', netbanking: 'net banking', cash: 'cash', atm: 'ATM', other: '' };
+const CHANNEL: Record<string, string> = {
+  nach: 'AutoPay',
+  upi: 'UPI',
+  card: 'card',
+  netbanking: 'net banking',
+  cash: 'cash',
+  atm: 'ATM',
+  other: '',
+};
 
 let running: Promise<PlannedNote[]> | null = null;
+let lastProblem: string | null = null;
+
+/** A plain sentence when the last rebuild could not schedule some or all reminders; null when it went through. */
+export function lastNotifyProblem(): string | null {
+  return lastProblem;
+}
 
 /** Rebuild everything: cancel the app's scheduled notes, schedule the next ≤ 50, fire new urgent alerts once. */
 export function syncNotifications(ctx: RepoCtx): Promise<PlannedNote[]> {
@@ -64,16 +90,32 @@ export function syncNotifications(ctx: RepoCtx): Promise<PlannedNote[]> {
         prefs,
         hideAmounts: hide,
         dues,
-        shortfalls: ov.needs.filter((n) => n.status === 'short').map((n) => ({ accountId: n.accountId, accountLabel: n.label, short: n.short, count: n.items.length, firstDue: n.firstDue })),
+        shortfalls: ov.needs
+          .filter((n) => n.status === 'short')
+          .map((n) => ({
+            accountId: n.accountId,
+            accountLabel: n.label,
+            short: n.short,
+            count: n.items.length,
+            firstDue: n.firstDue,
+          })),
       });
       await Notifications.cancelAllScheduledNotificationsAsync();
+      let failed = 0;
       for (const n of plan) {
-        await Notifications.scheduleNotificationAsync({
-          identifier: n.key,
-          content: { title: n.title, body: n.body, data: { url: n.url } },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at },
-        });
+        // One bad reminder must not stop the rest from being scheduled.
+        try {
+          await Notifications.scheduleNotificationAsync({
+            identifier: n.key,
+            content: { title: n.title, body: n.body, data: { url: n.url } },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.at },
+          });
+        } catch (e) {
+          failed++;
+          safeLog('schedule one failed', String(e));
+        }
       }
+      lastProblem = failed ? `${failed} of ${plan.length} reminders could not be scheduled.` : null;
 
       const immediate: ImmediateAlert[] = [];
       for (const a of ov.alerts) {
@@ -91,8 +133,17 @@ export function syncNotifications(ctx: RepoCtx): Promise<PlannedNote[]> {
               hide,
             ),
           );
-        } else if (a.instalment.status === 'missed' && prefs.missed && a.instalment.dueDate >= addDays(todayIST(), -14)) {
-          immediate.push(missedAlert({ instalmentId: a.instalment.id, name: a.obligation.name, dueDate: a.instalment.dueDate }, hide));
+        } else if (
+          a.instalment.status === 'missed' &&
+          prefs.missed &&
+          a.instalment.dueDate >= addDays(todayIST(), -14)
+        ) {
+          immediate.push(
+            missedAlert(
+              { instalmentId: a.instalment.id, name: a.obligation.name, dueDate: a.instalment.dueDate },
+              hide,
+            ),
+          );
         }
       }
       if (prefs.paid) {
@@ -106,12 +157,16 @@ export function syncNotifications(ctx: RepoCtx): Promise<PlannedNote[]> {
       }
       for (const al of immediate) {
         if (await alertFired(ctx, 'notify', al.key)) continue;
-        await Notifications.scheduleNotificationAsync({ content: { title: al.title, body: al.body, data: { url: al.url } }, trigger: null });
+        await Notifications.scheduleNotificationAsync({
+          content: { title: al.title, body: al.body, data: { url: al.url } },
+          trigger: null,
+        });
         await logAlert(ctx, 'notify', al.key);
       }
       return plan;
     } catch (e) {
       safeLog('notification sync failed', String(e));
+      lastProblem = 'Reminders could not be scheduled just now. Open this screen again to retry.';
       return [];
     } finally {
       running = null;

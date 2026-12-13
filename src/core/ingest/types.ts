@@ -1,25 +1,7 @@
 export type MessageClass =
-  | 'otp'
-  | 'promo'
-  | 'reminder'
-  | 'failed'
-  | 'refund'
-  | 'debit'
-  | 'credit'
-  | 'balance'
-  | 'unrecognised';
+  'otp' | 'promo' | 'reminder' | 'failed' | 'refund' | 'debit' | 'credit' | 'balance' | 'unrecognised';
 
-export type Channel =
-  | 'upi'
-  | 'upi_autopay'
-  | 'nach'
-  | 'imps'
-  | 'neft'
-  | 'rtgs'
-  | 'atm'
-  | 'pos'
-  | 'card'
-  | 'netbanking';
+export type Channel = 'upi' | 'upi_autopay' | 'nach' | 'imps' | 'neft' | 'rtgs' | 'atm' | 'pos' | 'card' | 'netbanking';
 
 export type BankId = 'unionbank' | 'icici' | 'hdfc' | 'sbi' | 'axis' | 'kotak' | 'phonepe' | 'generic';
 

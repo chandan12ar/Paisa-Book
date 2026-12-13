@@ -25,7 +25,10 @@ export function monthDiff(a: string, b: string): number {
  * Due dates an obligation should have, from its start month up to the earliest of:
  * its end date, its total instalments, and `today + 12 months`.
  */
-export function scheduleDueDates(o: Pick<ObligationCore, 'dueDay' | 'startDate' | 'endDate' | 'totalInstalments'>, today: ISODate): ISODate[] {
+export function scheduleDueDates(
+  o: Pick<ObligationCore, 'dueDay' | 'startDate' | 'endDate' | 'totalInstalments'>,
+  today: ISODate,
+): ISODate[] {
   const start = o.startDate.slice(0, 7);
   let last = addMonths(today.slice(0, 7), 12);
   if (o.endDate && o.endDate.slice(0, 7) < last) last = o.endDate.slice(0, 7);
@@ -43,7 +46,11 @@ export function scheduleDueDates(o: Pick<ObligationCore, 'dueDay' | 'startDate' 
 }
 
 /** Instalments still missing for an obligation. Idempotent: existing due dates are skipped. */
-export function missingInstalments(o: ObligationCore, existing: Iterable<ISODate>, today: ISODate): { dueDate: ISODate; amount: number | null }[] {
+export function missingInstalments(
+  o: ObligationCore,
+  existing: Iterable<ISODate>,
+  today: ISODate,
+): { dueDate: ISODate; amount: number | null }[] {
   const have = new Set(existing);
   return scheduleDueDates(o, today)
     .filter((d) => !have.has(d))
@@ -54,7 +61,11 @@ export function missingInstalments(o: ObligationCore, existing: Iterable<ISODate
  * Time-driven status moves: upcoming → due on the due date; upcoming/due → missed once
  * dueDate + graceDays has passed with no match. Paid, double-debited and skipped never move here.
  */
-export function timeStatus(i: Pick<InstalmentCore, 'dueDate' | 'status'>, graceDays: number, today: ISODate): InstalmentStatus {
+export function timeStatus(
+  i: Pick<InstalmentCore, 'dueDate' | 'status'>,
+  graceDays: number,
+  today: ISODate,
+): InstalmentStatus {
   if (i.status !== 'upcoming' && i.status !== 'due') return i.status;
   if (today > addDays(i.dueDate, graceDays)) return 'missed';
   if (today >= i.dueDate) return 'due';

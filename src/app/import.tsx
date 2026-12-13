@@ -23,16 +23,24 @@ export default function ImportScreen() {
 
   const pick = async () => {
     try {
-      const res = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain'], copyToCacheDirectory: true });
+      const res = await DocumentPicker.getDocumentAsync({
+        type: ['application/json', 'text/plain'],
+        copyToCacheDirectory: true,
+      });
       if (res.canceled || !res.assets[0]) return;
       const file = new File(res.assets[0].uri);
-      const json: unknown = JSON.parse(await file.text());
-      // The picked copy lives in our cache; remove it once parsed so the backup isn't left lying around.
+      let text: string;
       try {
-        file.delete();
-      } catch {
-        /* cache copy already gone */
+        text = await file.text();
+      } finally {
+        // The picked copy lives in our cache; remove it even if it can't be read, so a plaintext export isn't left behind.
+        try {
+          file.delete();
+        } catch {
+          /* cache copy already gone */
+        }
       }
+      const json: unknown = JSON.parse(text);
       const p = planLegacyImport(json);
       if (!p.txns.length && !p.lends.length && !p.goals.length) {
         Alert.alert('Nothing to import', "This file doesn't look like a backup from your old expense tracker.");
@@ -61,15 +69,21 @@ export default function ImportScreen() {
     }
   };
 
-  const years = plan ? Object.keys({ ...plan.stats.spendByYear, ...plan.stats.incomeByYear }).sort().reverse() : [];
+  const years = plan
+    ? Object.keys({ ...plan.stats.spendByYear, ...plan.stats.incomeByYear })
+        .sort()
+        .reverse()
+    : [];
 
   return (
-    <Screen title="Import old data">
+    <Screen>
       {!plan ? (
         <Card>
           <Text variant="headline">Bring in your old tracker</Text>
           <Text tone="secondary">
-            {"In your old app, open Settings and export a backup. Save it to Files, then pick it here. You'll see what comes in before anything is saved, and importing twice never doubles anything."}
+            {
+              "In your old app, open Settings and export a backup. Save it to Files, then pick it here. You'll see what comes in before anything is saved, and importing twice never doubles anything."
+            }
           </Text>
           <Button label="Choose backup file" onPress={pick} />
         </Card>
@@ -87,7 +101,12 @@ export default function ImportScreen() {
             <ListRow title="Savings goals" right={<Text>{plan.goals.length}</Text>} />
             <ListRow title="Bills and rent" right={<Text>{plan.obligations.length}</Text>} />
             <ListRow title="Budgets" right={<Text>{plan.budgets.length}</Text>} />
-            {plan.skipped ? <Text variant="footnote" tone="warning">{`${plan.skipped} rows were unreadable and will be skipped.`}</Text> : null}
+            {plan.skipped ? (
+              <Text
+                variant="footnote"
+                tone="warning"
+              >{`${plan.skipped} rows were unreadable and will be skipped.`}</Text>
+            ) : null}
           </Card>
           {years.length ? (
             <>

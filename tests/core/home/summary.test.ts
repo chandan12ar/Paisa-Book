@@ -2,7 +2,17 @@ import type { TxnView } from '../../../src/data/repos/transactions';
 import { monthSummary, prevMonthStart } from '../../../src/features/home/summary';
 
 const tx = (p: Partial<TxnView>): TxnView =>
-  ({ id: Math.random().toString(), date: '2026-12-05', amount: 100, direction: 'debit', kind: 'expense', excludedFromSpend: false, deletedAt: null, categoryId: 'cat_food_self', ...p }) as TxnView;
+  ({
+    id: Math.random().toString(),
+    date: '2026-12-05',
+    amount: 100,
+    direction: 'debit',
+    kind: 'expense',
+    excludedFromSpend: false,
+    deletedAt: null,
+    categoryId: 'cat_food_self',
+    ...p,
+  }) as TxnView;
 
 describe('monthSummary', () => {
   it('counts spend and income for the month and compares with last month to date', () => {

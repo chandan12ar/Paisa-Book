@@ -1,12 +1,23 @@
 /** Commits a v15 import plan (CLAUDE.md §15). Idempotent: legacy ids already present are skipped. */
-import { emptyModel, train, type BayesModel } from '../../core/categorise/bayes';
+import { train } from '../../core/categorise/bayes';
 import type { ImportPlan } from '../../core/import/legacy-v15';
+import { todayIST } from '../../core/dates';
 import { ulid } from '../../core/ids';
 import { obligations } from '../schema';
+import { loadBayes, saveBayes } from '../repos/bayes-store';
 import { createAccount, listAccounts } from '../repos/accounts';
 import { createCategory, listCategories, updateCategory } from '../repos/categories';
-import { addGoal, addGoalPayment, addIncomeSource, addLend, addLendPayment, goalLegacyIds, lendLegacyIds, listIncomeSources, setBudget } from '../repos/money';
-import { getJson, setJson, SETTING_KEYS } from '../repos/settings';
+import {
+  addGoal,
+  addGoalPayment,
+  addIncomeSource,
+  addLend,
+  addLendPayment,
+  goalLegacyIds,
+  lendLegacyIds,
+  listIncomeSources,
+  setBudget,
+} from '../repos/money';
 import { insertTxn, legacyIds } from '../repos/transactions';
 import { withTransaction } from '../tx';
 import type { RepoCtx } from '../types';
@@ -33,7 +44,12 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
       const match = existingCats.find((e) => e.id === c.existingId || e.name.toLowerCase() === c.key);
       let id = match?.id;
       if (!id) {
-        id = await createCategory(ctx.db, { name: c.name, emoji: c.emoji, color: PALETTE[res.categoriesCreated % PALETTE.length]!, group: 'Yours' });
+        id = await createCategory(ctx.db, {
+          name: c.name,
+          emoji: c.emoji,
+          color: PALETTE[res.categoriesCreated % PALETTE.length]!,
+          group: 'Yours',
+        });
         res.categoriesCreated++;
       }
       if (c.monthlyLimit != null) await updateCategory(ctx.db, id, { monthlyLimit: c.monthlyLimit });
@@ -44,10 +60,11 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
     const cashId = accounts.find((a) => a.type === 'cash')?.id ?? null;
     let importedId = accounts.find((a) => a.name === IMPORTED_ACCOUNT)?.id ?? null;
     const needsImported = plan.txns.some((t) => !t.cash);
-    if (!importedId && needsImported) importedId = await createAccount(ctx, { name: IMPORTED_ACCOUNT, bank: 'other', type: 'wallet' });
+    if (!importedId && needsImported)
+      importedId = await createAccount(ctx, { name: IMPORTED_ACCOUNT, bank: 'other', type: 'wallet' });
 
     const seen = await legacyIds(ctx);
-    const model = await getJson<BayesModel>(ctx.db, SETTING_KEYS.bayes, emptyModel());
+    const { model, ok: bayesOk } = await loadBayes(ctx);
     for (const t of plan.txns) {
       if (seen.has(t.legacyId)) {
         res.skippedExisting++;
@@ -69,17 +86,26 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
         reviewStatus: 'confirmed',
         legacyId: t.legacyId,
       });
-      if (t.kind === 'expense' && categoryId) train(model, { merchant: null, vpa: null, note: t.note, amount: t.amount, date: t.date }, categoryId);
+      if (t.kind === 'expense' && categoryId)
+        train(model, { merchant: null, vpa: null, note: t.note, amount: t.amount, date: t.date }, categoryId);
       res.txns++;
     }
-    await setJson(ctx.db, SETTING_KEYS.bayes, model);
+    if (bayesOk) await saveBayes(ctx, model);
 
     for (const b of plan.budgets) await setBudget(ctx, b.month, b.amount, b.rollover);
 
     const lendIds = await lendLegacyIds(ctx);
     for (const l of plan.lends) {
       if (lendIds.has(l.legacyId)) continue;
-      const id = await addLend(ctx, { person: l.person, direction: l.direction, amount: l.amount, date: l.date, dueDate: l.dueDate, note: l.note, legacyId: l.legacyId });
+      const id = await addLend(ctx, {
+        person: l.person,
+        direction: l.direction,
+        amount: l.amount,
+        date: l.date,
+        dueDate: l.dueDate,
+        note: l.note,
+        legacyId: l.legacyId,
+      });
       for (const p of l.payments) await addLendPayment(ctx, id, p.amount, p.date);
       res.lends++;
     }
@@ -92,10 +118,23 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
       res.goals++;
     }
 
-    const existingObl = new Set((await ctx.db.select({ n: obligations.name }).from(obligations).all()).map((o) => o.n.toLowerCase()));
+    const existingObl = new Set(
+      (await ctx.db.select({ n: obligations.name }).from(obligations).all()).map((o) => o.n.toLowerCase()),
+    );
     for (const o of plan.obligations) {
       if (existingObl.has(o.name.toLowerCase())) continue;
-      await ctx.db.insert(obligations).values({ id: ulid(), type: o.type, name: o.name, amount: o.amount, dueDay: o.dueDay, mandate: 'manual', startDate: new Date().toISOString().slice(0, 7) + '-01' });
+      await ctx.db
+        .insert(obligations)
+        .values({
+          id: ulid(),
+          type: o.type,
+          name: o.name,
+          amount: o.amount,
+          dueDay: o.dueDay,
+          mandate: 'manual',
+          matchKeywords: '[]',
+          startDate: todayIST().slice(0, 7) + '-01',
+        });
       res.obligations++;
     }
     const sources = new Set((await listIncomeSources(ctx)).map((s) => s.name.toLowerCase()));

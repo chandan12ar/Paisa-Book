@@ -15,7 +15,17 @@ describe('backup snapshot', () => {
     const a = await makeTestCtx();
     const acc = await createAccount(a, { name: 'Salary', bank: 'unionbank', last4: '0003', type: 'savings' });
     const { merchant } = await findOrCreateMerchant(a, 'vpa:test0002@ybl', 'Chai Point', null);
-    const id = await insertTxn(a, { date: '2026-12-02', amount: 4500, direction: 'debit', kind: 'expense', source: 'manual', merchantId: merchant.id, accountId: acc, note: 'TEST chai', categoryId: 'cat_food_self' });
+    const id = await insertTxn(a, {
+      date: '2026-12-02',
+      amount: 4500,
+      direction: 'debit',
+      kind: 'expense',
+      source: 'manual',
+      merchantId: merchant.id,
+      accountId: acc,
+      note: 'TEST chai',
+      categoryId: 'cat_food_self',
+    });
     await setJson(a.db, 'relay_url', 'https://example.invalid');
 
     const snap = await exportSnapshot(a, new Date('2026-12-13T00:00:00Z'));

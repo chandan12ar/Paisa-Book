@@ -16,7 +16,12 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
           padding: t.spacing.s4,
           gap: t.spacing.s2,
         },
-        t.scheme === 'light' && { shadowColor: '#000000', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
+        t.scheme === 'light' && {
+          shadowColor: '#000000',
+          shadowOpacity: 0.05,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 2 },
+        },
         style,
       ]}
     >

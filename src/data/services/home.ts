@@ -8,7 +8,7 @@ import { listAccounts } from '../repos/accounts';
 import { listCategories } from '../repos/categories';
 import { listBudgets, listGoals, listIncomeSources } from '../repos/money';
 import { listInstalments, listObligations } from '../repos/obligations';
-import { getJson, SETTING_KEYS } from '../repos/settings';
+import { getJson, getSetting, SETTING_KEYS } from '../repos/settings';
 import { countsAsSpend, listTxns } from '../repos/transactions';
 import type { RepoCtx } from '../types';
 
@@ -43,13 +43,23 @@ export async function homeMoney(ctx: RepoCtx, today: ISODate, now = new Date()):
     getJson<string | null>(ctx.db, SETTING_KEYS.lastBackupAt, null),
   ]);
   const setupHidden = await getJson<boolean>(ctx.db, SETTING_KEYS.onboardingDone, false);
-  const nextSalary = nextSalaryDate(sources.map((s) => ({ expectedDay: s.expectedDay })), today);
+  const nextSalary = nextSalaryDate(
+    sources.map((s) => ({ expectedDay: s.expectedDay })),
+    today,
+  );
   const until = nextSalary ?? endOfMonth(today);
-  const insts = await listInstalments(ctx, { from: today, to: until > addDays(today, 7) ? until : addDays(today, 7), statuses: [...OPEN] });
+  const insts = await listInstalments(ctx, {
+    from: today,
+    to: until > addDays(today, 7) ? until : addDays(today, 7),
+    statuses: [...OPEN],
+  });
   const active = new Map(obligations.filter((o) => o.active).map((o) => [o.id, o]));
   const openInsts = insts.filter((i) => active.has(i.obligationId));
 
-  const savedThisMonth = goals.flatMap((g) => g.payments).filter((p) => p.date.startsWith(month)).reduce((s, p) => s + p.amount, 0);
+  const savedThisMonth = goals
+    .flatMap((g) => g.payments)
+    .filter((p) => p.date.startsWith(month))
+    .reduce((s, p) => s + p.amount, 0);
   const sts = safeToSpend({
     today,
     accounts,
@@ -68,20 +78,38 @@ export async function homeMoney(ctx: RepoCtx, today: ISODate, now = new Date()):
 
   const cats = await listCategories(ctx.db);
   const spentByCat = new Map<string, number>();
-  for (const t of txns) if (countsAsSpend(t) && t.date.startsWith(month) && t.categoryId) spentByCat.set(t.categoryId, (spentByCat.get(t.categoryId) ?? 0) + t.amount);
+  for (const t of txns)
+    if (countsAsSpend(t) && t.date.startsWith(month) && t.categoryId)
+      spentByCat.set(t.categoryId, (spentByCat.get(t.categoryId) ?? 0) + t.amount);
   const limitWarnPct = await getJson<number>(ctx.db, 'limit_warn_pct', 100);
   const limits = cats
     .filter((c) => c.monthlyLimit != null && c.monthlyLimit > 0)
-    .map((c) => ({ categoryId: c.id, name: `${c.emoji} ${c.name}`, spent: spentByCat.get(c.id) ?? 0, limit: c.monthlyLimit! }))
+    .map((c) => ({
+      categoryId: c.id,
+      name: `${c.emoji} ${c.name}`,
+      spent: spentByCat.get(c.id) ?? 0,
+      limit: c.monthlyLimit!,
+    }))
     .filter((l) => l.spent * 100 >= l.limit * limitWarnPct);
 
   const next7 = openInsts
     .filter((i) => i.dueDate <= addDays(today, 7))
-    .map((i) => ({ id: i.id, obligationId: i.obligationId, name: active.get(i.obligationId)!.name, dueDate: i.dueDate, amount: i.amount }));
+    .map((i) => ({
+      id: i.id,
+      obligationId: i.obligationId,
+      name: active.get(i.obligationId)!.name,
+      dueDate: i.dueDate,
+      amount: i.amount,
+    }));
 
   return {
     sts,
-    wallet: wallet(budgets.map((b) => ({ month: b.month, amount: b.amount, rollover: b.rollover })), spentByMonth, month),
+    wallet: wallet(
+      budgets.map((b) => ({ month: b.month, amount: b.amount, rollover: b.rollover })),
+      spentByMonth,
+      month,
+      (await getSetting(ctx.db, SETTING_KEYS.rolloverSince)) || null,
+    ),
     next7,
     backupDue: backupIsDue(lastBackupAt, txns.length, now),
     savingsGoal,

@@ -47,7 +47,9 @@ export function LockGate({ children, enabled }: { children: ReactNode; enabled: 
 
   if (enabled && locked) {
     return (
-      <View style={[styles.fill, styles.center, { backgroundColor: t.colors.bg, gap: t.spacing.s4, padding: t.spacing.s6 }]}>
+      <View
+        style={[styles.fill, styles.center, { backgroundColor: t.colors.bg, gap: t.spacing.s4, padding: t.spacing.s6 }]}
+      >
         <Text variant="largeTitle">{APP_NAME}</Text>
         <Text tone="secondary">Locked</Text>
         <Button label="Unlock" onPress={() => void unlock()} />

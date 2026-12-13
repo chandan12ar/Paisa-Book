@@ -17,8 +17,18 @@ interface Props {
 
 export function Button({ label, onPress, kind = 'primary', disabled, loading, accessibilityHint }: Props) {
   const t = useTheme();
-  const bg = { primary: t.colors.primaryFill, secondary: t.colors.surface2, ghost: 'transparent', destructive: t.colors.danger }[kind];
-  const fg = kind === 'primary' || kind === 'destructive' ? t.colors.onPrimary : kind === 'ghost' ? t.colors.primary : t.colors.text;
+  const bg = {
+    primary: t.colors.primaryFill,
+    secondary: t.colors.surface2,
+    ghost: 'transparent',
+    destructive: t.colors.dangerFill,
+  }[kind];
+  const fg =
+    kind === 'primary' || kind === 'destructive'
+      ? t.colors.onPrimary
+      : kind === 'ghost'
+        ? t.colors.primary
+        : t.colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,11 +45,25 @@ export function Button({ label, onPress, kind = 'primary', disabled, loading, ac
         { backgroundColor: bg, borderRadius: t.radius.r3, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 },
       ]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : <Text variant="headline" style={{ color: fg }}>{label}</Text>}
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <Text variant="headline" style={{ color: fg, textAlign: 'center' }}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { height: 50, minWidth: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  // minHeight, not height: large Dynamic Type sizes wrap the label instead of clipping it.
+  base: {
+    minHeight: 50,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
 });

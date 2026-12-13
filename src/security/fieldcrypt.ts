@@ -50,11 +50,23 @@ export function decryptField(key: Uint8Array, table: string, column: string, row
 }
 
 /** Nullable helpers for columns that may be empty. */
-export function encryptNullable(key: Uint8Array, t: string, c: string, id: string, v: string | null | undefined): string | null {
+export function encryptNullable(
+  key: Uint8Array,
+  t: string,
+  c: string,
+  id: string,
+  v: string | null | undefined,
+): string | null {
   return v == null || v === '' ? null : encryptField(key, t, c, id, v);
 }
 
-export function decryptNullable(key: Uint8Array, t: string, c: string, id: string, v: string | null | undefined): string | null {
+export function decryptNullable(
+  key: Uint8Array,
+  t: string,
+  c: string,
+  id: string,
+  v: string | null | undefined,
+): string | null {
   return v == null ? null : decryptField(key, t, c, id, v);
 }
 
@@ -67,7 +79,13 @@ export function blindIndex(indexKey: Uint8Array, value: string): string {
  * Tolerant read: values written before encryption existed (seeded system rows such as the "Cash" account)
  * are stored plain and come back as they are; anything with the "v1:" prefix must decrypt.
  */
-export function readField(key: Uint8Array, t: string, c: string, id: string, v: string | null | undefined): string | null {
+export function readField(
+  key: Uint8Array,
+  t: string,
+  c: string,
+  id: string,
+  v: string | null | undefined,
+): string | null {
   if (v == null) return null;
   return isEncrypted(v) ? decryptField(key, t, c, id, v) : v;
 }

@@ -14,7 +14,10 @@ export interface RelaySecrets {
   pullToken: string;
 }
 
-export type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{
+export type FetchLike = (
+  input: string,
+  init?: { method?: string; headers?: Record<string, string>; body?: string },
+) => Promise<{
   ok: boolean;
   status: number;
   json: () => Promise<unknown>;
@@ -28,7 +31,10 @@ export interface SyncResult {
 }
 
 export class RelayError extends Error {
-  constructor(public readonly kind: 'unauthorized' | 'network' | 'server' | 'bad_url', message: string) {
+  constructor(
+    public readonly kind: 'unauthorized' | 'network' | 'server' | 'bad_url',
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -68,7 +74,9 @@ export async function syncOnce(
   const auth = { Authorization: `Bearer ${secrets.pullToken}` };
   let after = '';
   for (let round = 0; round < maxRounds; round++) {
-    const res = await call(fetchImpl, `${config.url}/v1/pull?limit=100${after ? `&after=${after}` : ''}`, { headers: auth });
+    const res = await call(fetchImpl, `${config.url}/v1/pull?limit=100${after ? `&after=${after}` : ''}`, {
+      headers: auth,
+    });
     const { items } = (await res.json()) as { items: SealedItem[] };
     if (!items.length) break;
     result.received += items.length;

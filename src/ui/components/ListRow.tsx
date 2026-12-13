@@ -7,13 +7,15 @@ import { Text } from './Text';
 interface Props {
   title: string;
   subtitle?: string;
+  /** Decorative: shown before the title, hidden from VoiceOver. */
+  emoji?: string;
   left?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
 }
 
-export function ListRow({ title, subtitle, left, right, onPress, accessibilityLabel }: Props) {
+export function ListRow({ title, subtitle, emoji, left, right, onPress, accessibilityLabel }: Props) {
   const t = useTheme();
   return (
     <Pressable
@@ -31,12 +33,17 @@ export function ListRow({ title, subtitle, left, right, onPress, accessibilityLa
       })}
     >
       {left}
+      {emoji ? (
+        <Text variant="callout" importantForAccessibility="no" accessibilityElementsHidden>
+          {emoji}
+        </Text>
+      ) : null}
       <View style={{ flex: 1 }}>
-        <Text variant="callout" numberOfLines={1}>
+        <Text variant="callout" numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="footnote" tone="secondary" numberOfLines={1}>
+          <Text variant="footnote" tone="secondary" numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}

@@ -9,7 +9,14 @@ describe('money model', () => {
     expect(lendStatus({ ...base, settledAt: '2026-12-02' }, '2026-12-13')).toBe('settled');
   });
   it('sums what is left both ways', () => {
-    const s = lendSummary([{ ...base, repaid: 40000, dueDate: '2026-12-01' }, { ...base, direction: 'in', amount: 50000 }, { ...base, settledAt: 'x' }], '2026-12-13');
+    const s = lendSummary(
+      [
+        { ...base, repaid: 40000, dueDate: '2026-12-01' },
+        { ...base, direction: 'in', amount: 50000 },
+        { ...base, settledAt: 'x' },
+      ],
+      '2026-12-13',
+    );
     expect(s).toEqual({ owedToYou: 60000, youOwe: 50000, overdue: 1, open: 2 });
   });
   it('works out a monthly amount for goals', () => {

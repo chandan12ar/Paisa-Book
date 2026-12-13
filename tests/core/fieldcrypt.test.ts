@@ -1,6 +1,14 @@
 import { randomBytes } from '../../src/core/ids';
 import { fromBase64, toBase64, toBase64Url } from '../../src/security/base64';
-import { blindIndex, decryptField, decryptNullable, encryptField, encryptNullable, FieldCryptError, isEncrypted } from '../../src/security/fieldcrypt';
+import {
+  blindIndex,
+  decryptField,
+  decryptNullable,
+  encryptField,
+  encryptNullable,
+  FieldCryptError,
+  isEncrypted,
+} from '../../src/security/fieldcrypt';
 
 const key = randomBytes(32);
 
@@ -69,7 +77,9 @@ describe('base64', () => {
 });
 
 describe('readField', () => {
-  const { readField, encryptField } = jest.requireActual('../../src/security/fieldcrypt') as typeof import('../../src/security/fieldcrypt');
+  const { readField, encryptField } = jest.requireActual(
+    '../../src/security/fieldcrypt',
+  ) as typeof import('../../src/security/fieldcrypt');
   const key = new Uint8Array(32).fill(7);
   test('plain seeded values pass through, encrypted ones decrypt, null stays null', () => {
     expect(readField(key, 'accounts', 'name', 'acc_cash', 'Cash')).toBe('Cash');

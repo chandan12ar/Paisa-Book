@@ -15,6 +15,8 @@ export interface BarItem {
   label: string;
   value: number;
   note?: string;
+  /** Shown before the label but kept out of VoiceOver (it would read "steaming bowl"). */
+  emoji?: string;
 }
 
 /** Horizontal bars, longest first. Values are paise. */
@@ -25,9 +27,15 @@ export function BarList({ items, max }: { items: BarItem[]; max?: number }) {
   return (
     <View style={{ gap: t.spacing.s3 }}>
       {items.map((i) => (
-        <View key={i.key} accessible accessibilityLabel={`${i.label}, ${privacy ? 'amount hidden' : spokenINR(i.value)}${i.note ? `, ${i.note}` : ''}`} style={{ gap: 4 }}>
+        <View
+          key={i.key}
+          accessible
+          accessibilityLabel={`${i.label}, ${privacy ? 'amount hidden' : spokenINR(i.value)}${i.note ? `, ${i.note}` : ''}`}
+          style={{ gap: 4 }}
+        >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.s2 }}>
-            <Text variant="subhead" numberOfLines={1} style={{ flex: 1 }}>
+            <Text variant="subhead" numberOfLines={2} style={{ flex: 1 }}>
+              {i.emoji ? `${i.emoji} ` : ''}
               {i.label}
             </Text>
             <Text variant="subhead" style={{ fontVariant: ['tabular-nums'] }}>
@@ -35,7 +43,14 @@ export function BarList({ items, max }: { items: BarItem[]; max?: number }) {
             </Text>
           </View>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: t.colors.surface2, overflow: 'hidden' }}>
-            <View style={{ width: `${Math.max(2, (i.value / top) * 100)}%`, height: 8, borderRadius: 4, backgroundColor: t.colors.primary }} />
+            <View
+              style={{
+                width: `${Math.max(2, (i.value / top) * 100)}%`,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: t.colors.primary,
+              }}
+            />
           </View>
           {i.note ? (
             <Text variant="caption" tone="tertiary">
@@ -49,15 +64,30 @@ export function BarList({ items, max }: { items: BarItem[]; max?: number }) {
 }
 
 /** Vertical columns with a short label under each and the value above the highlighted one. */
-export function Columns({ items, highlight, height = 120 }: { items: BarItem[]; highlight?: string; height?: number }) {
+export function Columns({
+  items,
+  highlight,
+  height = 120,
+  highlightNote = 'this month',
+}: {
+  items: BarItem[];
+  highlight?: string;
+  height?: number;
+  highlightNote?: string;
+}) {
   const t = useTheme();
   const privacy = useUiStore((s) => s.privacyMode);
   const top = Math.max(1, ...items.map((i) => i.value));
   return (
     <View
       accessible
-      accessibilityLabel={items.map((i) => `${i.label}: ${privacy ? 'hidden' : spokenINR(i.value)}`).join('. ')}
-      style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: height + 40 }}
+      accessibilityLabel={items
+        .map(
+          (i) =>
+            `${i.label}${i.key === highlight ? `, ${highlightNote}` : ''}: ${privacy ? 'hidden' : spokenINR(i.value)}`,
+        )
+        .join('. ')}
+      style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}
     >
       {items.map((i) => {
         const on = i.key === highlight;
@@ -72,10 +102,16 @@ export function Columns({ items, highlight, height = 120 }: { items: BarItem[]; 
                 height: Math.max(2, (i.value / top) * height),
                 borderTopLeftRadius: 4,
                 borderTopRightRadius: 4,
-                backgroundColor: on ? t.colors.primary : t.colors.border,
+                // Inactive bars in text3 (3:1+ against the card); the highlighted one also gets a bold label.
+                backgroundColor: on ? t.colors.primary : t.colors.text3,
               }}
             />
-            <Text variant="caption" tone={on ? 'primary' : 'secondary'} numberOfLines={1}>
+            <Text
+              variant="caption"
+              tone={on ? 'primary' : 'secondary'}
+              numberOfLines={1}
+              style={on ? { fontWeight: '700' } : undefined}
+            >
               {i.label}
             </Text>
           </View>

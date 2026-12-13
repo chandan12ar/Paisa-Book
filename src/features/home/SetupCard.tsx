@@ -51,10 +51,19 @@ export function SetupCard({ state }: { state: SetupState }) {
           accessibilityLabel={`${s.title}${s.done ? ', done' : ''}`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s3, minHeight: 44 }}
         >
-          <Text variant="body" tone={s.done ? 'success' : 'tertiary'} accessibilityElementsHidden importantForAccessibility="no">
+          <Text
+            variant="body"
+            tone={s.done ? 'success' : 'tertiary'}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
             {s.done ? '✓' : '○'}
           </Text>
-          <Text variant="body" tone={s.done ? 'tertiary' : 'primary'} style={{ flex: 1, textDecorationLine: s.done ? 'line-through' : 'none' }}>
+          <Text
+            variant="body"
+            tone={s.done ? 'tertiary' : 'primary'}
+            style={{ flex: 1, textDecorationLine: s.done ? 'line-through' : 'none' }}
+          >
             {s.title}
           </Text>
           {!s.done ? (

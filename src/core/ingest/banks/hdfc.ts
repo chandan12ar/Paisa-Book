@@ -10,7 +10,10 @@ import { amt, clean, compact, l4, upiNarration } from './util';
  * "Update! INR 65,000.00 deposited in HDFC Bank A/c XX0012 on 01-DEC-26 for NEFT Cr-ACME TECH PVT LTD-SALARY DEC."
  */
 function parseHdfc(t: string): ProfileFields | null {
-  const card = /spent\s*(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)\s*on\s*hdfc\s*bank\s*card\s*[x*]*(\d{4})\s*at\s*(.+?)\s+on\s+(\d{4}-\d{2}-\d{2})(?::(\d{2}):(\d{2}))?/i.exec(t);
+  const card =
+    /spent\s*(?:rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)\s*on\s*hdfc\s*bank\s*card\s*[x*]*(\d{4})\s*at\s*(.+?)\s+on\s+(\d{4}-\d{2}-\d{2})(?::(\d{2}):(\d{2}))?/i.exec(
+      t,
+    );
   if (card) {
     return compact({
       amountPaise: amt(card[1]),

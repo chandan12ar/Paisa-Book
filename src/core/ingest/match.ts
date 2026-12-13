@@ -27,7 +27,10 @@ export interface Candidate {
 
 const MIN = 60_000;
 
-function minutesApart(a: { date: ISODate; time: string | null }, b: { date: ISODate; time: string | null }): number | null {
+function minutesApart(
+  a: { date: ISODate; time: string | null },
+  b: { date: ISODate; time: string | null },
+): number | null {
   if (!a.time || !b.time) return null;
   return Math.abs(instantOf(a.date, a.time) - instantOf(b.date, b.time)) / MIN;
 }
@@ -38,7 +41,9 @@ function minutesApart(a: { date: ISODate; time: string | null }, b: { date: ISOD
  */
 export function findMerge(c: Candidate, recent: LedgerRow[]): LedgerRow | null {
   if (c.reference) {
-    const byRef = recent.find((r) => r.reference && r.reference === c.reference && r.direction === c.direction && r.amount === c.amount);
+    const byRef = recent.find(
+      (r) => r.reference && r.reference === c.reference && r.direction === c.direction && r.amount === c.amount,
+    );
     if (byRef) return byRef;
   }
   return (

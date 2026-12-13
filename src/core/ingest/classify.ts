@@ -4,7 +4,8 @@
  */
 import type { MessageClass } from './types';
 
-export const OTP_RE = /\b(otp|one[\s-]?time\s*pass(?:word|code)|verification\s*code|security\s*code|do\s*not\s*share|cvv|pin)\b/i;
+export const OTP_RE =
+  /\b(otp|one[\s-]?time\s*pass(?:word|code)|verification\s*code|security\s*code|do\s*not\s*share|cvv|pin)\b/i;
 const OTP_STRONG_RE = /\b(otp|one[\s-]?time\s*pass(?:word|code)|verification\s*code|security\s*code)\b/i;
 const PAST_TXN_RE = /\b(debited|credited|spent|sent|paid|received|withdrawn)\b/i;
 const AMOUNTS_G = /(?:rs\.?|inr|₹)\s*:?\s*[\d,]+(?:\.\d{1,2})?/gi;
@@ -29,8 +30,10 @@ const PROMO_RE =
   /\b(offer|cashback\s*(?:up\s*to|upto)|pre[\s-]?approved|apply\s*now|limited\s*period|\bwin\b|congratulations.*eligible|click\s*here\s*to\s*(?:apply|claim))/i;
 const REMINDER_RE =
   /\b(is\s*due|due\s*on|due\s*date|will\s*be\s*debited|to\s*be\s*debited|payment\s*reminder|statement\s*(?:is\s*)?generated|minimum\s*amount\s*due|scheduled\s*for)\b/i;
-const FAILED_RE = /\b(failed|declined|unsuccessful|reversed\s*due\s*to|could\s*not\s*be\s*processed|has\s*been\s*rejected)\b/i;
-const REFUND_RE = /\b(refund(?:ed)?|reversal|reversed|cashback\s*(?:of\s*)?(?:rs\.?|inr|₹)?\s*[\d,.]*\s*(?:has\s*been\s*)?credited)\b/i;
+const FAILED_RE =
+  /\b(failed|declined|unsuccessful|reversed\s*due\s*to|could\s*not\s*be\s*processed|has\s*been\s*rejected)\b/i;
+const REFUND_RE =
+  /\b(refund(?:ed)?|reversal|reversed|cashback\s*(?:of\s*)?(?:rs\.?|inr|₹)?\s*[\d,.]*\s*(?:has\s*been\s*)?credited)\b/i;
 // English plus common Hindi (Roman script) wording: "kat gaye" = deducted, "bheje" = sent, "jama hue" = deposited.
 const DEBIT_RE =
   /\b(debited|debit\b|spent|sent|paid|withdrawn|withdrawal|purchase|dr\b|transferred\s*to|money\s*sent|kat(?:e|a|i)?\s*gay[ea]|kata\b|bhej[ae]|debit\s*hu[ae])/i;

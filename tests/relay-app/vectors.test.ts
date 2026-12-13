@@ -20,7 +20,9 @@ describe('relay crypto: app side agrees with the Worker', () => {
   });
   test('wrong id (AAD) or tampering fails', () => {
     const v = data.vectors[0]!;
-    expect(() => openSealed(data.devicePrivateKey, { ...v, id: '01JTEST00000000000000000009' })).toThrow(RelayDecryptError);
+    expect(() => openSealed(data.devicePrivateKey, { ...v, id: '01JTEST00000000000000000009' })).toThrow(
+      RelayDecryptError,
+    );
     const other = generateDeviceKeyPair();
     expect(() => openSealed(other.privateKeyHex, v)).toThrow(RelayDecryptError);
   });
@@ -57,9 +59,14 @@ describe('relay client', () => {
   test('pulls, decrypts, hands each message on, and acks', async () => {
     const r = fakeRelay(items);
     const seen: string[] = [];
-    const res = await syncOnce(r.fetchImpl, config, { privateKeyHex: data.devicePrivateKey, pullToken: 'pull-token' }, async (m) => {
-      seen.push(m.text);
-    });
+    const res = await syncOnce(
+      r.fetchImpl,
+      config,
+      { privateKeyHex: data.devicePrivateKey, pullToken: 'pull-token' },
+      async (m) => {
+        seen.push(m.text);
+      },
+    );
     expect(res).toEqual({ received: 3, processed: 3, corrupt: 0, failed: 0 });
     expect(seen[0]).toContain('SNAPMINT');
     expect(r.acked).toEqual(items.map((i) => i.id));
@@ -68,16 +75,23 @@ describe('relay client', () => {
   test('keeps messages the handler failed on, acks corrupt ones', async () => {
     const corrupt = { ...items[0]!, id: '01JTEST00000000000000000099' };
     const r = fakeRelay([corrupt, items[1]!]);
-    const res = await syncOnce(r.fetchImpl, config, { privateKeyHex: data.devicePrivateKey, pullToken: 'pull-token' }, async () => {
-      throw new Error('db busy');
-    });
+    const res = await syncOnce(
+      r.fetchImpl,
+      config,
+      { privateKeyHex: data.devicePrivateKey, pullToken: 'pull-token' },
+      async () => {
+        throw new Error('db busy');
+      },
+    );
     expect(res).toMatchObject({ corrupt: 1, failed: 1, processed: 0 });
     expect(r.acked).toEqual([corrupt.id]);
   });
 
   test('surfaces an unauthorised relay', async () => {
     const r = fakeRelay(items);
-    await expect(syncOnce(r.fetchImpl, config, { privateKeyHex: data.devicePrivateKey, pullToken: 'nope' }, async () => {})).rejects.toMatchObject({
+    await expect(
+      syncOnce(r.fetchImpl, config, { privateKeyHex: data.devicePrivateKey, pullToken: 'nope' }, async () => {}),
+    ).rejects.toMatchObject({
       kind: 'unauthorized',
     });
   });
@@ -105,9 +119,15 @@ describe('relay client', () => {
   });
 
   test('pairing explains failures', async () => {
-    const mk = (status: number): FetchLike => async () => ({ ok: status < 400, status, json: async () => ({}) });
-    await expect(pairWithRelay(mk(401), 'https://r.example', 'a-long-pairing-secret')).rejects.toThrow('Wrong pairing secret');
-    await expect(pairWithRelay(mk(409), 'https://r.example', 'a-long-pairing-secret')).rejects.toThrow('already paired');
+    const mk =
+      (status: number): FetchLike =>
+      async () => ({ ok: status < 400, status, json: async () => ({}) });
+    await expect(pairWithRelay(mk(401), 'https://r.example', 'a-long-pairing-secret')).rejects.toThrow(
+      'Wrong pairing secret',
+    );
+    await expect(pairWithRelay(mk(409), 'https://r.example', 'a-long-pairing-secret')).rejects.toThrow(
+      'already paired',
+    );
     await expect(pairWithRelay(mk(200), 'https://r.example', 'short')).rejects.toThrow('too short');
   });
 });

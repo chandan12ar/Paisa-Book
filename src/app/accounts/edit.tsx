@@ -44,7 +44,12 @@ export default function EditAccount() {
       setError('Use the last 4 digits, like 0902');
       return;
     }
-    const input = { name: name.trim() || `${bankLabel(bank)}${last4 ? ` ••${last4}` : ''}`, bank, last4: last4 || null, type };
+    const input = {
+      name: name.trim() || `${bankLabel(bank)}${last4 ? ` ••${last4}` : ''}`,
+      bank,
+      last4: last4 || null,
+      type,
+    };
     try {
       if (id) await updateAccount(appCtx(), id, { ...input, pending: false });
       else await createAccount(appCtx(), input);
@@ -56,12 +61,21 @@ export default function EditAccount() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: t.colors.bg }} contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={{ backgroundColor: t.colors.bg }}
+      contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}
+      keyboardShouldPersistTaps="handled"
+    >
       <TextField label="Name" value={name} onChangeText={setName} placeholder="Salary account" />
       <SectionHeader title="Bank" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
         {BANK_CHOICES.map((b) => (
-          <Chip key={b} label={b === 'other' ? 'Other' : bankLabel(b)} selected={bank === b} onPress={() => setBank(b)} />
+          <Chip
+            key={b}
+            label={b === 'other' ? 'Other' : bankLabel(b)}
+            selected={bank === b}
+            onPress={() => setBank(b)}
+          />
         ))}
       </View>
       <TextField

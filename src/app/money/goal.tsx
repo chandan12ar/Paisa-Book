@@ -49,13 +49,35 @@ export default function NewGoal() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4 }} keyboardShouldPersistTaps="handled">
-        <TextField label="Saving for" value={name} onChangeText={setName} error={errors.name} placeholder="Goa trip, new phone, emergency fund" autoCapitalize="sentences" />
-        <TextField label="Target" value={target} onChangeText={setTarget} error={errors.target} keyboardType="decimal-pad" placeholder="₹" />
+      <ScrollView
+        contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <TextField
+          label="Saving for"
+          value={name}
+          onChangeText={setName}
+          error={errors.name}
+          placeholder="Goa trip, new phone, emergency fund"
+          autoCapitalize="sentences"
+        />
+        <TextField
+          label="Target"
+          value={target}
+          onChangeText={setTarget}
+          error={errors.target}
+          keyboardType="decimal-pad"
+          placeholder="₹"
+        />
         <SectionHeader title="By when" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
           {BY.map((m) => (
-            <Chip key={String(m)} label={m == null ? 'No date' : m < 12 ? `${m} months` : `${m / 12} year${m > 12 ? 's' : ''}`} selected={months === m} onPress={() => setMonths(m)} />
+            <Chip
+              key={String(m)}
+              label={m == null ? 'No date' : m < 12 ? `${m} months` : `${m / 12} year${m > 12 ? 's' : ''}`}
+              selected={months === m}
+              onPress={() => setMonths(m)}
+            />
           ))}
         </View>
         <Button label="Add goal" onPress={() => void save()} loading={saving} />

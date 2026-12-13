@@ -21,7 +21,9 @@ export function dayLabel(date: ISODate, now: Date = new Date()): string {
   if (date === addDays(today, 1)) return 'Tomorrow';
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return date.slice(0, 4) === today.slice(0, 4) ? `${dow}, ${formatDate(date).replace(/ \d{4}$/, '')}` : `${dow}, ${formatDate(date)}`;
+  return date.slice(0, 4) === today.slice(0, 4)
+    ? `${dow}, ${formatDate(date).replace(/ \d{4}$/, '')}`
+    : `${dow}, ${formatDate(date)}`;
 }
 
 export const KIND_LABELS: Record<string, string> = {
@@ -47,7 +49,9 @@ export const PAY_METHOD_LABELS: Record<string, string> = {
 };
 
 export function greeting(now: Date = new Date()): string {
-  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(now));
+  const h = Number(
+    new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(now),
+  );
   if (h < 5) return 'Good night';
   if (h < 12) return 'Good morning';
   if (h < 17) return 'Good afternoon';

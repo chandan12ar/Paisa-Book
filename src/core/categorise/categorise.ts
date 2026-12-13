@@ -70,7 +70,8 @@ export function categorise(input: CategoriseInput, ctx: CategoriseContext): Cate
     input,
   );
   if (user) return { categoryId: user.categoryId, confidence: 100, reason: `Your rule: ${user.pattern}` };
-  if (ctx.merchantDefault) return { categoryId: ctx.merchantDefault, confidence: 98, reason: 'You set this for the merchant' };
+  if (ctx.merchantDefault)
+    return { categoryId: ctx.merchantDefault, confidence: 98, reason: 'You set this for the merchant' };
   const sys = matchRule(
     ctx.rules.filter((r) => r.createdBy === 'system'),
     input,
@@ -78,8 +79,10 @@ export function categorise(input: CategoriseInput, ctx: CategoriseContext): Cate
   if (sys) return { categoryId: sys.categoryId, confidence: 85, reason: `Matched "${sys.pattern.trim()}"` };
   if (ctx.bayes) {
     const p = predict(ctx.bayes, input);
-    if (p && p.confidence >= 40) return { categoryId: p.categoryId, confidence: p.confidence, reason: 'Learned from your history' };
+    if (p && p.confidence >= 40)
+      return { categoryId: p.categoryId, confidence: p.confidence, reason: 'Learned from your history' };
   }
-  if (input.isPerson && ctx.peopleCategoryId) return { categoryId: ctx.peopleCategoryId, confidence: 60, reason: 'Looks like a person' };
+  if (input.isPerson && ctx.peopleCategoryId)
+    return { categoryId: ctx.peopleCategoryId, confidence: 60, reason: 'Looks like a person' };
   return { categoryId: OTHER_CATEGORY_ID, confidence: 0, reason: 'No match yet' };
 }

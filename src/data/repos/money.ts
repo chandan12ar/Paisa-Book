@@ -4,6 +4,8 @@ import { asc, desc, eq, isNotNull } from 'drizzle-orm';
 import { ulid } from '../../core/ids';
 import { encryptField, encryptNullable, readField } from '../../security/fieldcrypt';
 import { budgets, goalPayments, goals, incomeSources, lendPayments, lends } from '../schema';
+import { todayIST } from '../../core/dates';
+import { getSetting, setSetting, SETTING_KEYS } from './settings';
 import type { RepoCtx } from '../types';
 
 export interface LendView {
@@ -21,7 +23,15 @@ export interface LendView {
 
 export async function addLend(
   ctx: RepoCtx,
-  input: { person: string; direction: 'out' | 'in'; amount: number; date: string; dueDate?: string | null; note?: string | null; legacyId?: string | null },
+  input: {
+    person: string;
+    direction: 'out' | 'in';
+    amount: number;
+    date: string;
+    dueDate?: string | null;
+    note?: string | null;
+    legacyId?: string | null;
+  },
 ): Promise<string> {
   if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error('Amount must be positive');
   const id = ulid();
@@ -43,11 +53,15 @@ export async function addLendPayment(ctx: RepoCtx, lendId: string, amount: numbe
   await ctx.db.insert(lendPayments).values({ id: ulid(), lendId, amount, date });
   const all = await listLends(ctx);
   const l = all.find((x) => x.id === lendId);
-  if (l && l.repaid >= l.amount && !l.settledAt) await ctx.db.update(lends).set({ settledAt: date }).where(eq(lends.id, lendId));
+  if (l && l.repaid >= l.amount && !l.settledAt)
+    await ctx.db.update(lends).set({ settledAt: date }).where(eq(lends.id, lendId));
 }
 
 export async function settleLend(ctx: RepoCtx, id: string, settled: boolean, date: string): Promise<void> {
-  await ctx.db.update(lends).set({ settledAt: settled ? date : null }).where(eq(lends.id, id));
+  await ctx.db
+    .update(lends)
+    .set({ settledAt: settled ? date : null })
+    .where(eq(lends.id, id));
 }
 
 export async function deleteLend(ctx: RepoCtx, id: string): Promise<void> {
@@ -90,9 +104,20 @@ export interface GoalView {
   payments: { id: string; amount: number; date: string }[];
 }
 
-export async function addGoal(ctx: RepoCtx, input: { name: string; target: number; dueDate?: string | null; legacyId?: string | null }): Promise<string> {
+export async function addGoal(
+  ctx: RepoCtx,
+  input: { name: string; target: number; dueDate?: string | null; legacyId?: string | null },
+): Promise<string> {
   const id = ulid();
-  await ctx.db.insert(goals).values({ id, name: input.name.trim(), target: input.target, dueDate: input.dueDate ?? null, legacyId: input.legacyId ?? null });
+  await ctx.db
+    .insert(goals)
+    .values({
+      id,
+      name: input.name.trim(),
+      target: input.target,
+      dueDate: input.dueDate ?? null,
+      legacyId: input.legacyId ?? null,
+    });
   return id;
 }
 
@@ -107,7 +132,15 @@ export async function listGoals(ctx: RepoCtx): Promise<GoalView[]> {
   return rows.map((r) => {
     const p = pays.filter((x) => x.goalId === r.id).map((x) => ({ id: x.id, amount: x.amount, date: x.date }));
     // v15 behaviour: the balance is derived from the payment history, never stored.
-    return { id: r.id, name: r.name, target: r.target, dueDate: r.dueDate, archived: r.archived, saved: p.reduce((s, x) => s + x.amount, 0), payments: p };
+    return {
+      id: r.id,
+      name: r.name,
+      target: r.target,
+      dueDate: r.dueDate,
+      archived: r.archived,
+      saved: p.reduce((s, x) => s + x.amount, 0),
+      payments: p,
+    };
   });
 }
 
@@ -120,9 +153,20 @@ export async function listIncomeSources(ctx: RepoCtx) {
   return ctx.db.select().from(incomeSources).all();
 }
 
-export async function addIncomeSource(ctx: RepoCtx, input: { name: string; expectedDay: number | null; amount: number | null; accountId?: string | null }): Promise<string> {
+export async function addIncomeSource(
+  ctx: RepoCtx,
+  input: { name: string; expectedDay: number | null; amount: number | null; accountId?: string | null },
+): Promise<string> {
   const id = ulid();
-  await ctx.db.insert(incomeSources).values({ id, name: input.name.trim(), expectedDay: input.expectedDay, amount: input.amount, accountId: input.accountId ?? null });
+  await ctx.db
+    .insert(incomeSources)
+    .values({
+      id,
+      name: input.name.trim(),
+      expectedDay: input.expectedDay,
+      amount: input.amount,
+      accountId: input.accountId ?? null,
+    });
   return id;
 }
 
@@ -136,5 +180,14 @@ export async function listBudgets(ctx: RepoCtx) {
 
 export async function setBudget(ctx: RepoCtx, month: string, amount: number, rollover: boolean): Promise<void> {
   const id = `budget_${month}`;
-  await ctx.db.insert(budgets).values({ id, month, amount, rollover }).onConflictDoUpdate({ target: budgets.id, set: { amount, rollover } });
+  await ctx.db
+    .insert(budgets)
+    .values({ id, month, amount, rollover })
+    .onConflictDoUpdate({ target: budgets.id, set: { amount, rollover } });
+  if (month === 'default') {
+    // Carry-over only counts months from when it was turned on, not history imported before that.
+    const since = await getSetting(ctx.db, SETTING_KEYS.rolloverSince);
+    if (rollover && !since) await setSetting(ctx.db, SETTING_KEYS.rolloverSince, todayIST().slice(0, 7));
+    if (!rollover && since) await setSetting(ctx.db, SETTING_KEYS.rolloverSince, '');
+  }
 }

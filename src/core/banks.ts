@@ -18,7 +18,11 @@ export function bankLabel(bank: string | null | undefined): string {
 }
 
 /** "Union Bank ••0902" */
-export function accountLabel(bank: string | null | undefined, last4: string | null | undefined, name?: string | null): string {
+export function accountLabel(
+  bank: string | null | undefined,
+  last4: string | null | undefined,
+  name?: string | null,
+): string {
   if (name) return last4 && !name.includes(last4) ? `${name} ••${last4}` : name;
   return last4 ? `${bankLabel(bank)} ••${last4}` : bankLabel(bank);
 }

@@ -37,8 +37,30 @@ export function buildSections(txns: TxnView[], filter: ActivityFilter, q: Parsed
   for (const t of txns) {
     if (!passesFilter(t, filter)) continue;
     if (!empty) {
-      const hay = [t.merchantName, t.merchantRaw, t.note, lookup.categoryName(t.categoryId), lookup.accountLabel(t.accountId), ...t.tags].filter(Boolean).join(' ').toLowerCase();
-      if (!matchesQuery({ date: t.date, amount: t.amount, tags: t.tags, haystack: hay, accountHaystack: lookup.accountLabel(t.accountId).toLowerCase() }, q)) continue;
+      const hay = [
+        t.merchantName,
+        t.merchantRaw,
+        t.note,
+        lookup.categoryName(t.categoryId),
+        lookup.accountLabel(t.accountId),
+        ...t.tags,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (
+        !matchesQuery(
+          {
+            date: t.date,
+            amount: t.amount,
+            tags: t.tags,
+            haystack: hay,
+            accountHaystack: lookup.accountLabel(t.accountId).toLowerCase(),
+          },
+          q,
+        )
+      )
+        continue;
     }
     if (!header || header.date !== t.date) {
       header = { type: 'header', key: `h-${t.date}`, date: t.date, spent: 0, received: 0 };

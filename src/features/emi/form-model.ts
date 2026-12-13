@@ -61,7 +61,8 @@ export function validateEmiDraft(d: EmiDraft): { values: ObligationInput | null;
   if (amount != null && amount <= 0) errors.amount = 'Amount must be more than zero.';
   const dueDay = Number(d.dueDay);
   if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) errors.dueDay = 'Pick a day from 1 to 31.';
-  if (!MONTH_RE.test(d.startMonth) || !isValidISODate(`${d.startMonth}-01`)) errors.startMonth = 'Use the month of the first EMI, like 2026-10.';
+  if (!MONTH_RE.test(d.startMonth) || !isValidISODate(`${d.startMonth}-01`))
+    errors.startMonth = 'Use the month of the first EMI, like 2026-10.';
   let totalInstalments: number | null = null;
   let endDate: ISODate | null = null;
   if (d.lengthMode === 'count') {
@@ -76,7 +77,8 @@ export function validateEmiDraft(d: EmiDraft): { values: ObligationInput | null;
     else endDate = `${d.endMonth}-31` as ISODate;
   }
   const principal = d.principal.trim() ? parseAmountToPaise(d.principal) : null;
-  if (d.principal.trim() && (principal == null || principal <= 0)) errors.principal = 'Enter the loan amount, or leave it empty.';
+  if (d.principal.trim() && (principal == null || principal <= 0))
+    errors.principal = 'Enter the loan amount, or leave it empty.';
   let ratePct: number | null = null;
   if (d.rate.trim()) {
     const r = Number(d.rate.replace('%', '').trim());

@@ -9,7 +9,10 @@ export function csvCell(v: string | number | null | undefined): string {
   return /[",\n\r]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function toCsv(header: readonly string[], rows: readonly (readonly (string | number | null | undefined)[])[]): string {
+export function toCsv(
+  header: readonly string[],
+  rows: readonly (readonly (string | number | null | undefined)[])[],
+): string {
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
@@ -30,6 +33,18 @@ export interface CsvTxn {
 export function txnsToCsv(txns: readonly CsvTxn[]): string {
   return toCsv(
     ['Date', 'Time', 'Type', 'Amount (INR)', 'Kind', 'Paid to / from', 'Category', 'Account', 'Method', 'Note', 'Tags'],
-    txns.map((t) => [t.date, t.time, t.direction === 'debit' ? 'Out' : 'In', (t.amount / 100).toFixed(2), t.kind, t.payee, t.category, t.account, t.method, t.note, t.tags.map((x) => `#${x}`).join(' ')]),
+    txns.map((t) => [
+      t.date,
+      t.time,
+      t.direction === 'debit' ? 'Out' : 'In',
+      (t.amount / 100).toFixed(2),
+      t.kind,
+      t.payee,
+      t.category,
+      t.account,
+      t.method,
+      t.note,
+      t.tags.map((x) => `#${x}`).join(' '),
+    ]),
   );
 }

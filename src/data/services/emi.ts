@@ -25,13 +25,20 @@ import { withTransaction } from '../tx';
 import type { RepoCtx } from '../types';
 
 /** Fills missing instalments for every active obligation and applies time-driven status moves. Idempotent. */
-export async function refreshSchedules(ctx: RepoCtx, today: ISODate = todayIST()): Promise<{ created: number; changed: number }> {
+export async function refreshSchedules(
+  ctx: RepoCtx,
+  today: ISODate = todayIST(),
+): Promise<{ created: number; changed: number }> {
   const obls = await listObligations(ctx);
   let created = 0;
   let changed = 0;
   for (const o of obls) {
     const existing = await listInstalments(ctx, { obligationIds: [o.id] });
-    const missing = missingInstalments(o, existing.map((i) => i.dueDate), today);
+    const missing = missingInstalments(
+      o,
+      existing.map((i) => i.dueDate),
+      today,
+    );
     if (missing.length) created += await insertInstalments(ctx, o.id, missing);
     for (const i of existing) {
       const next = timeStatus(i, o.graceDays, today);
@@ -61,7 +68,11 @@ async function candidatesAround(ctx: RepoCtx, date: ISODate): Promise<Candidate[
   const obls = await listObligations(ctx);
   if (!obls.length) return [];
   const byId = new Map(obls.map((o) => [o.id, o]));
-  const insts = await listInstalments(ctx, { from: addDays(date, -7), to: addDays(date, 5), obligationIds: obls.map((o) => o.id) });
+  const insts = await listInstalments(ctx, {
+    from: addDays(date, -7),
+    to: addDays(date, 5),
+    obligationIds: obls.map((o) => o.id),
+  });
   return insts.map((i) => ({ obligation: byId.get(i.obligationId)!, instalment: i }));
 }
 
@@ -80,7 +91,11 @@ export async function matchTxnToEmi(ctx: RepoCtx, txnId: string): Promise<LinkOu
   }
   const inst = r.candidate.instalment;
   const paidTxnIds = [...inst.paidTxnIds, t.id];
-  await updateInstalment(ctx, inst.id, { status: r.kind === 'paid' ? 'paid' : 'double_debited', paidTxnIds, resolvedAt: new Date().toISOString() });
+  await updateInstalment(ctx, inst.id, {
+    status: r.kind === 'paid' ? 'paid' : 'double_debited',
+    paidTxnIds,
+    resolvedAt: new Date().toISOString(),
+  });
   await updateTxn(ctx, t.id, {
     kind: 'emi',
     emiInstalmentId: inst.id,
@@ -98,8 +113,17 @@ export async function linkTxnToInstalment(ctx: RepoCtx, txnId: string, instalmen
     if (!inst || !t) throw new Error('Not found');
     if (t.emiInstalmentId && t.emiInstalmentId !== instalmentId) await unlinkTxnInner(ctx, t.id);
     const ids = [...new Set([...inst.paidTxnIds, t.id])];
-    await updateInstalment(ctx, inst.id, { status: ids.length > 1 ? 'double_debited' : 'paid', paidTxnIds: ids, resolvedAt: new Date().toISOString() });
-    await updateTxn(ctx, t.id, { kind: 'emi', emiInstalmentId: inst.id, categoryId: t.categoryId ?? EMI_CATEGORY_ID, reviewStatus: 'confirmed' });
+    await updateInstalment(ctx, inst.id, {
+      status: ids.length > 1 ? 'double_debited' : 'paid',
+      paidTxnIds: ids,
+      resolvedAt: new Date().toISOString(),
+    });
+    await updateTxn(ctx, t.id, {
+      kind: 'emi',
+      emiInstalmentId: inst.id,
+      categoryId: t.categoryId ?? EMI_CATEGORY_ID,
+      reviewStatus: 'confirmed',
+    });
   });
 }
 
@@ -110,7 +134,12 @@ async function unlinkTxnInner(ctx: RepoCtx, txnId: string): Promise<void> {
   if (inst) {
     const ids = inst.paidTxnIds.filter((x) => x !== txnId);
     const o = await getObligation(ctx, inst.obligationId);
-    const status = ids.length > 1 ? 'double_debited' : ids.length === 1 ? 'paid' : timeStatus({ dueDate: inst.dueDate, status: 'upcoming' }, o?.graceDays ?? 2, todayIST());
+    const status =
+      ids.length > 1
+        ? 'double_debited'
+        : ids.length === 1
+          ? 'paid'
+          : timeStatus({ dueDate: inst.dueDate, status: 'upcoming' }, o?.graceDays ?? 2, todayIST());
     await updateInstalment(ctx, inst.id, { paidTxnIds: ids, status, resolvedAt: ids.length ? inst.resolvedAt : null });
   }
   await updateTxn(ctx, txnId, { kind: 'expense', emiInstalmentId: null });
@@ -132,7 +161,11 @@ export async function skipInstalment(ctx: RepoCtx, instalmentId: string): Promis
 
 /** For a missed instalment: "I paid it another way". */
 export async function markPaidManually(ctx: RepoCtx, instalmentId: string): Promise<void> {
-  await updateInstalment(ctx, instalmentId, { status: 'paid', note: 'Marked paid by you', resolvedAt: new Date().toISOString() });
+  await updateInstalment(ctx, instalmentId, {
+    status: 'paid',
+    note: 'Marked paid by you',
+    resolvedAt: new Date().toISOString(),
+  });
 }
 
 // ---- overview for the EMI tab ----
@@ -161,12 +194,19 @@ export async function emiOverview(ctx: RepoCtx, today: ISODate = todayIST()): Pr
   const byId = new Map(obls.map((o) => [o.id, o]));
   const insts = await listInstalments(ctx, { obligationIds: obls.map((o) => o.id) });
   const month = today.slice(0, 7);
-  const withO = insts.filter((i) => byId.has(i.obligationId)).map((i) => ({ obligation: byId.get(i.obligationId)!, instalment: i }));
+  const withO = insts
+    .filter((i) => byId.has(i.obligationId))
+    .map((i) => ({ obligation: byId.get(i.obligationId)!, instalment: i }));
   const thisMonth = withO.filter((x) => x.instalment.dueDate.startsWith(month) && x.instalment.status !== 'skipped');
-  const amt = (x: { obligation: ObligationView; instalment: InstalmentView }) => x.instalment.amount ?? x.obligation.amount ?? 0;
+  const amt = (x: { obligation: ObligationView; instalment: InstalmentView }) =>
+    x.instalment.amount ?? x.obligation.amount ?? 0;
   const paidNow = thisMonth.filter((x) => x.instalment.status === 'paid' || x.instalment.status === 'double_debited');
-  const open = withO.filter((x) => (x.instalment.status === 'upcoming' || x.instalment.status === 'due') && x.instalment.dueDate >= today);
-  const alerts = withO.filter((x) => x.instalment.status === 'double_debited' || (x.instalment.status === 'missed' && !x.instalment.resolvedAt));
+  const open = withO.filter(
+    (x) => (x.instalment.status === 'upcoming' || x.instalment.status === 'due') && x.instalment.dueDate >= today,
+  );
+  const alerts = withO.filter(
+    (x) => x.instalment.status === 'double_debited' || (x.instalment.status === 'missed' && !x.instalment.resolvedAt),
+  );
   const upcoming = open.filter((x) => x.instalment.dueDate <= addDays(today, 30));
   const accounts = await listAccounts(ctx);
   const salary = nextSalaryDate(await listIncomeSources(ctx), today);
@@ -190,18 +230,32 @@ export async function emiOverview(ctx: RepoCtx, today: ISODate = todayIST()): Pr
   });
   return {
     today,
-    month: { paid: paidNow.reduce((s, x) => s + amt(x), 0), due: thisMonth.filter((x) => !paidNow.includes(x)).reduce((s, x) => s + amt(x), 0), total: thisMonth.reduce((s, x) => s + amt(x), 0), paidCount: paidNow.length, count: thisMonth.length },
+    month: {
+      paid: paidNow.reduce((s, x) => s + amt(x), 0),
+      due: thisMonth.filter((x) => !paidNow.includes(x)).reduce((s, x) => s + amt(x), 0),
+      total: thisMonth.reduce((s, x) => s + amt(x), 0),
+      paidCount: paidNow.length,
+      count: thisMonth.length,
+    },
     next: open[0] ?? null,
     alerts,
     upcoming,
-    needs: accountNeeds(dueItems, accounts.map((a) => ({ id: a.id, label: a.label, lastBalance: a.lastBalance, lastBalanceAt: a.lastBalanceAt })), today, salary),
+    needs: accountNeeds(
+      dueItems,
+      accounts.map((a) => ({ id: a.id, label: a.label, lastBalance: a.lastBalance, lastBalanceAt: a.lastBalanceAt })),
+      today,
+      salary,
+    ),
     salary,
     cards: cards.sort((a, b) => (a.next?.dueDate ?? '9999').localeCompare(b.next?.dueDate ?? '9999')),
   };
 }
 
 /** Suggestions from the last ~4 months of debits; merchants already matched to an obligation are skipped. */
-export async function emiSuggestions(ctx: RepoCtx, today: ISODate = todayIST()): Promise<{ suggestions: Suggestion[]; priceChanges: PriceChange[] }> {
+export async function emiSuggestions(
+  ctx: RepoCtx,
+  today: ISODate = todayIST(),
+): Promise<{ suggestions: Suggestion[]; priceChanges: PriceChange[] }> {
   const txns = await listTxns(ctx, { from: addDays(today, -125), to: today });
   const debits = txns.filter((t) => t.direction === 'debit' && ['expense', 'emi'].includes(t.kind));
   const known = new Set(debits.filter((t) => t.emiInstalmentId && t.merchantId).map((t) => t.merchantId!));
@@ -210,7 +264,16 @@ export async function emiSuggestions(ctx: RepoCtx, today: ISODate = todayIST()):
     if (await alertFired(ctx, 'suggestion_dismissed', m)) dismissed.add(m);
   }
   const r = detectRecurring(
-    debits.map((t) => ({ id: t.id, date: t.date, amount: t.amount, payMethod: t.payMethod, accountId: t.accountId, merchantKey: t.merchantId, merchantName: t.merchantName, emiInstalmentId: t.emiInstalmentId })),
+    debits.map((t) => ({
+      id: t.id,
+      date: t.date,
+      amount: t.amount,
+      payMethod: t.payMethod,
+      accountId: t.accountId,
+      merchantKey: t.merchantId,
+      merchantName: t.merchantName,
+      emiInstalmentId: t.emiInstalmentId,
+    })),
     new Set([...known, ...dismissed]),
   );
   return r;

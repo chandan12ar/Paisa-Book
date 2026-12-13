@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToastStore } from '../../state/toast-store';
@@ -14,8 +14,23 @@ export function ToastHost() {
   const hide = useToastStore((s) => s.hide);
   useEffect(() => {
     if (!toast) return;
-    const h = setTimeout(hide, 5000);
-    return () => clearTimeout(h);
+    // iOS ignores live regions, so read the toast out. With VoiceOver on a toast with an action (Undo)
+    // stays 30 s so there is time to reach the button; otherwise 5 s, or 10 s with an action.
+    AccessibilityInfo.announceForAccessibility(
+      toast.actionLabel ? `${toast.message}. ${toast.actionLabel} available.` : toast.message,
+    );
+    let h: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+    void AccessibilityInfo.isScreenReaderEnabled()
+      .catch(() => false)
+      .then((sr) => {
+        if (cancelled) return;
+        h = setTimeout(hide, sr && toast.actionLabel ? 30_000 : toast.actionLabel ? 10_000 : 5_000);
+      });
+    return () => {
+      cancelled = true;
+      if (h) clearTimeout(h);
+    };
   }, [toast, hide]);
   if (!toast) return null;
   return (
@@ -51,7 +66,7 @@ export function ToastHost() {
           }}
           style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: t.spacing.s2 }}
         >
-          <Text variant="headline" style={{ color: t.scheme === 'dark' ? t.colors.primary : t.colors.info }}>
+          <Text variant="headline" style={{ color: t.scheme === 'dark' ? t.colors.primary : '#64D2FF' }}>
             {toast.actionLabel}
           </Text>
         </Pressable>

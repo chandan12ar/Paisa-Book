@@ -27,17 +27,32 @@ export default function Insights() {
   const cats = useCategories(true);
   const { data } = useData(
     async (ctx) => {
-      const [txns, obligations] = await Promise.all([listTxns(ctx, { from: `${addMonths(month, -5)}-01`, to: `${month}-31` }), listObligations(ctx)]);
+      const [txns, obligations] = await Promise.all([
+        listTxns(ctx, { from: `${addMonths(month, -5)}-01`, to: `${month}-31` }),
+        listObligations(ctx),
+      ]);
       const rows = txns.map((x) => ({ ...x, spend: countsAsSpend(x) }));
-      return { ins: monthInsights(rows, month), subs: obligations.filter((o) => o.type === 'subscription' && o.amount != null), any: txns.length > 0 };
+      return {
+        ins: monthInsights(rows, month),
+        subs: obligations.filter((o) => o.type === 'subscription' && o.amount != null),
+        any: txns.length > 0,
+      };
     },
     [month],
   );
 
   const switcher = (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Pressable onPress={() => setMonth(addMonths(month, -1))} accessibilityRole="button" accessibilityLabel="Previous month" hitSlop={8} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Text variant="title2" tone="accent">‹</Text>
+      <Pressable
+        onPress={() => setMonth(addMonths(month, -1))}
+        accessibilityRole="button"
+        accessibilityLabel="Previous month"
+        hitSlop={8}
+        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Text variant="title2" tone="accent">
+          ‹
+        </Text>
       </Pressable>
       <Text variant="headline" accessibilityLiveRegion="polite" style={{ minWidth: 76, textAlign: 'center' }}>
         {monthName(month, true)}
@@ -49,27 +64,43 @@ export default function Insights() {
         accessibilityLabel="Next month"
         accessibilityState={{ disabled: month >= thisMonth }}
         hitSlop={8}
-        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: month >= thisMonth ? 0.3 : 1 }}
+        style={{
+          minWidth: 44,
+          minHeight: 44,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: month >= thisMonth ? 0.3 : 1,
+        }}
       >
-        <Text variant="title2" tone="accent">›</Text>
+        <Text variant="title2" tone="accent">
+          ›
+        </Text>
       </Pressable>
     </View>
   );
 
-  if (!data) return <Screen title="Insights" right={switcher}>{null}</Screen>;
+  if (!data)
+    return (
+      <Screen title="Insights" right={switcher}>
+        {null}
+      </Screen>
+    );
   const { ins, subs } = data;
   if (!data.any) {
     return (
       <Screen title="Insights" right={switcher}>
-        <EmptyState emoji="📊" title="Nothing to show yet" line="Insights fill in as entries arrive. Paste a few bank messages to start." primary={{ label: 'Paste messages', onPress: () => router.push('/inbox') }} />
+        <EmptyState
+          emoji="📊"
+          title="Nothing to show yet"
+          line="Insights fill in as entries arrive. Paste a few bank messages to start."
+          primary={{ label: 'Paste messages', onPress: () => router.push('/inbox') }}
+        />
       </Screen>
     );
   }
 
-  const catName = (k: string) => {
-    const c = cats.byId.get(k);
-    return c ? `${c.emoji} ${c.name}` : 'Uncategorised';
-  };
+  const catName = (k: string) => cats.byId.get(k)?.name ?? 'Uncategorised';
+  const catEmoji = (k: string) => cats.byId.get(k)?.emoji;
   const prevTotal = ins.trend[ins.trend.length - 2]?.spent ?? 0;
   const pct = changePct(ins.spent, prevTotal);
   const subsYear = subs.reduce((s, o) => s + yearlyCost(o.amount ?? 0), 0);
@@ -81,7 +112,11 @@ export default function Insights() {
           {[
             { label: 'Earned', v: ins.earned, tone: 'credit' as const },
             { label: 'Spent', v: ins.spent, tone: 'neutral' as const },
-            { label: ins.kept >= 0 ? 'Kept' : 'Short', v: Math.abs(ins.kept), tone: ins.kept >= 0 ? ('credit' as const) : ('neutral' as const) },
+            {
+              label: ins.kept >= 0 ? 'Kept' : 'Short',
+              v: Math.abs(ins.kept),
+              tone: ins.kept >= 0 ? ('credit' as const) : ('neutral' as const),
+            },
           ].map((x) => (
             <View key={x.label} style={{ flex: 1, gap: 2 }}>
               <Text variant="footnote" tone={x.label === 'Short' ? 'danger' : 'secondary'}>
@@ -100,7 +135,10 @@ export default function Insights() {
 
       <SectionHeader title="Last 6 months" />
       <Card>
-        <Columns items={ins.trend.map((m) => ({ key: m.month, label: monthName(m.month), value: m.spent }))} highlight={month} />
+        <Columns
+          items={ins.trend.map((m) => ({ key: m.month, label: monthName(m.month), value: m.spent }))}
+          highlight={month}
+        />
       </Card>
 
       {ins.byCategory.length ? (
@@ -110,7 +148,13 @@ export default function Insights() {
             <BarList
               items={ins.byCategory.slice(0, 8).map((c) => {
                 const p = changePct(c.amount, c.prev);
-                return { key: c.key, label: catName(c.key), value: c.amount, note: `${c.count} ${c.count === 1 ? 'entry' : 'entries'}${p != null ? ` · ${p > 0 ? '↑' : '↓'} ${Math.abs(p)}% vs last month` : ''}` };
+                return {
+                  key: c.key,
+                  label: catName(c.key),
+                  emoji: catEmoji(c.key),
+                  value: c.amount,
+                  note: `${c.count} ${c.count === 1 ? 'entry' : 'entries'}${p != null ? ` · ${p > 0 ? '↑' : '↓'} ${Math.abs(p)}% vs last month` : ''}`,
+                };
               })}
             />
             {ins.byCategory.length > 8 ? (
@@ -126,7 +170,14 @@ export default function Insights() {
         <>
           <SectionHeader title="Top places" />
           <Card>
-            <BarList items={ins.topMerchants.map((m) => ({ key: m.key, label: m.name, value: m.amount, note: `${m.count} ${m.count === 1 ? 'time' : 'times'}` }))} />
+            <BarList
+              items={ins.topMerchants.map((m) => ({
+                key: m.key,
+                label: m.name,
+                value: m.amount,
+                note: `${m.count} ${m.count === 1 ? 'time' : 'times'}`,
+              }))}
+            />
           </Card>
         </>
       ) : null}
@@ -136,7 +187,12 @@ export default function Insights() {
           <SectionHeader title="People" />
           <Card>
             {ins.people.map((p) => (
-              <View key={p.key} accessible accessibilityLabel={`${p.name}: you paid ${privacy ? 'hidden' : formatINR(p.paid)}, got ${privacy ? 'hidden' : formatINR(p.received)}`} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center' }}>
+              <View
+                key={p.key}
+                accessible
+                accessibilityLabel={`${p.name}: you paid ${privacy ? 'hidden' : formatINR(p.paid)}, got ${privacy ? 'hidden' : formatINR(p.received)}`}
+                style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center' }}
+              >
                 <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
                   {p.name}
                 </Text>
@@ -151,7 +207,12 @@ export default function Insights() {
 
       <SectionHeader title="By day of the week" />
       <Card>
-        <Columns items={ins.weekday.map((v, i) => ({ key: WEEKDAYS[i]!, label: WEEKDAYS[i]!, value: v }))} highlight={WEEKDAYS[ins.weekday.indexOf(Math.max(...ins.weekday))]} height={80} />
+        <Columns
+          items={ins.weekday.map((v, i) => ({ key: WEEKDAYS[i]!, label: WEEKDAYS[i]!, value: v }))}
+          highlight={WEEKDAYS[ins.weekday.indexOf(Math.max(...ins.weekday))]}
+          height={80}
+          highlightNote="busiest day"
+        />
       </Card>
 
       {subs.length ? (
@@ -159,9 +220,18 @@ export default function Insights() {
           <SectionHeader title="Subscriptions" />
           <Card>
             <Text variant="footnote" tone="secondary">
-              {privacy ? `${subs.length} subscriptions` : `${subs.length} subscriptions cost ${formatINR(subsYear)} a year`}
+              {privacy
+                ? `${subs.length} subscriptions`
+                : `${subs.length} subscriptions cost ${formatINR(subsYear)} a year`}
             </Text>
-            <BarList items={subs.map((o) => ({ key: o.id, label: o.name, value: yearlyCost(o.amount ?? 0), note: privacy ? undefined : `${formatINR(o.amount ?? 0)} a month` }))} />
+            <BarList
+              items={subs.map((o) => ({
+                key: o.id,
+                label: o.name,
+                value: yearlyCost(o.amount ?? 0),
+                note: privacy ? undefined : `${formatINR(o.amount ?? 0)} a month`,
+              }))}
+            />
           </Card>
         </>
       ) : null}

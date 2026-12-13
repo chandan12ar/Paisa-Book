@@ -16,7 +16,13 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={{ flexDirection: 'row', backgroundColor: t.colors.surface2, borderRadius: t.radius.r2, padding: 3, gap: 3 }}
+      style={{
+        flexDirection: 'row',
+        backgroundColor: t.colors.surface2,
+        borderRadius: t.radius.r2,
+        padding: 3,
+        gap: 3,
+      }}
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -29,13 +35,13 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
             onPress={() => onChange(o.value)}
             style={{
               flex: 1,
-              minHeight: 40,
+              minHeight: 44,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: t.radius.r1 + 2,
               backgroundColor: on ? t.colors.surface : 'transparent',
               borderWidth: on ? 1 : 0,
-              borderColor: t.colors.border,
+              borderColor: t.colors.fieldBorder,
             }}
           >
             <Text variant="subhead" style={{ fontWeight: on ? '600' : '400' }} tone={on ? 'primary' : 'secondary'}>

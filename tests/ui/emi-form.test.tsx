@@ -2,11 +2,21 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import EditEmi from '../../src/app/emi/edit';
 
-jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn(), dismissTo: jest.fn() }, useLocalSearchParams: () => ({}) }));
-jest.mock('../../src/hooks/useAccounts', () => ({ useAccounts: () => ({ list: [], byId: new Map(), reload: jest.fn() }) }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), push: jest.fn(), dismissTo: jest.fn() },
+  useLocalSearchParams: () => ({}),
+}));
+jest.mock('../../src/hooks/useAccounts', () => ({
+  useAccounts: () => ({ list: [], byId: new Map(), reload: jest.fn() }),
+}));
 jest.mock('../../src/data/app-ctx', () => ({ appCtx: jest.fn() }));
 const mockCreate = jest.fn();
-jest.mock('../../src/data/repos/obligations', () => ({ createObligation: (...a: unknown[]) => mockCreate(...a), updateObligation: jest.fn(), deleteObligation: jest.fn(), getObligation: jest.fn() }));
+jest.mock('../../src/data/repos/obligations', () => ({
+  createObligation: (...a: unknown[]) => mockCreate(...a),
+  updateObligation: jest.fn(),
+  deleteObligation: jest.fn(),
+  getObligation: jest.fn(),
+}));
 jest.mock('../../src/data/repos/transactions', () => ({ listTxns: jest.fn(async () => []), updateTxn: jest.fn() }));
 jest.mock('../../src/data/services/emi', () => ({ matchTxnToEmi: jest.fn(), refreshSchedules: jest.fn() }));
 jest.mock('../../src/data/tx', () => ({ withTransaction: (_c: unknown, fn: () => Promise<unknown>) => fn() }));
@@ -29,6 +39,9 @@ describe('Add EMI form', () => {
     await fireEvent.changeText(screen.getByLabelText('Total EMIs'), '24');
     await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalled());
-    expect(mockCreate).toHaveBeenCalledWith(undefined, expect.objectContaining({ name: 'Bike loan', amount: 234000, dueDay: 5, totalInstalments: 24 }));
+    expect(mockCreate).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({ name: 'Bike loan', amount: 234000, dueDay: 5, totalInstalments: 24 }),
+    );
   });
 });

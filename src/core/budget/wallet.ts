@@ -33,7 +33,13 @@ export function baseBudget(budgets: readonly BudgetEntry[], month: string): numb
 }
 
 /** spentByMonth: spend that counts against the budget, by 'YYYY-MM'. */
-export function wallet(budgets: readonly BudgetEntry[], spentByMonth: ReadonlyMap<string, number>, month: string): Wallet {
+/** since: 'YYYY-MM' when carry-over was turned on; earlier months never add to the carry. */
+export function wallet(
+  budgets: readonly BudgetEntry[],
+  spentByMonth: ReadonlyMap<string, number>,
+  month: string,
+  since?: string | null,
+): Wallet {
   const entry = entryFor(budgets, month);
   const spent = spentByMonth.get(month) ?? 0;
   if (!entry) return { month, base: null, carried: 0, total: null, spent, left: null, rollover: false };
@@ -45,7 +51,7 @@ export function wallet(budgets: readonly BudgetEntry[], spentByMonth: ReadonlyMa
       const m = addMonths(month, -i);
       const e = entryFor(budgets, m);
       const hadActivity = spentByMonth.has(m) || budgets.some((b) => b.month === m);
-      if (!e || !e.rollover || !hadActivity) {
+      if (!e || !e.rollover || !hadActivity || (since && m < since)) {
         carry = 0;
         continue;
       }

@@ -13,19 +13,24 @@ interface Props {
   refreshControl?: React.ReactElement<RefreshControlProps>;
 }
 
-/** Safe area + large title + optional scroll. */
+/** Safe area + large title + optional scroll. Leave out title on stack screens: the native header shows it. */
 export function Screen({ title, right, children, scroll = true, refreshControl }: Props) {
   const t = useTheme();
   const header = title ? (
-    <View style={[styles.header, { paddingHorizontal: t.spacing.s4, paddingTop: t.spacing.s2, paddingBottom: t.spacing.s3 }]}>
-      <Text variant="largeTitle" accessibilityRole="header">
+    <View
+      style={[
+        styles.header,
+        { paddingHorizontal: t.spacing.s4, paddingTop: t.spacing.s2, paddingBottom: t.spacing.s3 },
+      ]}
+    >
+      <Text variant="largeTitle" accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ flexShrink: 1 }}>
         {title}
       </Text>
       {right}
     </View>
   ) : null;
   return (
-    <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: t.colors.bg }]}>
+    <SafeAreaView edges={title ? ['top'] : []} style={[styles.flex, { backgroundColor: t.colors.bg }]}>
       {scroll ? (
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
@@ -47,5 +52,11 @@ export function Screen({ title, right, children, scroll = true, refreshControl }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    columnGap: 12,
+  },
 });

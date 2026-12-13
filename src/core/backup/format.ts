@@ -32,12 +32,22 @@ export interface Snapshot {
 }
 
 /** Settings that belong to this phone only and must not travel in a backup. */
-export const DEVICE_ONLY_SETTINGS = ['relay_url', 'relay_last_sync', 'relay_last_message', 'relay_last_error', 'lock_enabled'];
+/** Never leave or replace this phone's own values: relay state, and the lock, theme and privacy prefs (ui_prefs). */
+export const DEVICE_ONLY_SETTINGS = [
+  'relay_url',
+  'relay_last_sync',
+  'relay_last_message',
+  'relay_last_error',
+  'lock_enabled',
+  'ui_prefs',
+];
 
 export function validateSnapshot(x: unknown): Snapshot {
   const s = x as Partial<Snapshot>;
-  if (!s || s.app !== 'kharcha' || s.v !== 1 || typeof s.createdAt !== 'string') throw new Error('not a Kharcha snapshot');
-  if (!s.keys || typeof s.keys.dataKey !== 'string' || typeof s.keys.indexKey !== 'string') throw new Error('snapshot has no keys');
+  if (!s || s.app !== 'kharcha' || s.v !== 1 || typeof s.createdAt !== 'string')
+    throw new Error('not a Kharcha snapshot');
+  if (!s.keys || typeof s.keys.dataKey !== 'string' || typeof s.keys.indexKey !== 'string')
+    throw new Error('snapshot has no keys');
   if (!s.tables || typeof s.tables !== 'object') throw new Error('snapshot has no tables');
   for (const t of SNAPSHOT_TABLES) {
     const rows = (s.tables as Record<string, unknown>)[t];
@@ -53,7 +63,22 @@ export function validateSnapshot(x: unknown): Snapshot {
   return s as Snapshot;
 }
 
-export function snapshotCounts(s: Snapshot): { transactions: number; accounts: number; obligations: number; from: string | null; to: string | null } {
-  const dates = s.tables.transactions.map((r) => String(r.date ?? '')).filter(Boolean).sort();
-  return { transactions: s.tables.transactions.length, accounts: s.tables.accounts.length, obligations: s.tables.obligations.length, from: dates[0] ?? null, to: dates[dates.length - 1] ?? null };
+export function snapshotCounts(s: Snapshot): {
+  transactions: number;
+  accounts: number;
+  obligations: number;
+  from: string | null;
+  to: string | null;
+} {
+  const dates = s.tables.transactions
+    .map((r) => String(r.date ?? ''))
+    .filter(Boolean)
+    .sort();
+  return {
+    transactions: s.tables.transactions.length,
+    accounts: s.tables.accounts.length,
+    obligations: s.tables.obligations.length,
+    from: dates[0] ?? null,
+    to: dates[dates.length - 1] ?? null,
+  };
 }

@@ -12,7 +12,9 @@ export function ProgressBar({ value, color, label }: { value: number; color?: st
       accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}
       style={{ height: 8, borderRadius: 4, backgroundColor: t.colors.surface2, overflow: 'hidden' }}
     >
-      <View style={{ width: `${v * 100}%`, height: '100%', borderRadius: 4, backgroundColor: color ?? t.colors.primary }} />
+      <View
+        style={{ width: `${v * 100}%`, height: '100%', borderRadius: 4, backgroundColor: color ?? t.colors.primary }}
+      />
     </View>
   );
 }

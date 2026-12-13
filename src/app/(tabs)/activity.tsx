@@ -49,12 +49,16 @@ export default function Activity() {
   );
 
   const [selected, setSelected] = useState<Set<string> | null>(null);
-  const toggle = useCallback((id: string) => setSelected((s) => {
-    const next = new Set(s ?? []);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  }), []);
+  const toggle = useCallback(
+    (id: string) =>
+      setSelected((s) => {
+        const next = new Set(s ?? []);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      }),
+    [],
+  );
   const open = useCallback(
     (id: string) => (selected ? toggle(id) : router.push({ pathname: '/txn/[id]', params: { id } })),
     [selected, toggle],
@@ -65,23 +69,27 @@ export default function Activity() {
     const ids = [...(selected ?? [])];
     const name = cats.byId.get(categoryId)?.name ?? 'this category';
     if (ids.length === 0) return;
-    Alert.alert(`Move ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'} to ${name}?`, 'They will be marked as checked, and Kharcha learns from them.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Move',
-        onPress: () =>
-          void recategoriseMany(appCtx(), ids, categoryId)
-            .then((n) => {
-              setSelected(null);
-              notifyDataChanged();
-              showToast(`Moved ${n} to ${name}`);
-            })
-            .catch((e: unknown) => {
-              safeLog('bulk move', String(e));
-              showToast('Nothing was changed. Try again.');
-            }),
-      },
-    ]);
+    Alert.alert(
+      `Move ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'} to ${name}?`,
+      'They will be marked as checked, and Kharcha learns from them.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Move',
+          onPress: () =>
+            void recategoriseMany(appCtx(), ids, categoryId)
+              .then((n) => {
+                setSelected(null);
+                notifyDataChanged();
+                showToast(`Moved ${n} to ${name}`);
+              })
+              .catch((e: unknown) => {
+                safeLog('bulk move', String(e));
+                showToast('Nothing was changed. Try again.');
+              }),
+        },
+      ],
+    );
   };
 
   const renderItem = useCallback(
@@ -90,7 +98,15 @@ export default function Activity() {
         return (
           <View
             accessibilityRole="header"
-            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: t.spacing.s4, paddingTop: t.spacing.s4, paddingBottom: t.spacing.s1, backgroundColor: t.colors.bg }}
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              paddingHorizontal: t.spacing.s4,
+              paddingTop: t.spacing.s4,
+              paddingBottom: t.spacing.s1,
+              backgroundColor: t.colors.bg,
+            }}
           >
             <Text variant="footnote" tone="secondary" style={{ fontWeight: '600' }}>
               {dayLabel(item.date)}
@@ -130,7 +146,13 @@ export default function Activity() {
             Activity
           </Text>
           {!noData ? (
-            <Pressable onPress={() => setSelected((s) => (s ? null : new Set()))} accessibilityRole="button" accessibilityLabel={selected ? 'Done selecting' : 'Select entries to change their category'} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Pressable
+              onPress={() => setSelected((s) => (s ? null : new Set()))}
+              accessibilityRole="button"
+              accessibilityLabel={selected ? 'Done selecting' : 'Select entries to change their category'}
+              hitSlop={8}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
               <Text variant="headline" tone="accent">
                 {selected ? 'Done' : 'Select'}
               </Text>
@@ -147,10 +169,24 @@ export default function Activity() {
           autoCorrect={false}
           autoCapitalize="none"
           clearButtonMode="while-editing"
-          style={[t.type.body, { color: t.colors.text, backgroundColor: t.colors.surface2, borderRadius: t.radius.r2, paddingHorizontal: t.spacing.s3, minHeight: 44 }]}
+          style={[
+            t.type.body,
+            {
+              color: t.colors.text,
+              backgroundColor: t.colors.surface2,
+              borderRadius: t.radius.r2,
+              paddingHorizontal: t.spacing.s3,
+              minHeight: 44,
+            },
+          ]}
         />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4, paddingVertical: t.spacing.s3 }} style={{ flexGrow: 0 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4, paddingVertical: t.spacing.s3 }}
+        style={{ flexGrow: 0 }}
+      >
         {FILTERS.map((f) => (
           <Chip key={f.value} label={f.label} selected={filter === f.value} onPress={() => setFilter(f.value)} />
         ))}
@@ -176,18 +212,44 @@ export default function Activity() {
           ListEmptyComponent={
             !loading ? (
               <View style={{ paddingHorizontal: t.spacing.s4 }}>
-                <EmptyState emoji={filter === 'review' ? '✅' : '🔎'} title={filter === 'review' ? 'All caught up ✓' : 'Nothing matches'} line={filter === 'review' ? undefined : 'Try fewer words or another filter.'} />
+                <EmptyState
+                  emoji={filter === 'review' ? '✅' : '🔎'}
+                  title={filter === 'review' ? 'All caught up ✓' : 'Nothing matches'}
+                  line={filter === 'review' ? undefined : 'Try fewer words or another filter.'}
+                />
               </View>
             ) : null
           }
         />
       )}
       {selected ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: t.spacing.s3, paddingBottom: t.spacing.s6, backgroundColor: t.colors.surface, borderTopWidth: 1, borderColor: t.colors.border, gap: t.spacing.s2 }}>
-          <Text variant="subhead" tone="secondary" style={{ paddingHorizontal: t.spacing.s4 }} accessibilityLiveRegion="polite">
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            paddingTop: t.spacing.s3,
+            paddingBottom: t.spacing.s6,
+            backgroundColor: t.colors.surface,
+            borderTopWidth: 1,
+            borderColor: t.colors.border,
+            gap: t.spacing.s2,
+          }}
+        >
+          <Text
+            variant="subhead"
+            tone="secondary"
+            style={{ paddingHorizontal: t.spacing.s4 }}
+            accessibilityLiveRegion="polite"
+          >
             {selected.size === 0 ? 'Tap entries to select them' : `${selected.size} selected · move to`}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4 }}
+          >
             {cats.list.map((c) => (
               <Chip key={c.id} label={c.name} emoji={c.emoji} selected={false} onPress={() => moveTo(c.id)} />
             ))}

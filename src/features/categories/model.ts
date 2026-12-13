@@ -35,4 +35,14 @@ export function validateRulePattern(raw: string, existing: readonly string[]): R
   return { ok: true, pattern };
 }
 
-export const CATEGORY_COLORS = ['#E8590C', '#2B8A3E', '#1971C2', '#9C36B5', '#C2255C', '#0C8599', '#E67700', '#5F3DC4', '#495057'];
+export const CATEGORY_COLORS = [
+  '#E8590C',
+  '#2B8A3E',
+  '#1971C2',
+  '#9C36B5',
+  '#C2255C',
+  '#0C8599',
+  '#E67700',
+  '#5F3DC4',
+  '#495057',
+];

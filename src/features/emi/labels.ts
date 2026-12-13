@@ -16,7 +16,12 @@ export const MANDATES: { value: Mandate; label: string }[] = [
   { value: 'manual', label: 'I pay it myself' },
 ];
 
-export const MANDATE_SHORT: Record<Mandate, string> = { nach: 'AutoPay', upi_autopay: 'UPI AutoPay', si_card: 'Card SI', manual: 'Manual' };
+export const MANDATE_SHORT: Record<Mandate, string> = {
+  nach: 'AutoPay',
+  upi_autopay: 'UPI AutoPay',
+  si_card: 'Card SI',
+  manual: 'Manual',
+};
 
 export const STATUS: Record<InstalmentStatus, { label: string; tone: 'default' | 'success' | 'warning' | 'danger' }> = {
   upcoming: { label: 'Upcoming', tone: 'default' },

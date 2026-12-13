@@ -46,7 +46,9 @@ export function weekSummary(txns: TxnView[], to: ISODate): WeekSummary {
     received,
     count,
     biggest,
-    byCategory: [...byCat.entries()].map(([categoryId, amount]) => ({ categoryId, amount })).sort((a, b) => b.amount - a.amount),
+    byCategory: [...byCat.entries()]
+      .map(([categoryId, amount]) => ({ categoryId, amount }))
+      .sort((a, b) => b.amount - a.amount),
     byDay: days.map((date) => ({ date, amount: byDay.get(date) ?? 0 })),
   };
 }

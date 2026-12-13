@@ -1,13 +1,38 @@
 import { changePct, monthInsights, type InsightTxn } from '../../../src/core/insights/compute';
 
-const tx = (o: Partial<InsightTxn>): InsightTxn => ({ date: '2026-12-07', amount: 10000, direction: 'debit', kind: 'expense', categoryId: 'cat_food_self', merchantId: 'm1', merchantName: 'Chai Point', isPerson: false, spend: true, ...o });
+const tx = (o: Partial<InsightTxn>): InsightTxn => ({
+  date: '2026-12-07',
+  amount: 10000,
+  direction: 'debit',
+  kind: 'expense',
+  categoryId: 'cat_food_self',
+  merchantId: 'm1',
+  merchantName: 'Chai Point',
+  isPerson: false,
+  spend: true,
+  ...o,
+});
 
 describe('insights', () => {
   const rows: InsightTxn[] = [
     tx({}),
     tx({ amount: 30000, categoryId: 'cat_travel', merchantId: 'm2', merchantName: 'Metro' }),
-    tx({ date: '2026-12-08', amount: 5000, merchantId: 'p1', merchantName: 'Ravi', isPerson: true, categoryId: 'cat_people' }),
-    tx({ direction: 'credit', kind: 'income', amount: 5000000, spend: false, categoryId: 'cat_income', merchantId: null }),
+    tx({
+      date: '2026-12-08',
+      amount: 5000,
+      merchantId: 'p1',
+      merchantName: 'Ravi',
+      isPerson: true,
+      categoryId: 'cat_people',
+    }),
+    tx({
+      direction: 'credit',
+      kind: 'income',
+      amount: 5000000,
+      spend: false,
+      categoryId: 'cat_income',
+      merchantId: null,
+    }),
     tx({ kind: 'transfer', amount: 999999, spend: false }),
     tx({ date: '2026-11-10', amount: 20000 }),
     tx({ date: '2026-07-01', amount: 77777 }), // first month of the 6-month trend

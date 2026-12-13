@@ -505,9 +505,7 @@
       "indexes": {
         "inbox_hash_idx": {
           "name": "inbox_hash_idx",
-          "columns": [
-            "rawHash"
-          ],
+          "columns": ["rawHash"],
           "isUnique": true
         }
       },
@@ -626,10 +624,7 @@
       "indexes": {
         "inst_obl_due_idx": {
           "name": "inst_obl_due_idx",
-          "columns": [
-            "obligationId",
-            "dueDate"
-          ],
+          "columns": ["obligationId", "dueDate"],
           "isUnique": true
         }
       },
@@ -807,9 +802,7 @@
       "indexes": {
         "merchants_key_idx": {
           "name": "merchants_key_idx",
-          "columns": [
-            "keyIndex"
-          ],
+          "columns": ["keyIndex"],
           "isUnique": true
         }
       },
@@ -1194,37 +1187,27 @@
       "indexes": {
         "txn_date_idx": {
           "name": "txn_date_idx",
-          "columns": [
-            "date"
-          ],
+          "columns": ["date"],
           "isUnique": false
         },
         "txn_account_idx": {
           "name": "txn_account_idx",
-          "columns": [
-            "accountId"
-          ],
+          "columns": ["accountId"],
           "isUnique": false
         },
         "txn_category_idx": {
           "name": "txn_category_idx",
-          "columns": [
-            "categoryId"
-          ],
+          "columns": ["categoryId"],
           "isUnique": false
         },
         "txn_rawhash_idx": {
           "name": "txn_rawhash_idx",
-          "columns": [
-            "rawHash"
-          ],
+          "columns": ["rawHash"],
           "isUnique": true
         },
         "txn_legacy_idx": {
           "name": "txn_legacy_idx",
-          "columns": [
-            "legacyId"
-          ],
+          "columns": ["legacyId"],
           "isUnique": true
         }
       },

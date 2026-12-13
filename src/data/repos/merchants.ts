@@ -57,7 +57,11 @@ export async function getMerchants(ctx: RepoCtx, ids: string[]): Promise<Map<str
   const out = new Map<string, MerchantView>();
   const unique = [...new Set(ids)];
   for (let i = 0; i < unique.length; i += 400) {
-    const rows = await ctx.db.select().from(merchants).where(inArray(merchants.id, unique.slice(i, i + 400))).all();
+    const rows = await ctx.db
+      .select()
+      .from(merchants)
+      .where(inArray(merchants.id, unique.slice(i, i + 400)))
+      .all();
     for (const r of rows) out.set(r.id, view(ctx, r));
   }
   return out;

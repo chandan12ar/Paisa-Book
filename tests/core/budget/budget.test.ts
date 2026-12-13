@@ -15,13 +15,24 @@ describe('budget wallet', () => {
   });
 
   it('carries only surplus, never debt', () => {
-    const spent = new Map([['2026-10', 1500000], ['2026-11', 2600000], ['2026-12', 1000000]]);
+    const spent = new Map([
+      ['2026-10', 1500000],
+      ['2026-11', 2600000],
+      ['2026-12', 1000000],
+    ]);
     // Oct: 20k − 15k = 5k carry. Nov: 20k + 5k − 26k = −1k → 0. Dec: 25k + 0.
     const w = wallet(budgets, spent, '2026-12');
     expect(w.carried).toBe(0);
     expect(w.total).toBe(2500000);
     expect(w.left).toBe(1500000);
-    const w2 = wallet(budgets, new Map([['2026-10', 1500000], ['2026-11', 1000000]]), '2026-12');
+    const w2 = wallet(
+      budgets,
+      new Map([
+        ['2026-10', 1500000],
+        ['2026-11', 1000000],
+      ]),
+      '2026-12',
+    );
     expect(w2.carried).toBe(1500000); // Oct carry 5k; Nov 20k + 5k − 10k = 15k
   });
 
@@ -37,11 +48,17 @@ describe('budget wallet', () => {
     const w = wallet([{ month: 'default', amount: 100, rollover: true }], spent, '2026-12');
     expect(w.carried).toBe(24 * 100);
   });
-
 });
 
 describe('safe to spend', () => {
-  const acc = (over: Partial<StsAccount> = {}): StsAccount => ({ type: 'savings', isOwn: true, archived: false, lastBalance: 3000000, lastBalanceAt: '2026-12-10T05:00:00Z', ...over });
+  const acc = (over: Partial<StsAccount> = {}): StsAccount => ({
+    type: 'savings',
+    isOwn: true,
+    archived: false,
+    lastBalance: 3000000,
+    lastBalanceAt: '2026-12-10T05:00:00Z',
+    ...over,
+  });
 
   it('divides what is left by days to salary', () => {
     const r = safeToSpend({
@@ -65,9 +82,17 @@ describe('safe to spend', () => {
   });
 
   it('never goes below zero and handles no balances', () => {
-    const r = safeToSpend({ today: '2026-12-13', accounts: [acc({ lastBalance: 1000 })], dues: [{ dueDate: '2026-12-14', amount: 50000, open: true }], nextSalary: null, savingsGoalLeft: 0 });
+    const r = safeToSpend({
+      today: '2026-12-13',
+      accounts: [acc({ lastBalance: 1000 })],
+      dues: [{ dueDate: '2026-12-14', amount: 50000, open: true }],
+      nextSalary: null,
+      savingsGoalLeft: 0,
+    });
     expect(r.status === 'ok' && r.perDay).toBe(0);
-    expect(safeToSpend({ today: '2026-12-13', accounts: [], dues: [], nextSalary: null, savingsGoalLeft: 0 }).status).toBe('no_balance');
+    expect(
+      safeToSpend({ today: '2026-12-13', accounts: [], dues: [], nextSalary: null, savingsGoalLeft: 0 }).status,
+    ).toBe('no_balance');
     expect(endOfMonth('2027-02-10')).toBe('2027-02-28');
   });
 });

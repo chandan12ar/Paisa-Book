@@ -11,7 +11,9 @@ export function nextSalaryDate(sources: IncomeSourceCore[], today: ISODate): ISO
   const days = sources.map((s) => s.expectedDay).filter((d): d is number => d != null && d >= 1 && d <= 31);
   if (!days.length) return null;
   const month = today.slice(0, 7);
-  const dates = days.flatMap((d) => [dueDateFor(d, month), dueDateFor(d, addMonths(month, 1))]).filter((d) => d > today);
+  const dates = days
+    .flatMap((d) => [dueDateFor(d, month), dueDateFor(d, addMonths(month, 1))])
+    .filter((d) => d > today);
   return dates.sort()[0] ?? null;
 }
 
@@ -45,7 +47,12 @@ export interface AccountNeed {
 }
 
 /** Per account: what open obligations due in [today, next salary] (or 7 days) need vs. the last known balance. */
-export function accountNeeds(items: DueItem[], accounts: AccountBalance[], today: ISODate, salary: ISODate | null): AccountNeed[] {
+export function accountNeeds(
+  items: DueItem[],
+  accounts: AccountBalance[],
+  today: ISODate,
+  salary: ISODate | null,
+): AccountNeed[] {
   const windowEnd = salary ?? addDays(today, 7);
   const byAcc = new Map<string, DueItem[]>();
   for (const it of items) {

@@ -12,7 +12,10 @@ export const kotak: BankProfile = {
   nameHints: /kotak/i,
   patterns: [
     (t) => {
-      const m = /(sent|received)\s*rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:from|in)\s*(?:your\s*)?kotak\s*bank\s*a\/?c\s*[x*]*(\d{3,6})\s*(?:to|from)\s+(\S+?)\s+on\s/i.exec(t);
+      const m =
+        /(sent|received)\s*rs\.?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:from|in)\s*(?:your\s*)?kotak\s*bank\s*a\/?c\s*[x*]*(\d{3,6})\s*(?:to|from)\s+(\S+?)\s+on\s/i.exec(
+          t,
+        );
       if (!m) return null;
       return compact({ amountPaise: amt(m[2]), accountLast4: l4(m[3]), merchantRaw: clean(m[4]) });
     },

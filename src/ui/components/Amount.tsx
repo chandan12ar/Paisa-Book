@@ -14,7 +14,11 @@ interface Props {
 /** Every amount in the app goes through this: Indian format, colour by direction, privacy mask. */
 export function Amount({ paise, direction = 'neutral', variant = 'body', signed = false }: Props) {
   const privacy = useUiStore((s) => s.privacyMode);
-  const text = privacy ? MASKED_AMOUNT : formatINR(direction === 'credit' && signed ? Math.abs(paise) : paise, { signed: signed && direction === 'credit' });
+  const text = privacy
+    ? MASKED_AMOUNT
+    : formatINR(direction === 'credit' && signed ? Math.abs(paise) : paise, {
+        signed: signed && direction === 'credit',
+      });
   return (
     <Text
       variant={variant}

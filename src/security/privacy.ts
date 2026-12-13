@@ -12,7 +12,8 @@ export function redact(input: string): string {
 
 /** Dev-only logger that always redacts. Production builds strip console calls. */
 export function safeLog(message: string, detail?: string): void {
-  if (typeof __DEV__ !== 'undefined' && __DEV__) console.log(`[kharcha] ${message}${detail ? ': ' + redact(detail) : ''}`);
+  if (typeof __DEV__ !== 'undefined' && __DEV__)
+    console.log(`[kharcha] ${message}${detail ? ': ' + redact(detail) : ''}`);
 }
 
 declare const __DEV__: boolean;

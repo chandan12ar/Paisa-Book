@@ -40,8 +40,19 @@ export function tokenize(input: BayesInput): string[] {
       .toLowerCase()
       .split(/[^a-z]+/)
       .filter((w) => w.length >= 2);
-  const vpaLocal = input.vpa ? input.vpa.split('@')[0]!.replace(/\d+/g, ' ').split(/[.\-_\s]+/).filter((w) => w.length >= 2) : [];
-  const out = [...words(input.merchant), ...vpaLocal.map((w) => w.toLowerCase()), ...words(input.note).map((w) => `n:${w}`), amountBucket(input.amount)];
+  const vpaLocal = input.vpa
+    ? input.vpa
+        .split('@')[0]!
+        .replace(/\d+/g, ' ')
+        .split(/[.\-_\s]+/)
+        .filter((w) => w.length >= 2)
+    : [];
+  const out = [
+    ...words(input.merchant),
+    ...vpaLocal.map((w) => w.toLowerCase()),
+    ...words(input.note).map((w) => `n:${w}`),
+    amountBucket(input.amount),
+  ];
   if (input.date) {
     const d = istMidnight(input.date);
     out.push(`dow:${istParts(new Date(d.getTime() + 12 * 3_600_000)).dow}`);

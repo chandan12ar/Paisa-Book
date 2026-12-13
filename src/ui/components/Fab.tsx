@@ -13,10 +13,19 @@ export function Fab({ onPress, label = 'Add expense' }: { onPress: () => void; l
       onPress={onPress}
       style={({ pressed }) => [
         styles.fab,
-        { backgroundColor: t.colors.primaryFill, right: t.spacing.s4, bottom: t.spacing.s6, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] },
+        {
+          backgroundColor: t.colors.primaryFill,
+          right: t.spacing.s4,
+          bottom: t.spacing.s6,
+          opacity: pressed ? 0.85 : 1,
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+        },
       ]}
     >
-      <Text style={{ color: t.colors.onPrimary, fontSize: 30, lineHeight: 34, fontWeight: '400' }} importantForAccessibility="no">
+      <Text
+        style={{ color: t.colors.onPrimary, fontSize: 30, lineHeight: 34, fontWeight: '400' }}
+        importantForAccessibility="no"
+      >
         +
       </Text>
     </Pressable>

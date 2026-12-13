@@ -1,6 +1,14 @@
 import { createAccount, listAccounts, setBalance } from '../../../src/data/repos/accounts';
 import { findOrCreateMerchant, setMerchantCategory } from '../../../src/data/repos/merchants';
-import { getTxn, insertTxn, listTxns, restoreTxn, softDeleteTxn, splitTxn, updateTxn } from '../../../src/data/repos/transactions';
+import {
+  getTxn,
+  insertTxn,
+  listTxns,
+  restoreTxn,
+  softDeleteTxn,
+  splitTxn,
+  updateTxn,
+} from '../../../src/data/repos/transactions';
 import { ingestMessages } from '../../../src/data/services/ingest';
 import { recategorise } from '../../../src/data/services/txn-actions';
 import { makeTestCtx } from './testdb';
@@ -34,12 +42,22 @@ describe('repos', () => {
     const raw = ctx.raw.prepare('select keyIndex, displayName from merchants').all() as Record<string, string>[];
     expect(JSON.stringify(raw)).not.toMatch(/swiggy/i);
     await setMerchantCategory(ctx, a.merchant.id, 'cat_food_self');
-    expect((await findOrCreateMerchant(ctx, 'swiggy', 'Swiggy', false)).merchant.defaultCategoryId).toBe('cat_food_self');
+    expect((await findOrCreateMerchant(ctx, 'swiggy', 'Swiggy', false)).merchant.defaultCategoryId).toBe(
+      'cat_food_self',
+    );
   });
 
   it('adds, edits, deletes with undo, and encrypts notes', async () => {
     const ctx = await makeTestCtx();
-    const id = await insertTxn(ctx, { date: '2026-12-06', amount: 250_00, direction: 'debit', kind: 'expense', source: 'manual', note: 'Lunch with team', tags: ['#Work', 'work'] });
+    const id = await insertTxn(ctx, {
+      date: '2026-12-06',
+      amount: 250_00,
+      direction: 'debit',
+      kind: 'expense',
+      source: 'manual',
+      note: 'Lunch with team',
+      tags: ['#Work', 'work'],
+    });
     const raw = ctx.raw.prepare('select note from transactions where id = ?').get(id) as { note: string };
     expect(raw.note).not.toContain('Lunch');
     let t = await getTxn(ctx, id);
@@ -52,13 +70,26 @@ describe('repos', () => {
     expect(await listTxns(ctx)).toHaveLength(0);
     await restoreTxn(ctx, id);
     expect(await listTxns(ctx)).toHaveLength(1);
-    await expect(insertTxn(ctx, { date: '2026-12-06', amount: 0, direction: 'debit', kind: 'expense', source: 'manual' })).rejects.toThrow();
+    await expect(
+      insertTxn(ctx, { date: '2026-12-06', amount: 0, direction: 'debit', kind: 'expense', source: 'manual' }),
+    ).rejects.toThrow();
   });
 
   it('splits a transaction into parts that add up', async () => {
     const ctx = await makeTestCtx();
-    const id = await insertTxn(ctx, { date: '2026-12-06', amount: 1000_00, direction: 'debit', kind: 'expense', source: 'manual' });
-    await expect(splitTxn(ctx, id, [{ amount: 100_00, categoryId: null }, { amount: 100_00, categoryId: null }])).rejects.toThrow(/add up/);
+    const id = await insertTxn(ctx, {
+      date: '2026-12-06',
+      amount: 1000_00,
+      direction: 'debit',
+      kind: 'expense',
+      source: 'manual',
+    });
+    await expect(
+      splitTxn(ctx, id, [
+        { amount: 100_00, categoryId: null },
+        { amount: 100_00, categoryId: null },
+      ]),
+    ).rejects.toThrow(/add up/);
     const ids = await splitTxn(ctx, id, [
       { amount: 600_00, categoryId: 'cat_essentials' },
       { amount: 400_00, categoryId: 'cat_shopping' },
@@ -84,7 +115,9 @@ describe('txn actions', () => {
     expect(rows.every((r) => r.reviewStatus === 'needs_review')).toBe(true);
     const changed = await recategorise(ctx, rows[0]!.id, 'cat_food_self');
     expect(changed).toBe(1);
-    expect((await listTxns(ctx)).every((r) => r.categoryId === 'cat_food_self' && r.reviewStatus === 'confirmed')).toBe(true);
+    expect((await listTxns(ctx)).every((r) => r.categoryId === 'cat_food_self' && r.reviewStatus === 'confirmed')).toBe(
+      true,
+    );
     await ingestMessages(ctx, [m('30.00', 'TEST100003', '19')]);
     const newest = (await listTxns(ctx)).find((r) => r.amount === 30_00)!;
     expect(newest.categoryId).toBe('cat_food_self');

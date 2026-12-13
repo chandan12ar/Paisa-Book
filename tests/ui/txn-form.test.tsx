@@ -3,12 +3,29 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { TxnForm } from '../../src/features/txn/TxnForm';
 
 jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }));
-jest.mock('../../src/hooks/useAccounts', () => ({ useAccounts: () => ({ list: [], byId: new Map(), reload: jest.fn() }) }));
-const cat = { id: 'cat_food_self', name: 'Food', emoji: '🍽️', color: '#E8590C', hidden: false, group: 'Daily', isBuiltIn: true, sortOrder: 10, monthlyLimit: null };
-jest.mock('../../src/hooks/useCategories', () => ({ useCategories: () => ({ list: [cat], byId: new Map([[cat.id, cat]]) }) }));
+jest.mock('../../src/hooks/useAccounts', () => ({
+  useAccounts: () => ({ list: [], byId: new Map(), reload: jest.fn() }),
+}));
+const cat = {
+  id: 'cat_food_self',
+  name: 'Food',
+  emoji: '🍽️',
+  color: '#E8590C',
+  hidden: false,
+  group: 'Daily',
+  isBuiltIn: true,
+  sortOrder: 10,
+  monthlyLimit: null,
+};
+jest.mock('../../src/hooks/useCategories', () => ({
+  useCategories: () => ({ list: [cat], byId: new Map([[cat.id, cat]]) }),
+}));
 jest.mock('../../src/data/app-ctx', () => ({ appCtx: jest.fn() }));
 const mockSave = jest.fn(async () => 'txn_1');
-jest.mock('../../src/data/services/txn-actions', () => ({ saveTxnForm: (...a: unknown[]) => mockSave(...(a as [])), deleteTxn: jest.fn() }));
+jest.mock('../../src/data/services/txn-actions', () => ({
+  saveTxnForm: (...a: unknown[]) => mockSave(...(a as [])),
+  deleteTxn: jest.fn(),
+}));
 jest.mock('../../src/data/services/emi', () => ({ matchTxnToEmi: jest.fn(async () => 'none') }));
 jest.mock('../../src/data/repos/transactions', () => ({ restoreTxn: jest.fn() }));
 
@@ -29,6 +46,15 @@ describe('Add expense flow', () => {
     await fireEvent.changeText(screen.getByLabelText('Paid to'), 'Chai Point');
     await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(mockSave).toHaveBeenCalled());
-    expect(mockSave).toHaveBeenCalledWith(undefined, expect.objectContaining({ amount: 25000, categoryId: 'cat_food_self', merchantName: 'Chai Point', direction: 'debit' }), undefined);
+    expect(mockSave).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({
+        amount: 25000,
+        categoryId: 'cat_food_self',
+        merchantName: 'Chai Point',
+        direction: 'debit',
+      }),
+      undefined,
+    );
   });
 });

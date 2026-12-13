@@ -8,6 +8,7 @@ import type { RepoCtx } from '../data/types';
 import { deleteSecret, getSecret, KEY_NAMES, setSecret } from '../security/keys';
 import { redact } from '../security/privacy';
 import { RelayError, syncOnce, type FetchLike } from './client';
+import { messageTime, syncProblem } from './report';
 import { pairWithRelay } from './pair';
 
 export interface RelayState {
@@ -36,7 +37,11 @@ export async function loadRelayState(): Promise<RelayState> {
   }
 }
 
-export async function pairRelay(url: string, pairingSecret: string, fetchImpl: FetchLike = httpFetch): Promise<RelayState> {
+export async function pairRelay(
+  url: string,
+  pairingSecret: string,
+  fetchImpl: FetchLike = httpFetch,
+): Promise<RelayState> {
   const r = await pairWithRelay(fetchImpl, url, pairingSecret);
   const cfg: StoredConfig = { url: r.url, ingestToken: r.ingestToken, pairedAt: new Date().toISOString() };
   await setSecret(KEY_NAMES.relayPrivateKey, r.privateKeyHex);
@@ -59,29 +64,66 @@ export interface RelaySyncReport {
 }
 
 let running: Promise<RelaySyncReport> | null = null;
+let paused = false;
+
+/** Stop syncing (restore, wipe) and wait for a sync already running to finish. Call resumeRelaySync after. */
+export async function pauseRelaySync(): Promise<void> {
+  paused = true;
+  if (running) await running.catch(() => undefined);
+}
+
+export function resumeRelaySync(): void {
+  paused = false;
+}
 
 /** Pull everything waiting on the relay, ingest it, ack it. Safe to call often; concurrent calls share one run. */
 export function syncRelay(ctx: RepoCtx, fetchImpl: FetchLike = httpFetch): Promise<RelaySyncReport> {
   if (running) return running;
+  if (paused)
+    return Promise.resolve({
+      ok: false,
+      received: 0,
+      summary: null,
+      error: 'Paused while your data is being replaced',
+    });
+  const merged: IngestSummary = {
+    added: 0,
+    merged: 0,
+    needsReview: 0,
+    duplicates: 0,
+    ignored: 0,
+    unrecognised: 0,
+    errors: 0,
+    unsaved: 0,
+    outcomes: [],
+    newTxnIds: [],
+  };
   running = (async (): Promise<RelaySyncReport> => {
-    const state = await loadRelayState();
-    const privateKeyHex = await getSecret(KEY_NAMES.relayPrivateKey);
-    const pullToken = await getSecret(KEY_NAMES.relayPullToken);
-    if (!state.paired || !state.url || !privateKeyHex || !pullToken) return { ok: false, received: 0, summary: null, error: 'Not paired' };
-    const merged: IngestSummary = { added: 0, merged: 0, needsReview: 0, duplicates: 0, ignored: 0, unrecognised: 0, errors: 0, outcomes: [], newTxnIds: [] };
     try {
+      const state = await loadRelayState();
+      const privateKeyHex = await getSecret(KEY_NAMES.relayPrivateKey);
+      const pullToken = await getSecret(KEY_NAMES.relayPullToken);
+      if (!state.paired || !state.url || !privateKeyHex || !pullToken)
+        return { ok: false, received: 0, summary: null, error: 'Not paired' };
       const res = await syncOnce(fetchImpl, { url: state.url }, { privateKeyHex, pullToken }, async (msg) => {
-        const s = await ingestMessages(ctx, [{ text: msg.text, sender: msg.sender, receivedAt: msg.ts || msg.receivedAt, source: 'sms' }]);
-        for (const k of ['added', 'merged', 'needsReview', 'duplicates', 'ignored', 'unrecognised', 'errors'] as const) merged[k] += s[k];
+        const s = await ingestMessages(ctx, [
+          { text: msg.text, sender: msg.sender, receivedAt: messageTime(msg.ts, msg.receivedAt), source: 'sms' },
+        ]);
+        // Could not even keep it for a retry: leave it on the relay so the next sync tries again.
+        if (s.unsaved > 0) throw new Error('message could not be stored');
+        for (const k of ['added', 'merged', 'needsReview', 'duplicates', 'ignored', 'unrecognised', 'errors'] as const)
+          merged[k] += s[k];
         merged.newTxnIds.push(...s.newTxnIds);
-        if (s.added + s.merged + s.unrecognised + s.ignored > 0) await setSetting(ctx.db, SETTING_KEYS.relayLastMessage, msg.receivedAt || new Date().toISOString());
+        if (s.added + s.merged + s.unrecognised + s.ignored > 0)
+          await setSetting(ctx.db, SETTING_KEYS.relayLastMessage, msg.receivedAt || new Date().toISOString());
       });
       await setSetting(ctx.db, SETTING_KEYS.relayLastSync, new Date().toISOString());
-      await setSetting(ctx.db, SETTING_KEYS.relayLastError, '');
-      return { ok: true, received: res.received, summary: merged, error: null };
+      const problem = syncProblem(res.corrupt, res.failed, merged.errors);
+      await setSetting(ctx.db, SETTING_KEYS.relayLastError, problem ?? '');
+      return { ok: problem === null, received: res.received, summary: merged, error: problem };
     } catch (e) {
-      const msg = e instanceof RelayError ? e.message : 'Could not reach the relay';
-      await setSetting(ctx.db, SETTING_KEYS.relayLastError, redact(msg));
+      const msg = e instanceof RelayError ? e.message : `Sync failed: ${redact(String(e)).slice(0, 120)}`;
+      await setSetting(ctx.db, SETTING_KEYS.relayLastError, redact(msg)).catch(() => undefined);
       return { ok: false, received: 0, summary: merged, error: msg };
     }
   })().finally(() => {

@@ -28,6 +28,8 @@ export async function setJson(db: AppDb, key: string, value: unknown): Promise<v
 
 export const SETTING_KEYS = {
   bayes: 'bayes_model',
+  countEmisAsSpend: 'count_emis_as_spend',
+  rolloverSince: 'rollover_since',
   relayUrl: 'relay_url',
   relayLastSync: 'relay_last_sync',
   relayLastMessage: 'relay_last_message',

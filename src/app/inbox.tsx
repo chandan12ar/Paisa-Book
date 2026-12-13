@@ -32,6 +32,30 @@ export default function Inbox() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<IngestSummary | null>(null);
   const { data: unrecognised } = useData((ctx) => listInbox(ctx, 'unrecognised', 50), []);
+  const { data: failed } = useData((ctx) => listInbox(ctx, 'error', 50), []);
+
+  const retry = async (msgText: string, receivedAt: string) => {
+    setBusy(true);
+    try {
+      const s = await ingestMessages(appCtx(), [{ text: msgText, receivedAt, source: 'paste' }]);
+      setResult(s);
+      notifyDataChanged();
+      if (s.errors) Alert.alert('Still failing', 'This message could not be added. You can add it by hand instead.');
+    } catch (e) {
+      safeLog('retry failed', String(e));
+      Alert.alert('Still failing', 'Try again later, or add it by hand.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const dismiss = (id: string) =>
+    dismissInbox(appCtx(), id)
+      .then(notifyDataChanged)
+      .catch((e: unknown) => {
+        safeLog('dismiss failed', String(e));
+        Alert.alert('Could not dismiss', 'Try again.');
+      });
 
   const run = async (raw: string, source: 'paste' | 'file') => {
     const messages = splitMessages(raw);
@@ -72,8 +96,15 @@ export default function Inbox() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: t.colors.bg }} contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
-      <Text tone="secondary">Copy bank SMS from Messages and paste them here. Several at once is fine: leave a blank line between them. OTPs are skipped and never saved.</Text>
+    <ScrollView
+      style={{ backgroundColor: t.colors.bg }}
+      contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Text tone="secondary">
+        Copy bank SMS from Messages and paste them here. Several at once is fine: leave a blank line between them. OTPs
+        are skipped and never saved.
+      </Text>
       <TextInput
         value={text}
         onChangeText={setText}
@@ -81,9 +112,26 @@ export default function Inbox() {
         placeholder={'Rs.450.00 debited from A/c XX0042 on 06-12-26 to Swiggy…\n\nRs.1,499 debited via NACH…'}
         placeholderTextColor={t.colors.text3}
         accessibilityLabel="Paste bank messages"
-        style={[t.type.callout, { minHeight: 180, color: t.colors.text, backgroundColor: t.colors.surface2, borderRadius: t.radius.r3, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.s3, textAlignVertical: 'top' }]}
+        style={[
+          t.type.callout,
+          {
+            minHeight: 180,
+            color: t.colors.text,
+            backgroundColor: t.colors.surface2,
+            borderRadius: t.radius.r3,
+            borderWidth: 1,
+            borderColor: t.colors.border,
+            padding: t.spacing.s3,
+            textAlignVertical: 'top',
+          },
+        ]}
       />
-      <Button label="Add these messages" onPress={() => void run(text, 'paste')} loading={busy} disabled={!text.trim()} />
+      <Button
+        label="Add these messages"
+        onPress={() => void run(text, 'paste')}
+        loading={busy}
+        disabled={!text.trim()}
+      />
       <Button label="Import a text file" kind="secondary" onPress={() => void pickFile()} />
 
       {result ? (
@@ -94,8 +142,44 @@ export default function Inbox() {
           <Text variant="subhead" tone="secondary">
             {summaryLine(result)}
           </Text>
-          {result.needsReview ? <Button label="Check them now" kind="secondary" onPress={() => router.push('/review')} /> : null}
+          {result.needsReview ? (
+            <Button label="Check them now" kind="secondary" onPress={() => router.push('/review')} />
+          ) : null}
         </Card>
+      ) : null}
+
+      {failed && failed.length ? (
+        <>
+          <SectionHeader title="Failed to add" />
+          {failed.map((m) => (
+            <Card key={m.id}>
+              <Text variant="footnote" tone="tertiary">
+                {timeAgo(m.receivedAt)}
+                {m.sender ? ` · ${m.sender}` : ''}
+              </Text>
+              <Text variant="subhead" selectable numberOfLines={6}>
+                {m.text ?? '(text not kept)'}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: t.spacing.s2 }}>
+                <View style={{ flex: 1 }}>
+                  {m.text ? (
+                    <Button
+                      label="Try again"
+                      kind="secondary"
+                      loading={busy}
+                      onPress={() => void retry(m.text ?? '', m.receivedAt)}
+                    />
+                  ) : (
+                    <Button label="Add by hand" kind="secondary" onPress={() => router.push('/txn/new')} />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button label="Dismiss" kind="ghost" onPress={() => void dismiss(m.id)} />
+                </View>
+              </View>
+            </Card>
+          ))}
+        </>
       ) : null}
 
       <SectionHeader title="Not understood" />
@@ -114,13 +198,7 @@ export default function Inbox() {
                 <Button label="Add by hand" kind="secondary" onPress={() => router.push('/txn/new')} />
               </View>
               <View style={{ flex: 1 }}>
-                <Button
-                  label="Dismiss"
-                  kind="ghost"
-                  onPress={() =>
-                    void dismissInbox(appCtx(), m.id).then(notifyDataChanged)
-                  }
-                />
+                <Button label="Dismiss" kind="ghost" onPress={() => void dismiss(m.id)} />
               </View>
             </View>
           </Card>

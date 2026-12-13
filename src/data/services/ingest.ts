@@ -7,17 +7,18 @@ import { eq } from 'drizzle-orm';
 
 import { AUTO_CONFIDENCE, categorise } from '../../core/categorise/categorise';
 import { EMI_CATEGORY_ID, INCOME_CATEGORY_ID, PEOPLE_CATEGORY_ID } from '../../core/categorise/defaults';
-import { emptyModel, type BayesModel } from '../../core/categorise/bayes';
+import type { BayesModel } from '../../core/categorise/bayes';
 import { addDays, todayIST } from '../../core/dates';
 import { rawHash } from '../../core/hash';
+import { isOtpMessage } from '../../core/ingest/classify';
 import { runPipeline, type AccountDecision, type PipelineInput, type PipelineResult } from '../../core/ingest/pipeline';
 import { redact } from '../../security/privacy';
 import { transactions } from '../schema';
 import { listAccounts, createPendingAccount, setBalance } from '../repos/accounts';
 import { listRules } from '../repos/categories';
-import { inboxHashes, logInbox } from '../repos/inbox';
+import { loadBayes } from '../repos/bayes-store';
+import { clearInboxError, inboxHashes, logInbox } from '../repos/inbox';
 import { findOrCreateMerchant } from '../repos/merchants';
-import { getJson, SETTING_KEYS } from '../repos/settings';
 import { getTxn, insertTxn, recentLedger, txnHashes, updateTxn } from '../repos/transactions';
 import { withTransaction } from '../tx';
 import type { RepoCtx } from '../types';
@@ -39,6 +40,8 @@ export interface IngestSummary {
   ignored: number;
   unrecognised: number;
   errors: number;
+  /** Failed messages that could not even be kept for a retry (the caller must not drop them). */
+  unsaved: number;
   outcomes: IngestOutcome[];
   newTxnIds: string[];
 }
@@ -60,7 +63,12 @@ async function resolveAccountId(ctx: RepoCtx, d: AccountDecision): Promise<strin
   return null;
 }
 
-async function applyOne(ctx: RepoCtx, input: PipelineInput, seen: Set<string>, bayes: BayesModel): Promise<IngestOutcome> {
+async function applyOne(
+  ctx: RepoCtx,
+  input: PipelineInput,
+  seen: Set<string>,
+  bayes: BayesModel,
+): Promise<IngestOutcome> {
   const accounts = await listAccounts(ctx, { includeArchived: true });
   const recent = await recentLedger(ctx, addDays(todayIST(new Date(input.receivedAt)), -46));
   const r = runPipeline(input, {
@@ -84,7 +92,12 @@ async function applyOne(ctx: RepoCtx, input: PipelineInput, seen: Set<string>, b
       await logInbox(ctx, { ...base, status: 'ignored', reason: 'reminder' });
       return { status: 'reminder', notes: [] };
     case 'unrecognised':
-      await logInbox(ctx, { ...base, text: input.text, status: 'unrecognised', reason: 'no amount or direction found' });
+      await logInbox(ctx, {
+        ...base,
+        text: input.text,
+        status: 'unrecognised',
+        reason: 'no amount or direction found',
+      });
       return { status: 'unrecognised', notes: [] };
     case 'balance': {
       if (r.account.kind === 'existing') await setBalance(ctx, r.account.id, r.balancePaise, r.at);
@@ -142,7 +155,15 @@ async function applyOne(ctx: RepoCtx, input: PipelineInput, seen: Set<string>, b
   } else {
     const rules = await listRules(ctx.db);
     const g = categorise(
-      { merchant: d.merchantName ?? d.merchantRaw, vpa: d.vpa, note: null, amount: d.amount, date: d.date, time: d.time, isPerson },
+      {
+        merchant: d.merchantName ?? d.merchantRaw,
+        vpa: d.vpa,
+        note: null,
+        amount: d.amount,
+        date: d.date,
+        time: d.time,
+        isPerson,
+      },
       { rules, merchantDefault, bayes, peopleCategoryId: PEOPLE_CATEGORY_ID },
     );
     categoryId = g.categoryId;
@@ -198,16 +219,47 @@ async function applyOne(ctx: RepoCtx, input: PipelineInput, seen: Set<string>, b
 /** Ingest a batch (paste, file or relay pull). Every message is its own transaction. */
 export async function ingestMessages(ctx: RepoCtx, inputs: PipelineInput[]): Promise<IngestSummary> {
   const seen = new Set<string>([...(await inboxHashes(ctx)), ...(await txnHashes(ctx))]);
-  const bayes = await getJson<BayesModel>(ctx.db, SETTING_KEYS.bayes, emptyModel());
-  const s: IngestSummary = { added: 0, merged: 0, needsReview: 0, duplicates: 0, ignored: 0, unrecognised: 0, errors: 0, outcomes: [], newTxnIds: [] };
+  const { model: bayes } = await loadBayes(ctx);
+  const s: IngestSummary = {
+    added: 0,
+    merged: 0,
+    needsReview: 0,
+    duplicates: 0,
+    ignored: 0,
+    unrecognised: 0,
+    errors: 0,
+    unsaved: 0,
+    outcomes: [],
+    newTxnIds: [],
+  };
   for (const input of inputs) {
     let o: IngestOutcome;
+    const hash = rawHash(input.text);
     try {
-      o = await withTransaction(ctx, () => applyOne(ctx, input, seen, bayes));
+      o = await withTransaction(ctx, async () => {
+        // A message that failed before is kept as an 'error' row; clear it so this attempt can log normally.
+        await clearInboxError(ctx, hash);
+        return applyOne(ctx, input, seen, bayes);
+      });
     } catch (e) {
-      const hash = rawHash(input.text);
-      await logInbox(ctx, { receivedAt: input.receivedAt, sender: input.sender ?? null, rawHash: hash, source: input.source, status: 'error', reason: redact(String(e)).slice(0, 200) }).catch(() => undefined);
+      // Keep the (encrypted) text so the message can be retried from the Inbox. OTPs are never kept.
+      try {
+        await logInbox(ctx, {
+          receivedAt: input.receivedAt,
+          sender: input.sender ?? null,
+          text: isOtpMessage(input.text) ? null : input.text,
+          rawHash: hash,
+          source: input.source,
+          status: 'error',
+          reason: redact(String(e)).slice(0, 200),
+        });
+      } catch {
+        s.unsaved++;
+      }
       o = { status: 'error', notes: [] };
+      s.outcomes.push(o);
+      s.errors++;
+      continue; // not added to `seen`: a retry in the same batch or later must not read as a duplicate
     }
     seen.add(rawHash(input.text));
     s.outcomes.push(o);
@@ -218,7 +270,6 @@ export async function ingestMessages(ctx: RepoCtx, inputs: PipelineInput[]): Pro
     } else if (o.status === 'merged') s.merged++;
     else if (o.status === 'duplicate') s.duplicates++;
     else if (o.status === 'unrecognised') s.unrecognised++;
-    else if (o.status === 'error') s.errors++;
     else s.ignored++;
   }
   return s;

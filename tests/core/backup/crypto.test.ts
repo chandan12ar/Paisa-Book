@@ -1,6 +1,13 @@
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 
-import { BackupError, DEFAULT_LOG_N, openBackup, passphraseStrength, readHeader, sealBackup } from '../../../src/core/backup/crypto';
+import {
+  BackupError,
+  DEFAULT_LOG_N,
+  openBackup,
+  passphraseStrength,
+  readHeader,
+  sealBackup,
+} from '../../../src/core/backup/crypto';
 
 const PASS = 'correct horse battery staple';
 const opts = { logN: 10 }; // fast for tests; the app uses 17

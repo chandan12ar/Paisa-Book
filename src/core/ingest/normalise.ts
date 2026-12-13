@@ -26,7 +26,8 @@ export function payMethodFor(channel: Channel | null, cardLast4: string | null):
   }
 }
 
-const LEADING_NOISE = /^(?:(?:nach|ach|ecs|upi|pos|imps|neft|rtgs|si|ach\s*d)[-\s/]+|refund\s+(?:from|for)\s+|trf\s+to\s+)+/i;
+const LEADING_NOISE =
+  /^(?:(?:nach|ach|ecs|upi|pos|imps|neft|rtgs|si|ach\s*d)[-\s/]+|refund\s+(?:from|for)\s+|trf\s+to\s+)+/i;
 
 /** Stable key for "the same merchant": the VPA when there is one, else the cleaned lowercase name. */
 export function merchantKey(merchantRaw: string | null, vpa: string | null): string | null {
@@ -48,10 +49,14 @@ function titleCase(s: string): string {
 
 /** What the user sees: "swiggy.stores@axl" → "Swiggy Stores", "BAJAJ FINANCE LTD" → "Bajaj Finance Ltd". */
 export function merchantDisplay(merchantRaw: string | null, vpa: string | null): string | null {
-  const source = merchantRaw && !merchantRaw.includes('@') ? merchantRaw : vpa ?? merchantRaw;
+  const source = merchantRaw && !merchantRaw.includes('@') ? merchantRaw : (vpa ?? merchantRaw);
   if (!source) return null;
   if (source.includes('@')) {
-    const local = source.split('@')[0]!.replace(/\d+/g, ' ').replace(/[._-]+/g, ' ').trim();
+    const local = source
+      .split('@')[0]!
+      .replace(/\d+/g, ' ')
+      .replace(/[._-]+/g, ' ')
+      .trim();
     return local ? titleCase(local) : source;
   }
   const cleaned = source.replace(LEADING_NOISE, '').trim() || source;
@@ -60,8 +65,10 @@ export function merchantDisplay(merchantRaw: string | null, vpa: string | null):
 
 const BUSINESS_WORDS =
   /\b(pvt|ltd|limited|llp|store|stores|shop|mart|traders|enterprises|services|solutions|foods|restaurant|hotel|cafe|bakery|pharmacy|medical|hospital|clinic|finance|bank|insurance|payments|technologies|tech|retail|fresh|super|market|digital|online|india|motors|fuel|petrol|travels|tours)\b/i;
-const MERCHANT_MARKERS = /(paytmqr|bharatpe|\bq\d{6,}|\.rzp|razorpay|\bpos\b|@(?:ybl|axl|ibl)?.*\b(?:merchant|biz)\b|\bmerchant\b|instamart|swiggy|zomato|amazon|flipkart)/i;
-const BIG_BRANDS = /\b(netflix|spotify|uber|ola|rapido|airtel|jio|dmart|blinkit|zepto|bigbasket|myntra|ajio|snapmint|bajaj|hdfc|icici|sbi|axis|kotak|google|apple|microsoft|openai)\b/i;
+const MERCHANT_MARKERS =
+  /(paytmqr|bharatpe|\bq\d{6,}|\.rzp|razorpay|\bpos\b|@(?:ybl|axl|ibl)?.*\b(?:merchant|biz)\b|\bmerchant\b|instamart|swiggy|zomato|amazon|flipkart)/i;
+const BIG_BRANDS =
+  /\b(netflix|spotify|uber|ola|rapido|airtel|jio|dmart|blinkit|zepto|bigbasket|myntra|ajio|snapmint|bajaj|hdfc|icici|sbi|axis|kotak|google|apple|microsoft|openai)\b/i;
 
 /**
  * Person or shop? Only a first guess: the user's answer is stored on the merchant for good.
@@ -74,9 +81,14 @@ export function guessIsPerson(merchantRaw: string | null, vpa: string | null): b
   if (vpa) {
     const local = vpa.split('@')[0]!;
     if (/^\d{10}$/.test(local) || /^\+?\d{10,12}$/.test(local)) return true;
-    if (/^[a-z]+(?:[._][a-z]+)?\d{0,4}$/i.test(local) && !/(pay|store|shop|mart|biz|merchant)/i.test(local)) return true;
+    if (/^[a-z]+(?:[._][a-z]+)?\d{0,4}$/i.test(local) && !/(pay|store|shop|mart|biz|merchant)/i.test(local))
+      return true;
   }
-  if (merchantRaw && /^[A-Za-z]+(?:\s+[A-Za-z]\.?|\s+[A-Za-z]+){0,2}$/.test(merchantRaw.trim()) && !/@/.test(merchantRaw)) {
+  if (
+    merchantRaw &&
+    /^[A-Za-z]+(?:\s+[A-Za-z]\.?|\s+[A-Za-z]+){0,2}$/.test(merchantRaw.trim()) &&
+    !/@/.test(merchantRaw)
+  ) {
     return merchantRaw.trim().split(/\s+/).length <= 3 ? true : null;
   }
   return null;

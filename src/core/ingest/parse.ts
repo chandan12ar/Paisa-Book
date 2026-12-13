@@ -175,10 +175,10 @@ export function parseMessage(input: ParseInput): ParsedMessage | null {
 /** Balance-only alerts ("Avl bal in A/c XX12 is Rs 5,000"). */
 export function parseBalance(text: string): { accountLast4: string | null; balancePaise: number } | null {
   const flat = text.replace(/\s+/g, ' ');
-  const bal = BALANCE_RE.exec(flat) ?? /\bbal(?:ance)?\b[^₹]{0,30}?(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)/i.exec(flat);
+  const bal =
+    BALANCE_RE.exec(flat) ?? /\bbal(?:ance)?\b[^₹]{0,30}?(?:rs\.?|inr|₹)\s*:?\s*([\d,]+(?:\.\d{1,2})?)/i.exec(flat);
   if (!bal) return null;
   const p = parseAmountToPaise(bal[1]!);
   if (p == null) return null;
   return { accountLast4: last4(ACCOUNT_RE.exec(flat)?.[1]), balancePaise: p };
 }
-

@@ -18,7 +18,10 @@ export const icici: BankProfile = {
       return compact({ accountLast4: l4(m[1]), merchantRaw: clean(m[2]) });
     },
     (t) => {
-      const m = /(?:inr|rs\.?)\s*([\d,]+(?:\.\d{1,2})?)\s*spent\s*(?:using|on)\s*icici\s*bank\s*card\s*[x*]*(\d{4})[^.]*?\bon\s+(?:\d{1,2}-[a-z]{3}-\d{2,4}\s+(?:on|at)\s+)?([A-Za-z0-9][^.]*?)\.(?:\s|$)/i.exec(t);
+      const m =
+        /(?:inr|rs\.?)\s*([\d,]+(?:\.\d{1,2})?)\s*spent\s*(?:using|on)\s*icici\s*bank\s*card\s*[x*]*(\d{4})[^.]*?\bon\s+(?:\d{1,2}-[a-z]{3}-\d{2,4}\s+(?:on|at)\s+)?([A-Za-z0-9][^.]*?)\.(?:\s|$)/i.exec(
+          t,
+        );
       if (!m) return null;
       return compact({ amountPaise: amt(m[1]), cardLast4: m[2], merchantRaw: clean(m[3]), channel: 'card' as const });
     },

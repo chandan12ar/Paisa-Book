@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -39,9 +39,11 @@ export default function CategoryDetail() {
   async function save() {
     const clean = shownName.trim();
     if (clean.length < 2) return setNameError('Give it a name.');
-    if (cats.list.some((c) => c.id !== id && c.name.toLowerCase() === clean.toLowerCase())) return setNameError('You already have a category with this name.');
+    if (cats.list.some((c) => c.id !== id && c.name.toLowerCase() === clean.toLowerCase()))
+      return setNameError('You already have a category with this name.');
     const limit = shownLimit.trim() ? parseAmountToPaise(shownLimit) : null;
-    if (shownLimit.trim() && (limit == null || limit <= 0)) return Alert.alert('Check the limit', 'Use a number like 5000, or leave it empty.');
+    if (shownLimit.trim() && (limit == null || limit <= 0))
+      return Alert.alert('Check the limit', 'Use a number like 5000, or leave it empty.');
     setSaving(true);
     try {
       if (isNew) {
@@ -65,7 +67,10 @@ export default function CategoryDetail() {
   }
 
   async function addRule() {
-    const check = validateRulePattern(rule, (rules ?? []).map((r) => r.pattern));
+    const check = validateRulePattern(
+      rule,
+      (rules ?? []).map((r) => r.pattern),
+    );
     if (!check.ok) return setRuleError(check.error);
     try {
       await addUserRule(appCtx().db, check.pattern, id!);
@@ -98,22 +103,46 @@ export default function CategoryDetail() {
 
   if (!isNew && !cat) {
     return (
-      <Screen title="Category">
+      <Screen>
         <Text tone="secondary">This category is gone.</Text>
       </Screen>
     );
   }
 
   return (
-    <Screen title={isNew ? 'New category' : shownName || 'Category'}>
-      <TextField label="Name" value={shownName} onChangeText={(v) => { setName(v); setNameError(undefined); }} error={nameError} autoCapitalize="words" maxLength={30} />
+    <Screen>
+      <Stack.Screen options={{ title: isNew ? 'New category' : shownName || 'Category' }} />
+      <TextField
+        label="Name"
+        value={shownName}
+        onChangeText={(v) => {
+          setName(v);
+          setNameError(undefined);
+        }}
+        error={nameError}
+        autoCapitalize="words"
+        maxLength={30}
+      />
       <SectionHeader title="Icon" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }} accessibilityRole="radiogroup" accessibilityLabel="Icon">
+      <View
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}
+        accessibilityRole="radiogroup"
+        accessibilityLabel="Icon"
+      >
         {EMOJIS.map((e) => (
           <Chip key={e} label={e} selected={shownEmoji === e} onPress={() => setEmoji(e)} />
         ))}
       </View>
-      {!isNew ? <TextField label="Monthly limit" value={shownLimit} onChangeText={setLimitText} keyboardType="decimal-pad" placeholder="No limit" hint="Home warns you when this category goes over." /> : null}
+      {!isNew ? (
+        <TextField
+          label="Monthly limit"
+          value={shownLimit}
+          onChangeText={setLimitText}
+          keyboardType="decimal-pad"
+          placeholder="No limit"
+          hint="Home warns you when this category goes over."
+        />
+      ) : null}
       <Button label={isNew ? 'Add category' : 'Save'} onPress={() => void save()} loading={saving} />
       {!isNew ? (
         <>
@@ -122,17 +151,41 @@ export default function CategoryDetail() {
             <Text variant="footnote" tone="secondary">
               {`Any message whose shop, UPI id or note contains one of these words goes to ${cat!.name}. Your rules win over the built-in ones.`}
             </Text>
-            {mine.filter((r) => r.createdBy === 'user').map((r) => (
-              <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
-                <Text variant="body">{r.pattern}</Text>
-                <Pressable onPress={() => removeRule(r.id, r.pattern)} accessibilityRole="button" accessibilityLabel={`Remove rule ${r.pattern}`} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <Text variant="subhead" tone="danger">
-                    Remove
-                  </Text>
-                </Pressable>
-              </View>
-            ))}
-            <TextField label="Add a word" value={rule} onChangeText={(v) => { setRule(v); setRuleError(undefined); }} error={ruleError} placeholder="cult fit, decathlon…" autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => void addRule()} returnKeyType="done" />
+            {mine
+              .filter((r) => r.createdBy === 'user')
+              .map((r) => (
+                <View
+                  key={r.id}
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}
+                >
+                  <Text variant="body">{r.pattern}</Text>
+                  <Pressable
+                    onPress={() => removeRule(r.id, r.pattern)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove rule ${r.pattern}`}
+                    hitSlop={8}
+                    style={{ minHeight: 44, justifyContent: 'center' }}
+                  >
+                    <Text variant="subhead" tone="danger">
+                      Remove
+                    </Text>
+                  </Pressable>
+                </View>
+              ))}
+            <TextField
+              label="Add a word"
+              value={rule}
+              onChangeText={(v) => {
+                setRule(v);
+                setRuleError(undefined);
+              }}
+              error={ruleError}
+              placeholder="cult fit, decathlon…"
+              autoCapitalize="none"
+              autoCorrect={false}
+              onSubmitEditing={() => void addRule()}
+              returnKeyType="done"
+            />
             <Button label="Add rule" kind="secondary" onPress={() => void addRule()} disabled={!rule.trim()} />
           </Card>
           {mine.some((r) => r.createdBy === 'system') ? (
@@ -140,7 +193,10 @@ export default function CategoryDetail() {
               <SectionHeader title="Built in" />
               <Card>
                 <Text variant="footnote" tone="secondary">
-                  {mine.filter((r) => r.createdBy === 'system').map((r) => r.pattern).join(', ')}
+                  {mine
+                    .filter((r) => r.createdBy === 'system')
+                    .map((r) => r.pattern)
+                    .join(', ')}
                 </Text>
               </Card>
             </>

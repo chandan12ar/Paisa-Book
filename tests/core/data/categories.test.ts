@@ -1,6 +1,12 @@
-import { emptyModel, type BayesModel } from '../../../src/core/categorise/bayes';
-import { addUserRule, deleteUserRule, listCategories, listRuleRows, reorderCategories } from '../../../src/data/repos/categories';
-import { getJson, SETTING_KEYS } from '../../../src/data/repos/settings';
+import { loadBayes } from '../../../src/data/repos/bayes-store';
+import {
+  addUserRule,
+  deleteUserRule,
+  listCategories,
+  listRuleRows,
+  reorderCategories,
+} from '../../../src/data/repos/categories';
+
 import { getTxn, insertTxn } from '../../../src/data/repos/transactions';
 import { findOrCreateMerchant } from '../../../src/data/repos/merchants';
 import { recategoriseMany, saveTxnForm } from '../../../src/data/services/txn-actions';
@@ -28,7 +34,14 @@ describe('category settings data', () => {
 
   it('bulk recategorises, confirms and trains', async () => {
     const ctx = await makeTestCtx();
-    const base = { date: '2026-12-03', amount: 25000, direction: 'debit' as const, kind: 'expense' as const, source: 'manual' as const, note: 'TEST lunch' };
+    const base = {
+      date: '2026-12-03',
+      amount: 25000,
+      direction: 'debit' as const,
+      kind: 'expense' as const,
+      source: 'manual' as const,
+      note: 'TEST lunch',
+    };
     const a = await insertTxn(ctx, { ...base, reviewStatus: 'needs_review' });
     const b = await insertTxn(ctx, { ...base, reviewStatus: 'needs_review' });
     expect(await recategoriseMany(ctx, [a, b, 'missing'], 'cat_food_self')).toBe(2);
@@ -37,7 +50,7 @@ describe('category settings data', () => {
       expect(t.categoryId).toBe('cat_food_self');
       expect(t.reviewStatus).toBe('confirmed');
     }
-    const model = await getJson<BayesModel>(ctx.db, SETTING_KEYS.bayes, emptyModel());
+    const { model } = await loadBayes(ctx);
     expect(model.docs.cat_food_self).toBe(2);
   });
 });
@@ -46,10 +59,49 @@ describe('editing a captured entry', () => {
   it('keeps its payee when the name is unchanged', async () => {
     const ctx = await makeTestCtx();
     const { merchant } = await findOrCreateMerchant(ctx, 'vpa:test0001@ybl', 'Ramesh Corner', null);
-    const id = await insertTxn(ctx, { date: '2026-12-03', amount: 5000, direction: 'debit', kind: 'expense', source: 'sms', merchantId: merchant.id });
-    await saveTxnForm(ctx, { direction: 'debit', kind: 'expense', amount: 6000, merchantName: 'ramesh corner ', categoryId: 'cat_food_self', accountId: null, date: '2026-12-03', time: null, payMethod: 'upi', note: '', tags: [] }, id);
+    const id = await insertTxn(ctx, {
+      date: '2026-12-03',
+      amount: 5000,
+      direction: 'debit',
+      kind: 'expense',
+      source: 'sms',
+      merchantId: merchant.id,
+    });
+    await saveTxnForm(
+      ctx,
+      {
+        direction: 'debit',
+        kind: 'expense',
+        amount: 6000,
+        merchantName: 'ramesh corner ',
+        categoryId: 'cat_food_self',
+        accountId: null,
+        date: '2026-12-03',
+        time: null,
+        payMethod: 'upi',
+        note: '',
+        tags: [],
+      },
+      id,
+    );
     expect((await getTxn(ctx, id))!.merchantId).toBe(merchant.id);
-    await saveTxnForm(ctx, { direction: 'debit', kind: 'expense', amount: 6000, merchantName: 'Someone Else', categoryId: 'cat_food_self', accountId: null, date: '2026-12-03', time: null, payMethod: 'upi', note: '', tags: [] }, id);
+    await saveTxnForm(
+      ctx,
+      {
+        direction: 'debit',
+        kind: 'expense',
+        amount: 6000,
+        merchantName: 'Someone Else',
+        categoryId: 'cat_food_self',
+        accountId: null,
+        date: '2026-12-03',
+        time: null,
+        payMethod: 'upi',
+        note: '',
+        tags: [],
+      },
+      id,
+    );
     expect((await getTxn(ctx, id))!.merchantId).not.toBe(merchant.id);
   });
 });

@@ -55,7 +55,9 @@ export function parseQuery(input: string, now: Date = new Date()): ParsedQuery {
   take(/\slast\s+month(?=\s)/g, () => setRange(monthRange(shiftMonth(monthOf(today), -1))));
   take(/\sthis\s+month(?=\s)/g, () => setRange(monthRange(monthOf(today))));
   take(/\sthis\s+week(?=\s)/g, () => setRange({ from: weekStart(today), to: addDays(weekStart(today), 6) }));
-  take(/\slast\s+week(?=\s)/g, () => setRange({ from: addDays(weekStart(today), -7), to: addDays(weekStart(today), -1) }));
+  take(/\slast\s+week(?=\s)/g, () =>
+    setRange({ from: addDays(weekStart(today), -7), to: addDays(weekStart(today), -1) }),
+  );
   take(/\stoday(?=\s)/g, () => setRange({ from: today, to: today }));
   take(/\syesterday(?=\s)/g, () => setRange({ from: addDays(today, -1), to: addDays(today, -1) }));
   take(/\s(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+(\d{4}))?(?=\s)/g, (m) => {
@@ -88,5 +90,13 @@ export function matchesQuery(item: Searchable, q: ParsedQuery): boolean {
 }
 
 export function isEmptyQuery(q: ParsedQuery): boolean {
-  return !q.text.length && !q.tags.length && !q.accounts.length && q.minPaise == null && q.maxPaise == null && !q.from && !q.to;
+  return (
+    !q.text.length &&
+    !q.tags.length &&
+    !q.accounts.length &&
+    q.minPaise == null &&
+    q.maxPaise == null &&
+    !q.from &&
+    !q.to
+  );
 }

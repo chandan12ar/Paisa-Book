@@ -22,7 +22,10 @@ export interface DisputeInput {
 
 function lines(d: DisputeDebit[]): string {
   return d
-    .map((x, i) => `${i + 1}. ${formatINR(x.amount)} on ${formatDate(x.date)}${x.time ? ` at ${x.time}` : ''} via ${x.channel}${x.reference ? `, ref ${x.reference}` : ''}`)
+    .map(
+      (x, i) =>
+        `${i + 1}. ${formatINR(x.amount)} on ${formatDate(x.date)}${x.time ? ` at ${x.time}` : ''} via ${x.channel}${x.reference ? `, ref ${x.reference}` : ''}`,
+    )
     .join('\n');
 }
 

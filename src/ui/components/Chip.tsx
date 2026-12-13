@@ -14,7 +14,12 @@ interface Props {
 
 export function Chip({ label, selected, onPress, emoji, tone = 'default', accessibilityLabel }: Props) {
   const t = useTheme();
-  const toneColor = { default: t.colors.primary, warning: t.colors.warning, danger: t.colors.danger, success: t.colors.success }[tone];
+  const toneColor = {
+    default: t.colors.primary,
+    warning: t.colors.warning,
+    danger: t.colors.danger,
+    success: t.colors.success,
+  }[tone];
   return (
     <Pressable
       onPress={onPress}
@@ -27,7 +32,7 @@ export function Chip({ label, selected, onPress, emoji, tone = 'default', access
         flexDirection: 'row',
         alignItems: 'center',
         gap: t.spacing.s1,
-        minHeight: 36,
+        minHeight: 44,
         paddingHorizontal: t.spacing.s3,
         borderRadius: t.radius.pill,
         borderWidth: 1,
@@ -36,8 +41,19 @@ export function Chip({ label, selected, onPress, emoji, tone = 'default', access
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      {emoji ? <Text importantForAccessibility="no">{emoji}</Text> : null}
-      <Text variant="subhead" style={{ color: selected || tone !== 'default' ? toneColor : t.colors.text, fontWeight: selected ? '600' : '400' }}>
+      {emoji ? (
+        <Text importantForAccessibility="no" accessibilityElementsHidden>
+          {emoji}
+        </Text>
+      ) : null}
+      {/* Selected: the tint and border carry the colour, the label stays in body text for contrast. */}
+      <Text
+        variant="subhead"
+        style={{
+          color: selected ? t.colors.text : tone !== 'default' ? toneColor : t.colors.text,
+          fontWeight: selected ? '600' : '400',
+        }}
+      >
         {label}
       </Text>
     </Pressable>

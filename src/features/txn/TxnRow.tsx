@@ -30,7 +30,12 @@ export const TxnRow = memo(function TxnRow({ txn, category, account, onPress, on
   const privacy = useUiStore((s) => s.privacyMode);
   const title = txnTitle(txn, category);
   const special = txn.kind !== 'expense' && txn.kind !== 'income' ? KIND_LABELS[txn.kind] : null;
-  const parts = [special ?? category?.name ?? 'Uncategorised', account?.label, txn.time, PAY_METHOD_LABELS[txn.payMethod]].filter(Boolean);
+  const parts = [
+    special ?? category?.name ?? 'Uncategorised',
+    account?.label,
+    txn.time,
+    PAY_METHOD_LABELS[txn.payMethod],
+  ].filter(Boolean);
   const review = txn.reviewStatus === 'needs_review';
   const label = `${title}, ${txn.direction === 'credit' ? 'received' : 'spent'} ${privacy ? 'amount hidden' : spokenINR(txn.amount)}, ${parts.join(', ')}${review ? ', needs review' : ''}`;
   return (
@@ -54,22 +59,43 @@ export const TxnRow = memo(function TxnRow({ txn, category, account, onPress, on
         <View
           accessibilityElementsHidden
           importantForAccessibility="no"
-          style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? t.colors.primaryFill : t.colors.text3, backgroundColor: selected ? t.colors.primaryFill : 'transparent', alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            borderWidth: 2,
+            borderColor: selected ? t.colors.primaryFill : t.colors.text3,
+            backgroundColor: selected ? t.colors.primaryFill : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
-          {selected ? <Text variant="caption" style={{ color: t.colors.onPrimary, fontWeight: '700' }}>✓</Text> : null}
+          {selected ? (
+            <Text variant="caption" style={{ color: t.colors.onPrimary, fontWeight: '700' }}>
+              ✓
+            </Text>
+          ) : null}
         </View>
       ) : null}
-      <Avatar emoji={category?.emoji ?? (txn.kind === 'transfer' ? '🔁' : txn.direction === 'credit' ? '💰' : '🧾')} color={category?.color} />
+      <Avatar
+        emoji={category?.emoji ?? (txn.kind === 'transfer' ? '🔁' : txn.direction === 'credit' ? '💰' : '🧾')}
+        color={category?.color}
+      />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="callout" numberOfLines={1} style={{ fontWeight: '600' }}>
           {title}
         </Text>
-        <Text variant="footnote" tone="secondary" numberOfLines={1}>
+        <Text variant="footnote" tone="secondary" numberOfLines={2}>
           {parts.join(' · ')}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        <Amount paise={txn.amount} direction={txn.direction === 'credit' ? 'credit' : 'neutral'} signed variant="callout" />
+        <Amount
+          paise={txn.amount}
+          direction={txn.direction === 'credit' ? 'credit' : 'neutral'}
+          signed
+          variant="callout"
+        />
         {review ? (
           <Text variant="caption" tone="warning">
             Check

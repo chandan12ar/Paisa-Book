@@ -40,7 +40,10 @@ const within = (a: number, b: number, pct: number) => Math.abs(a - b) <= Math.ma
  * - Other debits of exactly the same amount from the same merchant in ≥ 2 consecutive months → subscription.
  * Merchants already linked to an obligation (`knownKeys`) or already matched to an instalment are skipped.
  */
-export function detectRecurring(debits: HistoryDebit[], knownKeys: Set<string>): { suggestions: Suggestion[]; priceChanges: PriceChange[] } {
+export function detectRecurring(
+  debits: HistoryDebit[],
+  knownKeys: Set<string>,
+): { suggestions: Suggestion[]; priceChanges: PriceChange[] } {
   const byKey = new Map<string, HistoryDebit[]>();
   for (const d of debits) {
     if (!d.merchantKey || d.emiInstalmentId || knownKeys.has(d.merchantKey)) continue;
@@ -64,11 +67,27 @@ export function detectRecurring(debits: HistoryDebit[], knownKeys: Set<string>):
       const d = perMonth.get(m)!;
       const prev = run[run.length - 1];
       const isMandate = d.payMethod === 'nach';
-      const fits = prev && addMonths(monthOf(prev.date), 1) === m && (isMandate ? within(prev.amount, d.amount, 0.02) : prev.amount === d.amount);
+      const fits =
+        prev &&
+        addMonths(monthOf(prev.date), 1) === m &&
+        (isMandate ? within(prev.amount, d.amount, 0.02) : prev.amount === d.amount);
       run = fits ? [...run, d] : [d];
       if (run.length >= best.length) best = run;
-      if (prev && addMonths(monthOf(prev.date), 1) === m && !isMandate && prev.amount !== d.amount && run.length === 1) {
-        if (Math.abs(d.amount - prev.amount) > prev.amount * 0.05) priceChanges.push({ merchantKey: key, name: d.merchantName ?? key, from: prev.amount, to: d.amount, date: d.date });
+      if (
+        prev &&
+        addMonths(monthOf(prev.date), 1) === m &&
+        !isMandate &&
+        prev.amount !== d.amount &&
+        run.length === 1
+      ) {
+        if (Math.abs(d.amount - prev.amount) > prev.amount * 0.05)
+          priceChanges.push({
+            merchantKey: key,
+            name: d.merchantName ?? key,
+            from: prev.amount,
+            to: d.amount,
+            date: d.date,
+          });
       }
     }
     if (best.length < 2) continue;

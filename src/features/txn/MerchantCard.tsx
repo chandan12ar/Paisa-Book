@@ -50,7 +50,16 @@ export function MerchantCard({ txn }: { txn: TxnView }) {
     );
 
   return (
-    <View style={{ gap: t.spacing.s3, padding: t.spacing.s4, borderRadius: t.radius.r3, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border }}>
+    <View
+      style={{
+        gap: t.spacing.s3,
+        padding: t.spacing.s4,
+        borderRadius: t.radius.r3,
+        backgroundColor: t.colors.surface,
+        borderWidth: 1,
+        borderColor: t.colors.border,
+      }}
+    >
       <Text variant="headline">{name}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
         <View style={{ flex: 1, paddingRight: t.spacing.s3 }}>
@@ -61,7 +70,12 @@ export function MerchantCard({ txn }: { txn: TxnView }) {
         </View>
         <Switch
           value={txn.isPerson === true}
-          onValueChange={(v) => run(() => setMerchantPerson(appCtx(), merchantId, v), v ? `${name} marked as a person` : `${name} marked as a shop`)}
+          onValueChange={(v) =>
+            run(
+              () => setMerchantPerson(appCtx(), merchantId, v),
+              v ? `${name} marked as a person` : `${name} marked as a shop`,
+            )
+          }
           accessibilityLabel={`${name} is a person`}
         />
       </View>

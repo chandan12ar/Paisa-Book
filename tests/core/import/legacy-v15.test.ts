@@ -8,7 +8,9 @@ const paise = (r: number) => Math.round(Number((r * 100).toPrecision(12)));
 
 describe('legacy v15 import plan', () => {
   const plan = planLegacyImport(sample);
-  const goodTxs = sample.txs.filter((t: { amt: number; date: string }) => t.amt > 0 && /^\d{4}-\d{2}-\d{2}/.test(t.date));
+  const goodTxs = sample.txs.filter(
+    (t: { amt: number; date: string }) => t.amt > 0 && /^\d{4}-\d{2}-\d{2}/.test(t.date),
+  );
 
   it('maps every valid expense with exact totals and skips bad rows', () => {
     const exp = plan.txns.filter((t) => t.kind === 'expense');

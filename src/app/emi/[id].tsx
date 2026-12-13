@@ -17,7 +17,18 @@ import { useData } from '../../hooks/useData';
 import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { useUiStore } from '../../state/ui-store';
-import { Amount, Button, Card, Chip, EmptyState, ListRow, Screen, SectionHeader, Text, TextField } from '../../ui/components';
+import {
+  Amount,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ListRow,
+  Screen,
+  SectionHeader,
+  Text,
+  TextField,
+} from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
 async function act(fn: () => Promise<void>) {
@@ -58,11 +69,22 @@ function ProblemCard({ inst, txns, dispute }: { inst: InstalmentView; txns: TxnV
         </Text>
         {dispute ? (
           <View style={{ gap: t.spacing.s2 }}>
-            <Button label="Share note for the lender" onPress={() => void Share.share({ message: lenderNote(dispute) })} />
-            <Button label="Share note for the bank" kind="secondary" onPress={() => void Share.share({ message: bankNote(dispute) })} />
+            <Button
+              label="Share note for the lender"
+              onPress={() => void Share.share({ message: lenderNote(dispute) })}
+            />
+            <Button
+              label="Share note for the bank"
+              kind="secondary"
+              onPress={() => void Share.share({ message: bankNote(dispute) })}
+            />
           </View>
         ) : null}
-        <Button label="Sorted: refund received" kind="ghost" onPress={() => void act(() => resolveDouble(appCtx(), inst.id, 'Refund received'))} />
+        <Button
+          label="Sorted: refund received"
+          kind="ghost"
+          onPress={() => void act(() => resolveDouble(appCtx(), inst.id, 'Refund received'))}
+        />
       </Card>
     );
   }
@@ -71,9 +93,16 @@ function ProblemCard({ inst, txns, dispute }: { inst: InstalmentView; txns: TxnV
       <Text variant="headline" tone="danger">
         {`No debit seen for ${formatDateShort(inst.dueDate)}`}
       </Text>
-      <Text tone="secondary">If the money went out, the bank message may not have reached me. Otherwise check with the lender to avoid a late fee.</Text>
+      <Text tone="secondary">
+        If the money went out, the bank message may not have reached me. Otherwise check with the lender to avoid a late
+        fee.
+      </Text>
       <Button label="I paid it another way" onPress={() => void act(() => markPaidManually(appCtx(), inst.id))} />
-      <Button label="Skip this month" kind="secondary" onPress={() => void act(() => skipInstalment(appCtx(), inst.id))} />
+      <Button
+        label="Skip this month"
+        kind="secondary"
+        onPress={() => void act(() => skipInstalment(appCtx(), inst.id))}
+      />
     </Card>
   );
 }
@@ -106,7 +135,10 @@ export default function EmiDetail() {
   const paidCount = insts.filter((i) => i.status === 'paid' || i.status === 'double_debited').length;
   const payoff = payoffSummary(o, paidCount);
   const prepayPaise = prepay.trim() ? parseAmountToPaise(prepay) : null;
-  const saving = prepayPaise && o.principal != null && o.ratePct != null && o.amount != null ? prepaySaving(o.principal, o.ratePct, o.amount, paidCount, prepayPaise) : null;
+  const saving =
+    prepayPaise && o.principal != null && o.ratePct != null && o.amount != null
+      ? prepaySaving(o.principal, o.ratePct, o.amount, paidCount, prepayPaise)
+      : null;
   const problems = insts.filter((i) => i.status === 'double_debited' || (i.status === 'missed' && !i.resolvedAt));
   const today = todayIST();
   const shown = [...insts.filter((i) => i.dueDate <= today), ...insts.filter((i) => i.dueDate > today).slice(0, 6)];
@@ -119,20 +151,41 @@ export default function EmiDetail() {
       dueDate: inst.dueDate,
       expected: inst.amount ?? o.amount ?? mine[0]!.amount,
       accountLabel: acc?.label ?? 'my account',
-      debits: mine.map((x) => ({ date: x.date, time: x.time, amount: x.amount, reference: x.reference, channel: PAY_METHOD_LABELS[x.payMethod] ?? x.payMethod })),
+      debits: mine.map((x) => ({
+        date: x.date,
+        time: x.time,
+        amount: x.amount,
+        reference: x.reference,
+        channel: PAY_METHOD_LABELS[x.payMethod] ?? x.payMethod,
+      })),
     };
   };
 
   return (
     <>
-      <Stack.Screen options={{ title: o.name, headerRight: () => <Button label="Edit" kind="ghost" onPress={() => router.push({ pathname: '/emi/edit', params: { id: o.id } })} /> }} />
+      <Stack.Screen
+        options={{
+          title: o.name,
+          headerRight: () => (
+            <Button
+              label="Edit"
+              kind="ghost"
+              onPress={() => router.push({ pathname: '/emi/edit', params: { id: o.id } })}
+            />
+          ),
+        }}
+      />
       <Screen>
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text variant="title2">{o.name}</Text>
             {o.amount != null ? <Amount paise={o.amount} variant="title2" /> : null}
           </View>
-          <Text tone="secondary">{[`${ordinal(o.dueDay)} of every month`, acc?.label, MANDATE_SHORT[o.mandate], o.lender].filter(Boolean).join(' · ')}</Text>
+          <Text tone="secondary">
+            {[`${ordinal(o.dueDay)} of every month`, acc?.label, MANDATE_SHORT[o.mandate], o.lender]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
           {o.totalInstalments ? <Text tone="secondary">{`${paidCount} of ${o.totalInstalments} paid`}</Text> : null}
           {!o.active ? (
             <Text variant="footnote" tone="warning">
@@ -151,10 +204,18 @@ export default function EmiDetail() {
             <Card>
               <ListRow title="Still to pay" right={<Amount paise={payoff.outstanding} />} />
               <ListRow title="Months left" right={<Text>{String(payoff.monthsLeft)}</Text>} />
-              {payoff.interestLeft ? <ListRow title="Interest still to pay" right={<Amount paise={payoff.interestLeft} />} /> : null}
+              {payoff.interestLeft ? (
+                <ListRow title="Interest still to pay" right={<Amount paise={payoff.interestLeft} />} />
+              ) : null}
               {o.principal != null && o.ratePct != null ? (
                 <>
-                  <TextField label="Prepay now (₹)" value={prepay} onChangeText={setPrepay} keyboardType="decimal-pad" placeholder="20,000" />
+                  <TextField
+                    label="Prepay now (₹)"
+                    value={prepay}
+                    onChangeText={setPrepay}
+                    keyboardType="decimal-pad"
+                    placeholder="20,000"
+                  />
                   {saving ? (
                     <Text tone="success">
                       {saving.monthsSaved > 0 || saving.interestSaved > 0
@@ -180,7 +241,12 @@ export default function EmiDetail() {
               <ListRow
                 key={i.id}
                 title={formatDate(i.dueDate)}
-                subtitle={i.note ?? (i.paidTxnIds.length ? `Matched ${i.paidTxnIds.length === 1 ? '1 payment' : `${i.paidTxnIds.length} payments`}` : undefined)}
+                subtitle={
+                  i.note ??
+                  (i.paidTxnIds.length
+                    ? `Matched ${i.paidTxnIds.length === 1 ? '1 payment' : `${i.paidTxnIds.length} payments`}`
+                    : undefined)
+                }
                 right={<Chip label={s.label} tone={s.tone} selected={s.tone !== 'default'} />}
                 accessibilityLabel={`${formatDate(i.dueDate)}, ${s.label}`}
               />

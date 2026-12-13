@@ -11,6 +11,7 @@ import { loadRelayState, pairRelay, relayHealth, syncRelay, unpairRelay, type Re
 import { notifyDataChanged } from '../state/data-store';
 import { showToast } from '../state/toast-store';
 import { Banner, Button, Card, SectionHeader, Text, TextField } from '../ui/components';
+import { safeLog } from '../security/privacy';
 import { useTheme } from '../ui/theme';
 
 export default function AutoCapture() {
@@ -50,53 +51,106 @@ export default function AutoCapture() {
 
   const sync = async () => {
     setBusy(true);
-    const r = await syncRelay(appCtx());
-    setBusy(false);
-    reload();
-    if (r.ok) {
-      notifyDataChanged();
-      showToast(r.received ? `${r.summary?.added ?? 0} added from ${r.received} messages` : 'No new messages');
-    } else Alert.alert('Sync failed', r.error ?? 'Try again.');
+    try {
+      const r = await syncRelay(appCtx());
+      reload();
+      if (r.received) notifyDataChanged();
+      if (r.ok)
+        showToast(r.received ? `${r.summary?.added ?? 0} added from ${r.received} messages` : 'No new messages');
+      else Alert.alert(r.received ? 'Some messages need attention' : 'Sync failed', r.error ?? 'Try again.');
+    } catch (e) {
+      safeLog('sync failed', String(e));
+      Alert.alert('Sync failed', 'Try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const unpair = () =>
-    Alert.alert('Unpair this phone?', 'Messages already in Kharcha stay. To capture again you will pair with a new secret.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Unpair',
-        style: 'destructive',
-        onPress: () => void unpairRelay().then(() => setState({ paired: false, url: null, ingestToken: null, pairedAt: null })),
-      },
-    ]);
+    Alert.alert(
+      'Unpair this phone?',
+      'Messages already in Kharcha stay. To capture again you will pair with a new secret.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Unpair',
+          style: 'destructive',
+          onPress: () =>
+            void unpairRelay()
+              .then(() => setState({ paired: false, url: null, ingestToken: null, pairedAt: null }))
+              .catch((e: unknown) => {
+                safeLog('unpair failed', String(e));
+                Alert.alert(
+                  'Could not unpair',
+                  'Try again. If it keeps failing, delete the relay from your Cloudflare account.',
+                );
+                reload();
+              }),
+        },
+      ],
+    );
 
   if (!state) return null;
 
   if (!state.paired) {
     return (
-      <ScrollView style={{ backgroundColor: t.colors.bg }} contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={{ backgroundColor: t.colors.bg }}
+        contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <Card>
           <Text variant="headline">How auto-capture works</Text>
           <Text variant="subhead" tone="secondary">
-            A Shortcut on this iPhone sends each bank SMS to your own free Cloudflare relay. The relay locks it with a key only this phone has, and Kharcha picks it up and deletes it from the relay. OTPs never leave the phone.
+            A Shortcut on this iPhone sends each bank SMS to your own free Cloudflare relay. The relay locks it with a
+            key only this phone has, and Kharcha picks it up and deletes it from the relay. OTPs never leave the phone.
           </Text>
         </Card>
         <SectionHeader title="1. Set up the relay on your laptop" />
         <Card>
           <Text variant="subhead" tone="secondary">
-            {'Follow "Kharcha Relay" in README.md: create a free Cloudflare account, run the deploy commands, and note the address and pairing secret it prints.'}
+            {
+              'Follow "Kharcha Relay" in README.md: create a free Cloudflare account, run the deploy commands, and note the address and pairing secret it prints.'
+            }
           </Text>
         </Card>
         <SectionHeader title="2. Pair this phone" />
-        <TextField label="Relay address" value={url} onChangeText={setUrl} placeholder="https://kharcha-relay.you.workers.dev" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-        <TextField label="Pairing secret" value={secret} onChangeText={setSecret} placeholder="From the deploy step" autoCapitalize="none" autoCorrect={false} secureTextEntry error={error} hint="Used once and not stored on the phone." />
-        <Button label="Pair" onPress={() => void pair()} loading={busy} disabled={!url.trim() || secret.trim().length < 16} />
+        <TextField
+          label="Relay address"
+          value={url}
+          onChangeText={setUrl}
+          placeholder="https://kharcha-relay.you.workers.dev"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+        />
+        <TextField
+          label="Pairing secret"
+          value={secret}
+          onChangeText={setSecret}
+          placeholder="From the deploy step"
+          autoCapitalize="none"
+          autoCorrect={false}
+          secureTextEntry
+          error={error}
+          hint="Used once and not stored on the phone."
+        />
+        <Button
+          label="Pair"
+          onPress={() => void pair()}
+          loading={busy}
+          disabled={!url.trim() || secret.trim().length < 16}
+        />
       </ScrollView>
     );
   }
 
   const lastMsg = health?.lastMessage;
   return (
-    <ScrollView style={{ backgroundColor: t.colors.bg }} contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}>
+    <ScrollView
+      style={{ backgroundColor: t.colors.bg }}
+      contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}
+    >
       {health?.lastError ? <Banner tone="danger" title="Relay problem" line={health.lastError} /> : null}
       <Card>
         <Text variant="headline">Capture health</Text>
@@ -124,7 +178,11 @@ export default function AutoCapture() {
             <Button label={showToken ? 'Hide' : 'Show'} kind="secondary" onPress={() => setShowToken((v) => !v)} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="Copy token" kind="secondary" onPress={() => void copy('Token', `Bearer ${state.ingestToken}`)} />
+            <Button
+              label="Copy token"
+              kind="secondary"
+              onPress={() => void copy('Token', `Bearer ${state.ingestToken}`)}
+            />
           </View>
         </View>
       </Card>
@@ -138,13 +196,21 @@ export default function AutoCapture() {
           <Text variant="subhead" tone="secondary">
             {s.detail}
           </Text>
-          {s.copy ? <Button label={s.copy.label} kind="ghost" onPress={() => void copy(s.copy!.label.replace('Copy ', ''), s.copy!.value)} /> : null}
+          {s.copy ? (
+            <Button
+              label={s.copy.label}
+              kind="ghost"
+              onPress={() => void copy(s.copy!.label.replace('Copy ', ''), s.copy!.value)}
+            />
+          ) : null}
         </Card>
       ))}
       <Card>
         <Text variant="headline">Test it</Text>
         <Text variant="subhead" tone="secondary">
-          {'From another phone, text yourself "Rs.1 debited test". Wait a few seconds, then tap Check now. A ₹1 entry appears in review; delete it after.'}
+          {
+            'From another phone, text yourself "Rs.1 debited test". Wait a few seconds, then tap Check now. A ₹1 entry appears in review; delete it after.'
+          }
         </Text>
       </Card>
       <Card>

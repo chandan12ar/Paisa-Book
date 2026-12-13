@@ -4,11 +4,11 @@
  */
 import { and, eq, isNull } from 'drizzle-orm';
 
-import { emptyModel, train, untrain, type BayesModel } from '../../core/categorise/bayes';
+import { train, untrain } from '../../core/categorise/bayes';
 import { merchantKey } from '../../core/ingest/normalise';
 import { transactions } from '../schema';
 import { findOrCreateMerchant, getMerchant, setMerchantCategory } from '../repos/merchants';
-import { getJson, setJson, SETTING_KEYS } from '../repos/settings';
+import { loadBayes, saveBayes } from '../repos/bayes-store';
 import { getTxn, insertTxn, softDeleteTxn, updateTxn, type TxnInput, type TxnView } from '../repos/transactions';
 import { withTransaction } from '../tx';
 import type { RepoCtx } from '../types';
@@ -34,15 +34,23 @@ async function merchantFor(ctx: RepoCtx, name: string): Promise<string | null> {
 }
 
 function bayesInput(t: Pick<TxnView, 'merchantName' | 'merchantRaw' | 'note' | 'amount' | 'date' | 'time'>) {
-  return { merchant: t.merchantName ?? t.merchantRaw, vpa: null, note: t.note, amount: t.amount, date: t.date, time: t.time };
+  return {
+    merchant: t.merchantName ?? t.merchantRaw,
+    vpa: null,
+    note: t.note,
+    amount: t.amount,
+    date: t.date,
+    time: t.time,
+  };
 }
 
 async function learn(ctx: RepoCtx, before: TxnView | null, after: TxnView): Promise<void> {
   if (!after.categoryId || after.direction !== 'debit') return;
-  const model = await getJson<BayesModel>(ctx.db, SETTING_KEYS.bayes, emptyModel());
+  const { model, ok } = await loadBayes(ctx);
+  if (!ok) return; // never overwrite a model we could not read
   if (before?.categoryId && before.reviewStatus === 'confirmed') untrain(model, bayesInput(before), before.categoryId);
   train(model, bayesInput(after), after.categoryId);
-  await setJson(ctx.db, SETTING_KEYS.bayes, model);
+  await saveBayes(ctx, model);
 }
 
 export async function saveTxnForm(ctx: RepoCtx, values: TxnFormValues, id?: string): Promise<string> {
@@ -51,7 +59,8 @@ export async function saveTxnForm(ctx: RepoCtx, values: TxnFormValues, id?: stri
     const typed = values.merchantName.trim();
     // Keep the captured payee (keyed by its UPI id) when the name was not changed in the form;
     // otherwise an edit would move the entry to a new, name-keyed payee and lose its history.
-    const sameAsBefore = !!before?.merchantId && (before.merchantName ?? '').trim().toLowerCase() === typed.toLowerCase();
+    const sameAsBefore =
+      !!before?.merchantId && (before.merchantName ?? '').trim().toLowerCase() === typed.toLowerCase();
     const merchantId = !typed ? null : sameAsBefore ? before!.merchantId : await merchantFor(ctx, typed);
     const fields = {
       date: values.date,
@@ -99,7 +108,13 @@ export async function recategorise(ctx: RepoCtx, id: string, categoryId: string,
       const pending = await ctx.db
         .select({ id: transactions.id })
         .from(transactions)
-        .where(and(eq(transactions.merchantId, before.merchantId), eq(transactions.reviewStatus, 'needs_review'), isNull(transactions.deletedAt)))
+        .where(
+          and(
+            eq(transactions.merchantId, before.merchantId),
+            eq(transactions.reviewStatus, 'needs_review'),
+            isNull(transactions.deletedAt),
+          ),
+        )
         .all();
       for (const p of pending) {
         if (p.id === id) continue;

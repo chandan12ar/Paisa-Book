@@ -84,12 +84,17 @@ export function readHeader(text: string): { header: BackupHeader; ct: string } {
   const h = o?.header;
   if (!h || h.magic !== BACKUP_MAGIC || typeof o.ct !== 'string') throw new BackupError('not_a_backup');
   if (h.v !== BACKUP_VERSION || h.kdf !== 'scrypt') throw new BackupError('unsupported');
-  if (typeof h.logN !== 'number' || h.logN < MIN_LOG_N || h.logN > MAX_LOG_N || h.r !== 8 || h.p !== 1) throw new BackupError('unsupported');
+  if (typeof h.logN !== 'number' || h.logN < MIN_LOG_N || h.logN > MAX_LOG_N || h.r !== 8 || h.p !== 1)
+    throw new BackupError('unsupported');
   if (typeof h.salt !== 'string' || typeof h.nonce !== 'string') throw new BackupError('not_a_backup');
   return { header: h as BackupHeader, ct: o.ct };
 }
 
-export async function openBackup(text: string, passphrase: string, onProgress?: (p: number) => void): Promise<Uint8Array> {
+export async function openBackup(
+  text: string,
+  passphrase: string,
+  onProgress?: (p: number) => void,
+): Promise<Uint8Array> {
   const { header, ct } = readHeader(text);
   const key = await deriveKey(passphrase, header, onProgress);
   try {

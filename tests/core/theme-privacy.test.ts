@@ -3,7 +3,10 @@ import { dark, light } from '../../src/ui/theme/colors';
 import { contrastRatio } from '../../src/ui/theme/contrast';
 
 describe('theme contrast (WCAG AA ≥ 4.5:1 for text)', () => {
-  for (const [name, c] of [['dark', dark], ['light', light]] as const) {
+  for (const [name, c] of [
+    ['dark', dark],
+    ['light', light],
+  ] as const) {
     test(`${name} text tokens on bg/surface`, () => {
       for (const fg of [c.text, c.text2, c.text3, c.primary, c.success, c.danger, c.warning]) {
         expect(contrastRatio(fg, c.surface)).toBeGreaterThanOrEqual(4.5);

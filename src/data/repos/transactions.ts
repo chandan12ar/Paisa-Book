@@ -68,8 +68,15 @@ export interface TxnView {
 /** Kinds that never count as spending (money only moved). */
 export const NON_SPEND_KINDS: TxnKind[] = ['transfer', 'card_payment', 'ignored', 'lend_out', 'lend_in'];
 
+/**
+ * EMI debits live in the EMIs tab and cash-flow, not in category spending, unless the user turns on
+ * "Count EMIs as spending" (CLAUDE.md §6). Loaded at startup and changed from the Money screen.
+ */
+export const spendPolicy = { countEmis: false };
+
 export function countsAsSpend(t: Pick<TxnView, 'direction' | 'kind' | 'excludedFromSpend' | 'deletedAt'>): boolean {
-  return t.direction === 'debit' && !t.excludedFromSpend && !t.deletedAt && !NON_SPEND_KINDS.includes(t.kind);
+  if (t.direction !== 'debit' || t.excludedFromSpend || t.deletedAt || NON_SPEND_KINDS.includes(t.kind)) return false;
+  return t.kind !== 'emi' || spendPolicy.countEmis;
 }
 
 function enc(ctx: RepoCtx, id: string, col: string, v: string | null | undefined): string | null {
@@ -95,7 +102,8 @@ export function normaliseTags(tags: string[] | undefined): string[] {
 }
 
 export async function insertTxn(ctx: RepoCtx, input: TxnInput, id: string = ulid()): Promise<string> {
-  if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error('Amount must be a positive whole number of paise');
+  if (!Number.isInteger(input.amount) || input.amount <= 0)
+    throw new Error('Amount must be a positive whole number of paise');
   await ctx.db.insert(transactions).values({
     id,
     date: input.date,
@@ -124,12 +132,33 @@ export async function insertTxn(ctx: RepoCtx, input: TxnInput, id: string = ulid
   return id;
 }
 
-export async function updateTxn(ctx: RepoCtx, id: string, patch: Partial<Omit<TxnInput, 'source' | 'rawHash' | 'legacyId'>>): Promise<void> {
+export async function updateTxn(
+  ctx: RepoCtx,
+  id: string,
+  patch: Partial<Omit<TxnInput, 'source' | 'rawHash' | 'legacyId'>>,
+): Promise<void> {
   const set: Partial<Transaction> = { updatedAt: new Date().toISOString() };
-  for (const k of ['date', 'time', 'amount', 'direction', 'kind', 'accountId', 'merchantId', 'categoryId', 'payMethod', 'splitGroupId', 'linkedTxnId', 'emiInstalmentId', 'confidence', 'reviewStatus', 'excludedFromSpend'] as const) {
+  for (const k of [
+    'date',
+    'time',
+    'amount',
+    'direction',
+    'kind',
+    'accountId',
+    'merchantId',
+    'categoryId',
+    'payMethod',
+    'splitGroupId',
+    'linkedTxnId',
+    'emiInstalmentId',
+    'confidence',
+    'reviewStatus',
+    'excludedFromSpend',
+  ] as const) {
     if (patch[k] !== undefined) (set as Record<string, unknown>)[k] = patch[k];
   }
-  if (patch.amount !== undefined && (!Number.isInteger(patch.amount) || patch.amount <= 0)) throw new Error('Amount must be a positive whole number of paise');
+  if (patch.amount !== undefined && (!Number.isInteger(patch.amount) || patch.amount <= 0))
+    throw new Error('Amount must be a positive whole number of paise');
   if (patch.note !== undefined) set.note = enc(ctx, id, 'note', patch.note);
   if (patch.merchantRaw !== undefined) set.merchantRaw = enc(ctx, id, 'merchantRaw', patch.merchantRaw);
   if (patch.reference !== undefined) set.reference = enc(ctx, id, 'reference', patch.reference);
@@ -147,7 +176,10 @@ export async function restoreTxn(ctx: RepoCtx, id: string): Promise<void> {
 }
 
 async function toViews(ctx: RepoCtx, rows: Transaction[]): Promise<TxnView[]> {
-  const merchants = await getMerchants(ctx, rows.map((r) => r.merchantId).filter((x): x is string => !!x));
+  const merchants = await getMerchants(
+    ctx,
+    rows.map((r) => r.merchantId).filter((x): x is string => !!x),
+  );
   return rows.map((r) => {
     const m = r.merchantId ? merchants.get(r.merchantId) : undefined;
     return {
@@ -249,12 +281,20 @@ export async function recentLedger(ctx: RepoCtx, since: string): Promise<LedgerR
 }
 
 export async function txnHashes(ctx: RepoCtx): Promise<Set<string>> {
-  const rows = await ctx.db.select({ h: transactions.rawHash }).from(transactions).where(isNotNull(transactions.rawHash)).all();
+  const rows = await ctx.db
+    .select({ h: transactions.rawHash })
+    .from(transactions)
+    .where(isNotNull(transactions.rawHash))
+    .all();
   return new Set(rows.map((r) => r.h!));
 }
 
 export async function legacyIds(ctx: RepoCtx): Promise<Set<string>> {
-  const rows = await ctx.db.select({ l: transactions.legacyId }).from(transactions).where(isNotNull(transactions.legacyId)).all();
+  const rows = await ctx.db
+    .select({ l: transactions.legacyId })
+    .from(transactions)
+    .where(isNotNull(transactions.legacyId))
+    .all();
   return new Set(rows.map((r) => r.l!));
 }
 
@@ -277,7 +317,12 @@ export async function splitTxn(ctx: RepoCtx, id: string, parts: SplitPart[]): Pr
   if (parts.some((p) => !Number.isInteger(p.amount) || p.amount <= 0)) throw new Error('Every part needs an amount');
   const group = t.splitGroupId ?? ulid();
   const [first, ...rest] = parts;
-  await updateTxn(ctx, id, { amount: first!.amount, categoryId: first!.categoryId, note: first!.note ?? t.note, splitGroupId: group });
+  await updateTxn(ctx, id, {
+    amount: first!.amount,
+    categoryId: first!.categoryId,
+    note: first!.note ?? t.note,
+    splitGroupId: group,
+  });
   const ids = [id];
   for (const p of rest) {
     ids.push(

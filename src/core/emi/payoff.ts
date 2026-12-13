@@ -60,7 +60,13 @@ export function payoffSummary(
 }
 
 /** "Prepay ₹X now → save ₹Y interest, finish Z months early" (same EMI, shorter tenure). */
-export function prepaySaving(principal: number, ratePct: number, emi: number, paidCount: number, prepay: number): { interestSaved: number; monthsSaved: number } {
+export function prepaySaving(
+  principal: number,
+  ratePct: number,
+  emi: number,
+  paidCount: number,
+  prepay: number,
+): { interestSaved: number; monthsSaved: number } {
   const rows = amortise(principal, ratePct, emi);
   const bal = paidCount === 0 ? principal : (rows[paidCount - 1]?.balance ?? 0);
   const before = rows.slice(paidCount);

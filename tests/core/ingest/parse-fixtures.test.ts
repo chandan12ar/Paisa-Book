@@ -19,7 +19,8 @@ const KEYMAP: Record<string, string> = {
 function actualFor(f: Fixture): Record<string, unknown> {
   const a = analyse(f.text, RECEIVED_AT, f.sender);
   const out: Record<string, unknown> = { class: a.cls };
-  for (const [k, field] of Object.entries(KEYMAP)) out[k] = a.parsed ? (a.parsed as unknown as Record<string, unknown>)[field] : undefined;
+  for (const [k, field] of Object.entries(KEYMAP))
+    out[k] = a.parsed ? (a.parsed as unknown as Record<string, unknown>)[field] : undefined;
   out.bal = a.parsed?.availableBalancePaise ?? a.balance?.balancePaise ?? null;
   if (a.balance) out.last4 = a.balance.accountLast4;
   return out;
@@ -38,7 +39,8 @@ const real = loadAll(path.join(FIXTURE_DIR, 'real'));
 describe('SMS fixtures', () => {
   test('there are at least 15 per bank profile and 40 generic', () => {
     const count = (file: string) => fixtures.filter((f) => f.file === file).length;
-    for (const bank of ['unionbank', 'icici', 'hdfc', 'sbi', 'axis', 'kotak', 'phonepe']) expect(count(`${bank}.txt`)).toBeGreaterThanOrEqual(15);
+    for (const bank of ['unionbank', 'icici', 'hdfc', 'sbi', 'axis', 'kotak', 'phonepe'])
+      expect(count(`${bank}.txt`)).toBeGreaterThanOrEqual(15);
     expect(count('generic.txt')).toBeGreaterThanOrEqual(40);
   });
 

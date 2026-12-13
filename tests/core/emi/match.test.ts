@@ -18,7 +18,11 @@ describe('EMI matching score table', () => {
     expect(scoreMatch(debit({ payMethod: 'upi', accountId: 'acc_other' }), obl(), inst())).toBe(80);
   });
   it('amount alone (50) is not enough', () => {
-    expect(matchDebit(debit({ text: 'someone', payMethod: 'upi', accountId: null }), [{ obligation: obl(), instalment: inst() }])).toEqual({ kind: 'none' });
+    expect(
+      matchDebit(debit({ text: 'someone', payMethod: 'upi', accountId: null }), [
+        { obligation: obl(), instalment: inst() },
+      ]),
+    ).toEqual({ kind: 'none' });
   });
   it('default keywords drop filler words', () => {
     expect(defaultKeywords('Bike loan', 'Bajaj Finance Ltd')).toEqual(['bajaj', 'finance', 'bike']);
@@ -29,7 +33,13 @@ describe('Double debit (the Dec-2026 scenario)', () => {
   it('manual UPI payment then NACH the same day → second is double', () => {
     const o = obl();
     const i = inst();
-    const upi = debit({ id: 'upi', time: '12:37', payMethod: 'upi', text: 'Paid to Snapmint via PhonePe', reference: 'TEST0002' });
+    const upi = debit({
+      id: 'upi',
+      time: '12:37',
+      payMethod: 'upi',
+      text: 'Paid to Snapmint via PhonePe',
+      reference: 'TEST0002',
+    });
     const first = matchDebit(upi, [{ obligation: o, instalment: i }]);
     expect(first.kind).toBe('paid');
     const paid = { ...i, status: 'paid' as const, paidTxnIds: ['upi'] };
@@ -42,8 +52,14 @@ describe('Double debit (the Dec-2026 scenario)', () => {
     expect(matchDebit(debit(), [{ obligation: obl(), instalment: paid }]).kind).toBe('none');
   });
   it('two different obligations scoring the same is ambiguous', () => {
-    const a = { obligation: obl({ id: 'a', name: 'Alpha', lender: null, matchKeywords: ['snapmint'] }), instalment: inst({ id: 'ia', obligationId: 'a' }) };
-    const b = { obligation: obl({ id: 'b', name: 'Beta', lender: null, matchKeywords: ['snapmint'] }), instalment: inst({ id: 'ib', obligationId: 'b' }) };
+    const a = {
+      obligation: obl({ id: 'a', name: 'Alpha', lender: null, matchKeywords: ['snapmint'] }),
+      instalment: inst({ id: 'ia', obligationId: 'a' }),
+    };
+    const b = {
+      obligation: obl({ id: 'b', name: 'Beta', lender: null, matchKeywords: ['snapmint'] }),
+      instalment: inst({ id: 'ib', obligationId: 'b' }),
+    };
     expect(matchDebit(debit(), [a, b]).kind).toBe('ambiguous');
   });
   it('prefers the earliest open month of the same obligation', () => {

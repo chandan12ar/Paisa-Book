@@ -1,4 +1,11 @@
-import { formatINR, formatINRCompact, groupIndian, parseAmountToPaise, rupeesToPaise, spokenINR } from '../../src/core/money';
+import {
+  formatINR,
+  formatINRCompact,
+  groupIndian,
+  parseAmountToPaise,
+  rupeesToPaise,
+  spokenINR,
+} from '../../src/core/money';
 
 describe('money', () => {
   test('parses amounts in many shapes', () => {

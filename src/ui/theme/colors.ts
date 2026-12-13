@@ -14,6 +14,10 @@ export interface ColorTokens {
   success: string;
   warning: string;
   danger: string;
+  /** Fill behind white text on destructive buttons (4.5:1 in both modes). */
+  dangerFill: string;
+  /** Edges of text fields and other controls (3:1 against their fill, WCAG 1.4.11). */
+  fieldBorder: string;
   info: string;
 }
 
@@ -25,12 +29,14 @@ export const dark: ColorTokens = {
   text: '#F5F5F7',
   text2: '#A1A1A6',
   text3: '#8E8E93',
-  primary: '#7C6CFF',
+  primary: '#8B7DFF',
   primaryFill: '#6B5BFF',
   onPrimary: '#FFFFFF',
   success: '#30D158',
   warning: '#FFD60A',
   danger: '#FF453A',
+  dangerFill: '#D93A30',
+  fieldBorder: '#7C7C80',
   info: '#64D2FF',
 };
 
@@ -48,5 +54,7 @@ export const light: ColorTokens = {
   success: '#1B7A33',
   warning: '#B25000',
   danger: '#D70015',
+  dangerFill: '#D70015',
+  fieldBorder: '#8A8A8E',
   info: '#0071A4',
 };

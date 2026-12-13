@@ -21,7 +21,18 @@ export interface StsDue {
 }
 
 export type SafeToSpend =
-  | { status: 'ok'; perDay: number; pool: number; balances: number; dues: number; savings: number; days: number; until: ISODate; basedOn: string; unknownDues: number }
+  | {
+      status: 'ok';
+      perDay: number;
+      pool: number;
+      balances: number;
+      dues: number;
+      savings: number;
+      days: number;
+      until: ISODate;
+      basedOn: string;
+      unknownDues: number;
+    }
   | { status: 'no_balance' };
 
 export function endOfMonth(today: ISODate): ISODate {
@@ -37,10 +48,16 @@ export function safeToSpend(input: {
   nextSalary: ISODate | null;
   savingsGoalLeft: number;
 }): SafeToSpend {
-  const usable = input.accounts.filter((a) => a.isOwn && !a.archived && (a.type === 'savings' || a.type === 'current') && a.lastBalance != null);
+  const usable = input.accounts.filter(
+    (a) => a.isOwn && !a.archived && (a.type === 'savings' || a.type === 'current') && a.lastBalance != null,
+  );
   if (usable.length === 0) return { status: 'no_balance' };
   const balances = usable.reduce((s, a) => s + (a.lastBalance ?? 0), 0);
-  const basedOn = usable.map((a) => a.lastBalanceAt ?? '').filter(Boolean).sort()[0] ?? input.today;
+  const basedOn =
+    usable
+      .map((a) => a.lastBalanceAt ?? '')
+      .filter(Boolean)
+      .sort()[0] ?? input.today;
   const until = input.nextSalary ?? endOfMonth(input.today);
   // Due on payday itself is covered by the salary only if it lands first; be cautious and count it.
   const inWindow = input.dues.filter((d) => d.open && d.dueDate >= input.today && d.dueDate <= until);
@@ -49,5 +66,16 @@ export function safeToSpend(input: {
   const savings = Math.max(0, input.savingsGoalLeft);
   const days = Math.max(1, diffDays(input.today, until));
   const pool = balances - dues - savings;
-  return { status: 'ok', perDay: Math.max(0, Math.floor(pool / days)), pool, balances, dues, savings, days, until, basedOn, unknownDues };
+  return {
+    status: 'ok',
+    perDay: Math.max(0, Math.floor(pool / days)),
+    pool,
+    balances,
+    dues,
+    savings,
+    days,
+    until,
+    basedOn,
+    unknownDues,
+  };
 }

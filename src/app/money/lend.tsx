@@ -39,9 +39,20 @@ export default function NewLend() {
     if (e.person || e.amount) return;
     setSaving(true);
     try {
-      await addLend(appCtx(), { person, direction, amount: p!, date: today, dueDate: due == null ? null : addDays(today, due), note: note || null });
+      await addLend(appCtx(), {
+        person,
+        direction,
+        amount: p!,
+        date: today,
+        dueDate: due == null ? null : addDays(today, due),
+        note: note || null,
+      });
       notifyDataChanged();
-      showToast(direction === 'out' ? `${person.trim()} owes you ${formatINR(p!)}` : `You owe ${person.trim()} ${formatINR(p!)}`);
+      showToast(
+        direction === 'out'
+          ? `${person.trim()} owes you ${formatINR(p!)}`
+          : `You owe ${person.trim()} ${formatINR(p!)}`,
+      );
       router.back();
     } catch (err) {
       safeLog('lend save', String(err));
@@ -53,7 +64,10 @@ export default function NewLend() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <Segmented
           value={direction}
           onChange={(v) => setDirection(v as 'out' | 'in')}
@@ -63,8 +77,22 @@ export default function NewLend() {
           ]}
           accessibilityLabel="Lent or borrowed"
         />
-        <TextField label={direction === 'out' ? 'Lent to' : 'Borrowed from'} value={person} onChangeText={setPerson} error={errors.person} autoCapitalize="words" placeholder="Name" />
-        <TextField label="Amount" value={amount} onChangeText={setAmount} error={errors.amount} keyboardType="decimal-pad" placeholder="₹" />
+        <TextField
+          label={direction === 'out' ? 'Lent to' : 'Borrowed from'}
+          value={person}
+          onChangeText={setPerson}
+          error={errors.person}
+          autoCapitalize="words"
+          placeholder="Name"
+        />
+        <TextField
+          label="Amount"
+          value={amount}
+          onChangeText={setAmount}
+          error={errors.amount}
+          keyboardType="decimal-pad"
+          placeholder="₹"
+        />
         <SectionHeader title="Pay back by" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
           {DUE.map((d) => (

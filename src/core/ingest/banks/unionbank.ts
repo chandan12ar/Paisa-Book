@@ -12,9 +12,14 @@ export const unionbank: BankProfile = {
   nameHints: /union\s*bank/i,
   patterns: [
     (t) => {
-      const m = /a\/c\s*[*x]*(\d{3,6})\s*(?:is\s*)?(debited|credited)\s*(?:for|with|by)\s*rs\.?\s*:?\s*([\d,]+(?:\.\d{1,2})?)/i.exec(t);
+      const m =
+        /a\/c\s*[*x]*(\d{3,6})\s*(?:is\s*)?(debited|credited)\s*(?:for|with|by)\s*rs\.?\s*:?\s*([\d,]+(?:\.\d{1,2})?)/i.exec(
+          t,
+        );
       if (!m) return null;
-      const by = /\bby\s+(?!rs\b)(?!mob\s*bk)([A-Za-z][\w .&'-]{1,40}?)(?=\s+ref\b|\s+avl|\.|,|$)/i.exec(t.slice(m.index + m[0].length));
+      const by = /\bby\s+(?!rs\b)(?!mob\s*bk)([A-Za-z][\w .&'-]{1,40}?)(?=\s+ref\b|\s+avl|\.|,|$)/i.exec(
+        t.slice(m.index + m[0].length),
+      );
       const toAc = /credited\s+to\s+a\/c\s*[*x]*(\d{3,6})/i.exec(t);
       return compact({
         amountPaise: amt(m[3]),

@@ -66,7 +66,12 @@ export function istAt(date: ISODate, hhmm: string): Date {
 }
 
 function istHHMM(d: Date): string {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }).format(d);
+  return new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Kolkata',
+  }).format(d);
 }
 function istDate(d: Date): ISODate {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
@@ -85,7 +90,12 @@ export function outOfQuiet(at: Date, prefs: Pick<NotifyPrefs, 'quietStart' | 'qu
 const money = (paise: number | null, hide: boolean) => (paise == null ? '' : hide ? '' : ` ${formatINR(paise)}`);
 const auto = (m: DueReminderInput['mandate']) => m !== 'manual';
 
-export function dueReminderText(r: DueReminderInput, daysBefore: number, hide: boolean, now: Date): { title: string; body: string } {
+export function dueReminderText(
+  r: DueReminderInput,
+  daysBefore: number,
+  hide: boolean,
+  now: Date,
+): { title: string; body: string } {
   const amt = money(r.amount, hide);
   const acc = r.accountLabel ? ` from ${r.accountLabel}` : '';
   if (hide) {
@@ -93,11 +103,19 @@ export function dueReminderText(r: DueReminderInput, daysBefore: number, hide: b
     return { title: `EMI due ${when}`, body: 'Open Kharcha to see which one.' };
   }
   if (daysBefore === 0) {
-    const body = [r.accountLabel ? `From ${r.accountLabel}.` : '', auto(r.mandate) ? "On AutoPay, so don't pay it manually." : 'Pay it today.'].filter(Boolean).join(' ');
+    const body = [
+      r.accountLabel ? `From ${r.accountLabel}.` : '',
+      auto(r.mandate) ? "On AutoPay, so don't pay it manually." : 'Pay it today.',
+    ]
+      .filter(Boolean)
+      .join(' ');
     return { title: `Due today: ${r.name}${amt}`, body };
   }
   if (daysBefore === 1) {
-    return { title: `Tomorrow:${amt} ${r.name}${acc}`, body: auto(r.mandate) ? "On AutoPay, don't pay it manually." : 'Pay it today or tomorrow.' };
+    return {
+      title: `Tomorrow:${amt} ${r.name}${acc}`,
+      body: auto(r.mandate) ? "On AutoPay, don't pay it manually." : 'Pay it today or tomorrow.',
+    };
   }
   return {
     title: `${r.name} EMI${amt} due ${dayLabel(r.dueDate, now)}`,
@@ -130,7 +148,9 @@ export function buildPlan(input: PlanInput): PlannedNote[] {
         key: `shortfall:${s.accountId}:${s.firstDue}`,
         at: istAt(addDays(s.firstDue, -1), '09:00'),
         title: hide ? 'Top up an account before an EMI' : `Keep ${formatINR(s.short)} more in ${s.accountLabel}`,
-        body: hide ? 'Open Kharcha to see which one.' : `By ${formatDateShort(s.firstDue)} for ${s.count === 1 ? '1 EMI' : `${s.count} EMIs`}.`,
+        body: hide
+          ? 'Open Kharcha to see which one.'
+          : `By ${formatDateShort(s.firstDue)} for ${s.count === 1 ? '1 EMI' : `${s.count} EMIs`}.`,
         priority: 1,
         url: '/emis',
       });
@@ -141,7 +161,13 @@ export function buildPlan(input: PlanInput): PlannedNote[] {
     for (const d of input.dues) {
       for (const before of [...new Set(d.remindDays)].sort((a, b) => a - b)) {
         const text = dueReminderText(d, before, hide, istAt(addDays(d.dueDate, -before), '09:00'));
-        push({ key: `due:${d.instalmentId}:T-${before}`, at: istAt(addDays(d.dueDate, -before), '09:00'), ...text, priority: before === 0 ? 2 : before === 1 ? 3 : 4, url: '/emis' });
+        push({
+          key: `due:${d.instalmentId}:T-${before}`,
+          at: istAt(addDays(d.dueDate, -before), '09:00'),
+          ...text,
+          priority: before === 0 ? 2 : before === 1 ? 3 : 4,
+          url: '/emis',
+        });
       }
       if (auto(d.mandate)) {
         push({
@@ -160,7 +186,14 @@ export function buildPlan(input: PlanInput): PlannedNote[] {
     // next Sundays at 20:00
     for (let d = today; d <= until; d = addDays(d, 1)) {
       if (new Date(`${d}T12:00:00+05:30`).getUTCDay() !== 0) continue;
-      push({ key: `weekly:${d}`, at: istAt(d, '20:00'), title: 'Your week in money', body: 'A 1-minute look at what went out and what is coming.', priority: 5, url: '/weekly' });
+      push({
+        key: `weekly:${d}`,
+        at: istAt(d, '20:00'),
+        title: 'Your week in money',
+        body: 'A 1-minute look at what went out and what is coming.',
+        priority: 5,
+        url: '/weekly',
+      });
     }
   }
 
@@ -179,18 +212,32 @@ export interface ImmediateAlert {
   url: string;
 }
 
-export function doubleAlert(a: { instalmentId: string; name: string; amount: number | null; times: { time: string | null; channel: string }[]; accountLabel: string | null }, hide: boolean): ImmediateAlert {
+export function doubleAlert(
+  a: {
+    instalmentId: string;
+    name: string;
+    amount: number | null;
+    times: { time: string | null; channel: string }[];
+    accountLabel: string | null;
+  },
+  hide: boolean,
+): ImmediateAlert {
   const how = a.times.map((t) => [t.time, t.channel].filter(Boolean).join(' ')).join(', ');
   return {
     key: `double:${a.instalmentId}`,
     type: 'double',
     title: hide ? 'Possible double EMI' : `Possible double EMI: ${a.name}${money(a.amount, false)} taken twice`,
-    body: hide ? 'Tap for details and a dispute note.' : `${how}${a.accountLabel ? ` · ${a.accountLabel}` : ''}. Tap for a dispute note.`,
+    body: hide
+      ? 'Tap for details and a dispute note.'
+      : `${how}${a.accountLabel ? ` · ${a.accountLabel}` : ''}. Tap for a dispute note.`,
     url: '/emis',
   };
 }
 
-export function missedAlert(a: { instalmentId: string; name: string; dueDate: ISODate }, hide: boolean): ImmediateAlert {
+export function missedAlert(
+  a: { instalmentId: string; name: string; dueDate: ISODate },
+  hide: boolean,
+): ImmediateAlert {
   return {
     key: `missed:${a.instalmentId}`,
     type: 'missed',
@@ -200,6 +247,15 @@ export function missedAlert(a: { instalmentId: string; name: string; dueDate: IS
   };
 }
 
-export function paidAlert(a: { instalmentId: string; name: string; amount: number | null }, hide: boolean): ImmediateAlert {
-  return { key: `paid:${a.instalmentId}`, type: 'paid', title: `${a.name}${money(a.amount, hide)} paid ✓`, body: hide ? 'EMI paid.' : 'Matched to the debit message.', url: '/emis' };
+export function paidAlert(
+  a: { instalmentId: string; name: string; amount: number | null },
+  hide: boolean,
+): ImmediateAlert {
+  return {
+    key: `paid:${a.instalmentId}`,
+    type: 'paid',
+    title: `${a.name}${money(a.amount, hide)} paid ✓`,
+    body: hide ? 'EMI paid.' : 'Matched to the debit message.',
+    url: '/emis',
+  };
 }

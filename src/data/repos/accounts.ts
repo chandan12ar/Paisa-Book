@@ -74,7 +74,11 @@ export async function getAccount(ctx: RepoCtx, id: string): Promise<AccountView 
   return r ? view(ctx, r) : null;
 }
 
-export async function createAccount(ctx: RepoCtx, input: AccountInput, opts: { pending?: boolean } = {}): Promise<string> {
+export async function createAccount(
+  ctx: RepoCtx,
+  input: AccountInput,
+  opts: { pending?: boolean } = {},
+): Promise<string> {
   const id = ulid();
   const name = input.name.trim() || accountLabel(input.bank, input.last4 ?? null);
   await ctx.db.insert(accounts).values({
@@ -91,11 +95,20 @@ export async function createAccount(ctx: RepoCtx, input: AccountInput, opts: { p
 }
 
 /** Account first seen in a bank message: named "ICICI ••4321" and flagged so the user can confirm it. */
-export async function createPendingAccount(ctx: RepoCtx, last4: string, bank: string, type: AccountType): Promise<string> {
+export async function createPendingAccount(
+  ctx: RepoCtx,
+  last4: string,
+  bank: string,
+  type: AccountType,
+): Promise<string> {
   return createAccount(ctx, { name: accountLabel(bank, last4), bank, last4, type }, { pending: true });
 }
 
-export async function updateAccount(ctx: RepoCtx, id: string, patch: Partial<AccountInput> & { pending?: boolean; sortOrder?: number }): Promise<void> {
+export async function updateAccount(
+  ctx: RepoCtx,
+  id: string,
+  patch: Partial<AccountInput> & { pending?: boolean; sortOrder?: number },
+): Promise<void> {
   const set: Partial<Row> = { updatedAt: new Date().toISOString() };
   if (patch.name != null) set.name = encryptField(ctx.keys.dataKey, 'accounts', 'name', id, patch.name.trim());
   if (patch.bank != null) set.bank = patch.bank;
@@ -114,7 +127,11 @@ export async function archiveAccount(ctx: RepoCtx, id: string, archived = true):
 
 /** Store the newest known balance; an older message never overwrites a newer balance. */
 export async function setBalance(ctx: RepoCtx, id: string, paise: number, at: string): Promise<boolean> {
-  const r = await ctx.db.select({ at: accounts.lastBalanceAt }).from(accounts).where(and(eq(accounts.id, id))).get();
+  const r = await ctx.db
+    .select({ at: accounts.lastBalanceAt })
+    .from(accounts)
+    .where(and(eq(accounts.id, id)))
+    .get();
   if (!r) return false;
   if (r.at && r.at > at) return false;
   await ctx.db.update(accounts).set({ lastBalance: paise, lastBalanceAt: at }).where(eq(accounts.id, id));

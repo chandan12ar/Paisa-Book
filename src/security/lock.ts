@@ -22,7 +22,11 @@ export async function authenticate(): Promise<boolean> {
 }
 
 /** Pure helper: should we lock again after coming back from the background? */
-export function shouldRelock(backgroundedAt: number | null, now: number, timeoutSeconds: number = DEFAULTS.lockTimeoutSeconds): boolean {
+export function shouldRelock(
+  backgroundedAt: number | null,
+  now: number,
+  timeoutSeconds: number = DEFAULTS.lockTimeoutSeconds,
+): boolean {
   if (backgroundedAt == null) return false;
   return now - backgroundedAt >= timeoutSeconds * 1000;
 }

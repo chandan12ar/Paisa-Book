@@ -4,7 +4,14 @@
  */
 import { rawHash } from '../hash';
 import { analyse } from './analyse';
-import { findMerge, findPossibleDuplicate, findRefundOriginal, findTransferPair, type Candidate, type LedgerRow } from './match';
+import {
+  findMerge,
+  findPossibleDuplicate,
+  findRefundOriginal,
+  findTransferPair,
+  type Candidate,
+  type LedgerRow,
+} from './match';
 import {
   guessIsPerson,
   looksLikeCardPayment,
@@ -61,7 +68,10 @@ export interface TxnDraft {
   bank: BankId | null;
 }
 
-export type AccountDecision = { kind: 'existing'; id: string } | { kind: 'pending'; last4: string; bank: string; type: AccountType } | { kind: 'none' };
+export type AccountDecision =
+  | { kind: 'existing'; id: string }
+  | { kind: 'pending'; last4: string; bank: string; type: AccountType }
+  | { kind: 'none' };
 
 export type PipelineResult =
   | { status: 'duplicate'; rawHash: string }
@@ -105,9 +115,21 @@ function resolveAccount(
   if (last4) {
     const acc = pick(last4);
     if (acc) return { kind: 'existing', id: acc.id };
-    if (direction === 'debit' || bank) return { kind: 'pending', last4, bank: bank && bank !== 'generic' && bank !== 'phonepe' ? bank : 'other', type: 'savings' };
+    if (direction === 'debit' || bank)
+      return {
+        kind: 'pending',
+        last4,
+        bank: bank && bank !== 'generic' && bank !== 'phonepe' ? bank : 'other',
+        type: 'savings',
+      };
   }
-  if (cardLast4) return { kind: 'pending', last4: cardLast4, bank: bank && bank !== 'generic' ? bank : 'other', type: 'credit_card' };
+  if (cardLast4)
+    return {
+      kind: 'pending',
+      last4: cardLast4,
+      bank: bank && bank !== 'generic' ? bank : 'other',
+      type: 'credit_card',
+    };
   return { kind: 'none' };
 }
 
@@ -130,7 +152,9 @@ export function runPipeline(input: PipelineInput, ctx: PipelineContext): Pipelin
       return {
         status: 'balance',
         rawHash: hash,
-        account: a.balance!.accountLast4 ? resolveAccount(ctx.accounts, a.balance!.accountLast4, null, null, 'credit') : { kind: 'none' },
+        account: a.balance!.accountLast4
+          ? resolveAccount(ctx.accounts, a.balance!.accountLast4, null, null, 'credit')
+          : { kind: 'none' },
         balancePaise: a.balance!.balancePaise,
         at: input.receivedAt,
       };
@@ -145,7 +169,10 @@ export function runPipeline(input: PipelineInput, ctx: PipelineContext): Pipelin
 
   let kind: TxnKind = p.direction === 'debit' ? 'expense' : 'income';
   if (a.cls === 'refund') kind = 'refund';
-  if ((p.direction === 'debit' && looksLikeCardPayment(input.text)) || (p.direction === 'credit' && accountType === 'credit_card' && kind !== 'refund')) {
+  if (
+    (p.direction === 'debit' && looksLikeCardPayment(input.text)) ||
+    (p.direction === 'credit' && accountType === 'credit_card' && kind !== 'refund')
+  ) {
     kind = 'card_payment';
   }
 
@@ -196,7 +223,10 @@ export function runPipeline(input: PipelineInput, ctx: PipelineContext): Pipelin
     transferWithId: transfer?.id ?? null,
     refundOfId: refundOf?.id ?? null,
     possibleDuplicateOfId: dup?.id ?? null,
-    balance: p.availableBalancePaise != null && account.kind !== 'none' && p.cardLast4 == null ? { paise: p.availableBalancePaise, at: input.receivedAt } : null,
+    balance:
+      p.availableBalancePaise != null && account.kind !== 'none' && p.cardLast4 == null
+        ? { paise: p.availableBalancePaise, at: input.receivedAt }
+        : null,
     salaryLike: looksLikeSalary(input.text, p),
     notes,
   };

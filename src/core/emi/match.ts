@@ -13,7 +13,20 @@ export interface Candidate {
 
 /** Words a lender/obligation name contributes as default match keywords ("Bajaj Finance Ltd" → bajaj, finance). */
 export function defaultKeywords(name: string, lender: string | null): string[] {
-  const stop = new Set(['ltd', 'limited', 'pvt', 'private', 'the', 'and', 'emi', 'loan', 'india', 'bank', 'co', 'services']);
+  const stop = new Set([
+    'ltd',
+    'limited',
+    'pvt',
+    'private',
+    'the',
+    'and',
+    'emi',
+    'loan',
+    'india',
+    'bank',
+    'co',
+    'services',
+  ]);
   const words = `${lender ?? ''} ${name}`
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -34,7 +47,11 @@ export function scoreMatch(d: DebitCore, o: ObligationCore, i: InstalmentCore): 
   const text = d.text.toLowerCase();
   const kws = o.matchKeywords.length ? o.matchKeywords : defaultKeywords(o.name, o.lender);
   if (kws.some((k) => k && text.includes(k.toLowerCase()))) score += 30;
-  if (o.mandate !== 'manual' && (d.payMethod === 'nach' || (o.mandate === 'si_card' && d.payMethod === 'card'))) score += 15;
+  const autoChannel =
+    d.payMethod === 'nach' ||
+    (o.mandate === 'si_card' && d.payMethod === 'card') ||
+    (o.mandate === 'upi_autopay' && d.payMethod === 'upi');
+  if (o.mandate !== 'manual' && autoChannel) score += 15;
   if (o.debitAccountId && d.accountId === o.debitAccountId) score += 15;
   return score;
 }
@@ -55,7 +72,9 @@ export function matchDebit(d: DebitCore, candidates: Candidate[]): MatchResult {
     .map((c) => ({ c, s: scoreMatch(d, c.obligation, c.instalment) }))
     .filter((x): x is { c: Candidate; s: number } => x.s != null && x.s >= MATCH_THRESHOLD);
   const open = scored.filter((x) => ['upcoming', 'due', 'missed'].includes(x.c.instalment.status));
-  const pool = open.length ? open : scored.filter((x) => x.c.instalment.status === 'paid' || x.c.instalment.status === 'double_debited');
+  const pool = open.length
+    ? open
+    : scored.filter((x) => x.c.instalment.status === 'paid' || x.c.instalment.status === 'double_debited');
   if (!pool.length) return { kind: 'none' };
   const best = Math.max(...pool.map((x) => x.s));
   const top = pool.filter((x) => x.s === best);
@@ -66,7 +85,9 @@ export function matchDebit(d: DebitCore, candidates: Candidate[]): MatchResult {
     top.sort((a, b) => a.c.instalment.dueDate.localeCompare(b.c.instalment.dueDate));
   }
   const pick = top[0]!;
-  return open.length ? { kind: 'paid', candidate: pick.c, score: best } : { kind: 'double', candidate: pick.c, score: best };
+  return open.length
+    ? { kind: 'paid', candidate: pick.c, score: best }
+    : { kind: 'double', candidate: pick.c, score: best };
 }
 
 /** Generic duplicate guard (non-EMI): same merchant text, same amount, within 10 minutes, different references. */

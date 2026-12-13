@@ -37,9 +37,14 @@ export async function logInbox(ctx: RepoCtx, input: InboxLogInput): Promise<void
     .onConflictDoNothing();
 }
 
+/** Hashes already handled. Failed ('error') messages are left out so they can be retried. */
 export async function inboxHashes(ctx: RepoCtx): Promise<Set<string>> {
-  const rows = await ctx.db.select({ h: inboxMessages.rawHash }).from(inboxMessages).all();
-  return new Set(rows.map((r) => r.h));
+  const rows = await ctx.db.select({ h: inboxMessages.rawHash, st: inboxMessages.status }).from(inboxMessages).all();
+  return new Set(rows.filter((r) => r.st !== 'error').map((r) => r.h));
+}
+
+export async function clearInboxError(ctx: RepoCtx, hash: string): Promise<void> {
+  await ctx.db.delete(inboxMessages).where(and(eq(inboxMessages.rawHash, hash), eq(inboxMessages.status, 'error')));
 }
 
 export interface InboxView {
@@ -73,10 +78,18 @@ export async function listInbox(ctx: RepoCtx, status?: InboxStatus, limit = 200)
 
 /** Dismiss an unrecognised message: keep the hash (so it isn't re-imported), drop the text. */
 export async function dismissInbox(ctx: RepoCtx, id: string): Promise<void> {
-  await ctx.db.update(inboxMessages).set({ status: 'ignored', textEnc: null, reason: 'dismissed' }).where(eq(inboxMessages.id, id));
+  await ctx.db
+    .update(inboxMessages)
+    .set({ status: 'ignored', textEnc: null, reason: 'dismissed' })
+    .where(eq(inboxMessages.id, id));
 }
 
 export async function lastInboxAt(ctx: RepoCtx): Promise<string | null> {
-  const r = await ctx.db.select({ at: inboxMessages.receivedAt }).from(inboxMessages).orderBy(desc(inboxMessages.receivedAt)).limit(1).get();
+  const r = await ctx.db
+    .select({ at: inboxMessages.receivedAt })
+    .from(inboxMessages)
+    .orderBy(desc(inboxMessages.receivedAt))
+    .limit(1)
+    .get();
   return r?.at ?? null;
 }

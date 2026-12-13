@@ -1,4 +1,10 @@
-import { addMonths, dueDateFor, missingInstalments, scheduleDueDates, timeStatus } from '../../../src/core/emi/schedule';
+import {
+  addMonths,
+  dueDateFor,
+  missingInstalments,
+  scheduleDueDates,
+  timeStatus,
+} from '../../../src/core/emi/schedule';
 import { obl } from './fixtures';
 
 describe('EMI schedule', () => {
@@ -13,16 +19,31 @@ describe('EMI schedule', () => {
     expect(addMonths('2027-01', -1)).toBe('2026-12');
   });
   it('generates up to total instalments', () => {
-    expect(scheduleDueDates(obl(), '2026-12-13')).toEqual(['2026-10-03', '2026-11-03', '2026-12-03', '2027-01-03', '2027-02-03', '2027-03-03']);
+    expect(scheduleDueDates(obl(), '2026-12-13')).toEqual([
+      '2026-10-03',
+      '2026-11-03',
+      '2026-12-03',
+      '2027-01-03',
+      '2027-02-03',
+      '2027-03-03',
+    ]);
   });
   it('open-ended obligations stop at today + 12 months, and end dates cut', () => {
     expect(scheduleDueDates(obl({ totalInstalments: null }), '2026-12-13')).toHaveLength(15); // Oct 2026 … Dec 2027
-    expect(scheduleDueDates(obl({ totalInstalments: null, endDate: '2027-01-02' }), '2026-12-13').at(-1)).toBe('2026-12-03');
+    expect(scheduleDueDates(obl({ totalInstalments: null, endDate: '2027-01-02' }), '2026-12-13').at(-1)).toBe(
+      '2026-12-03',
+    );
   });
   it('is idempotent', () => {
     const o = obl();
     const first = missingInstalments(o, [], '2026-12-13');
-    expect(missingInstalments(o, first.map((x) => x.dueDate), '2026-12-13')).toEqual([]);
+    expect(
+      missingInstalments(
+        o,
+        first.map((x) => x.dueDate),
+        '2026-12-13',
+      ),
+    ).toEqual([]);
   });
   it('moves upcoming → due → missed after grace, never touches paid', () => {
     const i = { dueDate: '2026-12-03', status: 'upcoming' as const };

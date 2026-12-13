@@ -14,13 +14,33 @@ describe('home money', () => {
     await setBalance(ctx, acc, 3000000, '2026-12-12T04:00:00Z');
     await addIncomeSource(ctx, { name: 'Salary', expectedDay: 1, amount: null });
     await createObligation(ctx, {
-      type: 'emi', name: 'Bike loan', lender: 'TEST Bank', amount: 300000, dueDay: 15, debitAccountId: acc, mandate: 'nach',
-      startDate: '2026-12-01', endDate: null, totalInstalments: 12, principal: null, ratePct: null, matchKeywords: [], remindDays: [1], graceDays: 2,
+      type: 'emi',
+      name: 'Bike loan',
+      lender: 'TEST Bank',
+      amount: 300000,
+      dueDay: 15,
+      debitAccountId: acc,
+      mandate: 'nach',
+      startDate: '2026-12-01',
+      endDate: null,
+      totalInstalments: 12,
+      principal: null,
+      ratePct: null,
+      matchKeywords: [],
+      remindDays: [1],
+      graceDays: 2,
     });
     await refreshSchedules(ctx, '2026-12-13');
     await setBudget(ctx, 'default', 2000000, false);
     await updateCategory(ctx.db, 'cat_food_self', { monthlyLimit: 10000 });
-    await insertTxn(ctx, { date: '2026-12-05', amount: 12000, direction: 'debit', kind: 'expense', source: 'manual', categoryId: 'cat_food_self' });
+    await insertTxn(ctx, {
+      date: '2026-12-05',
+      amount: 12000,
+      direction: 'debit',
+      kind: 'expense',
+      source: 'manual',
+      categoryId: 'cat_food_self',
+    });
 
     const h = await homeMoney(ctx, '2026-12-13', new Date('2026-12-13T06:00:00Z'));
     expect(h.sts.status).toBe('ok');

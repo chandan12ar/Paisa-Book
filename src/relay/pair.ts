@@ -29,7 +29,8 @@ export async function pairWithRelay(fetchImpl: FetchLike, rawUrl: string, pairin
     throw new RelayError('network', 'Could not reach the relay. Check the address and your internet.');
   }
   if (res.status === 401) throw new RelayError('unauthorized', 'Wrong pairing secret.');
-  if (res.status === 409) throw new RelayError('server', 'This relay is already paired. Reset it from your laptop first.');
+  if (res.status === 409)
+    throw new RelayError('server', 'This relay is already paired. Reset it from your laptop first.');
   if (!res.ok) throw new RelayError('server', `Relay error ${res.status}`);
   const { ingestToken } = (await res.json()) as { ingestToken: string };
   return { url, ...keys, pullToken, ingestToken };

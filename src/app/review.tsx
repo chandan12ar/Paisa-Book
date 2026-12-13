@@ -24,7 +24,17 @@ function reasonLine(t: TxnView, pendingAccount: boolean): string {
   return 'Is this category right?';
 }
 
-const QUICK = ['cat_food_self', 'cat_essentials', 'cat_travel', 'cat_shopping', 'cat_utilities', 'cat_people', 'cat_health', 'cat_entertainment', 'cat_other'];
+const QUICK = [
+  'cat_food_self',
+  'cat_essentials',
+  'cat_travel',
+  'cat_shopping',
+  'cat_utilities',
+  'cat_people',
+  'cat_health',
+  'cat_entertainment',
+  'cat_other',
+];
 
 /**
  * Review queue (CLAUDE.md §11). Buttons instead of swipes: they are discoverable,
@@ -56,15 +66,18 @@ export default function Review() {
 
   if (data && !rows.length) {
     return (
-      <Screen title="To check">
-        <EmptyState emoji="✅" title="All checked" line="New messages that need a second look will show up here." primary={{ label: 'Back', onPress: () => router.back() }} />
+      <Screen>
+        <EmptyState emoji="✅" title="All caught up ✓" line="New messages that need a second look will show up here." />
       </Screen>
     );
   }
 
   return (
-    <Screen title="To check">
-      <Text tone="secondary">{rows.length === 1 ? '1 transaction needs a look.' : `${rows.length} transactions need a look.`} Fixing one teaches me the merchant for next time.</Text>
+    <Screen>
+      <Text tone="secondary">
+        {rows.length === 1 ? '1 transaction needs a look.' : `${rows.length} transactions need a look.`} Fixing one
+        teaches me the merchant for next time.
+      </Text>
       {rows.map((r) => {
         const acc = r.accountId ? accounts.byId.get(r.accountId) : undefined;
         const cat = r.categoryId ? cats.byId.get(r.categoryId) : undefined;
@@ -77,7 +90,11 @@ export default function Review() {
                 {reasonLine(r, !!acc?.pending)}
               </Text>
               {acc?.pending ? (
-                <Button label="Name this account" kind="secondary" onPress={() => router.push({ pathname: '/accounts/edit', params: { id: acc.id } })} />
+                <Button
+                  label="Name this account"
+                  kind="secondary"
+                  onPress={() => router.push({ pathname: '/accounts/edit', params: { id: acc.id } })}
+                />
               ) : (
                 <>
                   {cat ? (
@@ -92,7 +109,10 @@ export default function Review() {
                       }
                     />
                   ) : null}
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }} accessibilityLabel="Change category">
+                  <View
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}
+                    accessibilityLabel="Change category"
+                  >
                     {quick.map((id) => {
                       const c = cats.byId.get(id)!;
                       return (
@@ -104,7 +124,9 @@ export default function Review() {
                           onPress={() =>
                             act(r.id, async () => {
                               const n = await recategorise(appCtx(), r.id, id, true);
-                              return n > 0 ? `${c.name}. Also fixed ${n} more from ${r.merchantName ?? 'this payee'}.` : `Marked as ${c.name}`;
+                              return n > 0
+                                ? `${c.name}. Also fixed ${n} more from ${r.merchantName ?? 'this payee'}.`
+                                : `Marked as ${c.name}`;
                             })
                           }
                         />

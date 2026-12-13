@@ -75,12 +75,20 @@ export interface ImportPlan {
   lends: PlanLend[];
   goals: PlanGoal[];
   skipped: number;
-  stats: { txns: number; incomes: number; from: ISODate | null; to: ISODate | null; spendByYear: Record<string, number>; incomeByYear: Record<string, number> };
+  stats: {
+    txns: number;
+    incomes: number;
+    from: ISODate | null;
+    to: ISODate | null;
+    spendByYear: Record<string, number>;
+    incomeByYear: Record<string, number>;
+  };
 }
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null);
+const str = (v: unknown): string | null =>
+  typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null;
 const num = (v: unknown): number | null => {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(/[,₹\s]/g, '')) : NaN;
   return Number.isFinite(n) ? n : null;
@@ -238,7 +246,8 @@ export function planLegacyImport(input: unknown): ImportPlan {
     if (isObj(b.m)) {
       for (const [month, v] of Object.entries(b.m)) {
         const n = num(v);
-        if (/^\d{4}-\d{2}$/.test(month) && n != null && n >= 0) plan.budgets.push({ month, amount: rupeesToPaise(n), rollover });
+        if (/^\d{4}-\d{2}$/.test(month) && n != null && n >= 0)
+          plan.budgets.push({ month, amount: rupeesToPaise(n), rollover });
       }
     }
   }
@@ -294,7 +303,13 @@ export function planLegacyImport(input: unknown): ImportPlan {
     const target = isObj(raw) ? num(raw.target) : null;
     const name = isObj(raw) ? str(raw.name) : null;
     if (!isObj(raw) || target == null || target <= 0 || !name) return void plan.skipped++;
-    plan.goals.push({ legacyId: `v15:goal:${str(raw.id) ?? i}`, name, target: rupeesToPaise(target), dueDate: legacyDate(raw.due), payments: payments(raw.saved) });
+    plan.goals.push({
+      legacyId: `v15:goal:${str(raw.id) ?? i}`,
+      name,
+      target: rupeesToPaise(target),
+      dueDate: legacyDate(raw.due),
+      payments: payments(raw.saved),
+    });
   });
 
   plan.categories = [...cats.values()];

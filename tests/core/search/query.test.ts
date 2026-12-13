@@ -5,7 +5,13 @@ const now = new Date('2026-12-13T10:00:00+05:30');
 describe('search query', () => {
   it('reads amounts, tags, accounts and free text', () => {
     const q = parseQuery('swiggy >200 <1,500 #work @icici', now);
-    expect(q).toMatchObject({ text: ['swiggy'], minPaise: 200_00, maxPaise: 1500_00, tags: ['work'], accounts: ['icici'] });
+    expect(q).toMatchObject({
+      text: ['swiggy'],
+      minPaise: 200_00,
+      maxPaise: 1500_00,
+      tags: ['work'],
+      accounts: ['icici'],
+    });
     expect(parseQuery('>2k', now).minPaise).toBe(2000_00);
   });
 
@@ -20,7 +26,13 @@ describe('search query', () => {
   });
 
   it('filters items', () => {
-    const item = { date: '2026-12-10', amount: 450_00, tags: ['work'], haystack: 'swiggy food – self', accountHaystack: 'icici ••0011' };
+    const item = {
+      date: '2026-12-10',
+      amount: 450_00,
+      tags: ['work'],
+      haystack: 'swiggy food – self',
+      accountHaystack: 'icici ••0011',
+    };
     expect(matchesQuery(item, parseQuery('swiggy', now))).toBe(true);
     expect(matchesQuery(item, parseQuery('swiggy >500', now))).toBe(false);
     expect(matchesQuery(item, parseQuery('#work this month', now))).toBe(true);

@@ -5,7 +5,10 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-const ts = () => text().notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`);
+const ts = () =>
+  text()
+    .notNull()
+    .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`);
 const bool = (name?: string) => (name ? integer(name, { mode: 'boolean' }) : integer({ mode: 'boolean' }));
 
 export const accounts = sqliteTable('accounts', {
@@ -13,7 +16,9 @@ export const accounts = sqliteTable('accounts', {
   name: text().notNull(), // enc
   bank: text().notNull().default('other'),
   last4: text(),
-  type: text({ enum: ['savings', 'current', 'credit_card', 'wallet', 'cash'] }).notNull().default('savings'),
+  type: text({ enum: ['savings', 'current', 'credit_card', 'wallet', 'cash'] })
+    .notNull()
+    .default('savings'),
   isOwn: bool().notNull().default(true),
   lastBalance: integer(),
   lastBalanceAt: text(),
@@ -65,7 +70,9 @@ export const transactions = sqliteTable(
     accountId: text(),
     merchantId: text(),
     categoryId: text(),
-    payMethod: text({ enum: ['upi', 'card', 'nach', 'netbanking', 'cash', 'atm', 'other'] }).notNull().default('other'),
+    payMethod: text({ enum: ['upi', 'card', 'nach', 'netbanking', 'cash', 'atm', 'other'] })
+      .notNull()
+      .default('other'),
     note: text(), // enc
     merchantRaw: text(), // enc: merchant text as seen in the message
     tags: text().notNull().default('[]'),
@@ -76,7 +83,9 @@ export const transactions = sqliteTable(
     linkedTxnId: text(),
     emiInstalmentId: text(),
     confidence: integer().notNull().default(100),
-    reviewStatus: text({ enum: ['auto', 'needs_review', 'confirmed'] }).notNull().default('confirmed'),
+    reviewStatus: text({ enum: ['auto', 'needs_review', 'confirmed'] })
+      .notNull()
+      .default('confirmed'),
     excludedFromSpend: bool().notNull().default(false),
     receiptUri: text(),
     legacyId: text(),
@@ -96,7 +105,9 @@ export const transactions = sqliteTable(
 export const categoryRules = sqliteTable('category_rules', {
   id: text().primaryKey(),
   pattern: text().notNull(),
-  field: text({ enum: ['merchant', 'vpa', 'note', 'any'] }).notNull().default('any'),
+  field: text({ enum: ['merchant', 'vpa', 'note', 'any'] })
+    .notNull()
+    .default('any'),
   categoryId: text().notNull(),
   priority: integer().notNull().default(0),
   createdBy: text({ enum: ['system', 'user'] }).notNull(),
@@ -110,7 +121,9 @@ export const obligations = sqliteTable('obligations', {
   amount: integer(),
   dueDay: integer().notNull(),
   debitAccountId: text(),
-  mandate: text({ enum: ['nach', 'upi_autopay', 'si_card', 'manual'] }).notNull().default('manual'),
+  mandate: text({ enum: ['nach', 'upi_autopay', 'si_card', 'manual'] })
+    .notNull()
+    .default('manual'),
   startDate: text().notNull(),
   endDate: text(),
   totalInstalments: integer(),
@@ -131,7 +144,9 @@ export const instalments = sqliteTable(
     obligationId: text().notNull(),
     dueDate: text().notNull(),
     amount: integer(),
-    status: text({ enum: ['upcoming', 'due', 'paid', 'missed', 'double_debited', 'skipped'] }).notNull().default('upcoming'),
+    status: text({ enum: ['upcoming', 'due', 'paid', 'missed', 'double_debited', 'skipped'] })
+      .notNull()
+      .default('upcoming'),
     paidTxnIds: text().notNull().default('[]'),
     resolvedAt: text(),
     note: text(),
