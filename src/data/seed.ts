@@ -11,9 +11,10 @@ export async function seed(db: Db): Promise<void> {
     .values(DEFAULT_CATEGORIES.map((c, i) => ({ ...c, isBuiltIn: true, sortOrder: i })))
     .onConflictDoNothing();
 
-  const rules = SEED_RULES.flatMap((r, ri) =>
-    r.patterns.map((p, pi) => ({
-      id: `rule_sys_${ri}_${pi}`,
+  // Ids come from the content, so adding patterns in a later version never collides with older rows.
+  const rules = SEED_RULES.flatMap((r) =>
+    r.patterns.map((p) => ({
+      id: `rule_sys_${r.categoryId}_${p.trim().replace(/[^a-z0-9]+/gi, '_')}`,
       pattern: p,
       field: 'any' as const,
       categoryId: r.categoryId,

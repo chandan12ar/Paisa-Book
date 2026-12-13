@@ -75,7 +75,7 @@ describe('txn actions', () => {
     const ctx = await makeTestCtx();
     await createAccount(ctx, { name: 'U', bank: 'unionbank', last4: '0042', type: 'savings' });
     const m = (amt: string, ref: string, hh: string) => ({
-      text: `Rs.${amt} debited from A/c XX0042 on 06-12-26 to RAMESH TEA STALL UPI Ref ${ref} -Union Bank`,
+      text: `Rs.${amt} debited from A/c XX0042 on 06-12-26 to RAMESH CORNER UPI Ref ${ref} -Union Bank`,
       receivedAt: `2026-12-06T${hh}:00:00+05:30`,
       source: 'paste' as const,
     });

@@ -1,17 +1,22 @@
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { dayLabel } from '../../core/format';
 import { parseQuery } from '../../core/search/query';
+import { appCtx } from '../../data/app-ctx';
 import { listTxns } from '../../data/repos/transactions';
+import { recategoriseMany } from '../../data/services/txn-actions';
 import { buildSections, type ActivityFilter, type ActivityItem } from '../../features/activity/buildSections';
 import { TxnRow } from '../../features/txn/TxnRow';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useData } from '../../hooks/useData';
+import { safeLog } from '../../security/privacy';
+import { notifyDataChanged } from '../../state/data-store';
+import { showToast } from '../../state/toast-store';
 import { Amount, Chip, EmptyState, Fab, Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
@@ -43,7 +48,41 @@ export default function Activity() {
     [data, filter, deferred, cats.byId, accounts.byId],
   );
 
-  const open = useCallback((id: string) => router.push({ pathname: '/txn/[id]', params: { id } }), []);
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const toggle = useCallback((id: string) => setSelected((s) => {
+    const next = new Set(s ?? []);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  }), []);
+  const open = useCallback(
+    (id: string) => (selected ? toggle(id) : router.push({ pathname: '/txn/[id]', params: { id } })),
+    [selected, toggle],
+  );
+  const startSelect = useCallback((id: string) => setSelected((s) => s ?? new Set([id])), []);
+
+  const moveTo = (categoryId: string) => {
+    const ids = [...(selected ?? [])];
+    const name = cats.byId.get(categoryId)?.name ?? 'this category';
+    if (ids.length === 0) return;
+    Alert.alert(`Move ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'} to ${name}?`, 'They will be marked as checked, and Kharcha learns from them.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Move',
+        onPress: () =>
+          void recategoriseMany(appCtx(), ids, categoryId)
+            .then((n) => {
+              setSelected(null);
+              notifyDataChanged();
+              showToast(`Moved ${n} to ${name}`);
+            })
+            .catch((e: unknown) => {
+              safeLog('bulk move', String(e));
+              showToast('Nothing was changed. Try again.');
+            }),
+      },
+    ]);
+  };
 
   const renderItem = useCallback(
     ({ item }: { item: ActivityItem }) => {
@@ -67,9 +106,18 @@ export default function Activity() {
           </View>
         );
       }
-      return <TxnRow txn={item.txn} category={item.txn.categoryId ? cats.byId.get(item.txn.categoryId) : null} account={item.txn.accountId ? accounts.byId.get(item.txn.accountId) : null} onPress={open} />;
+      return (
+        <TxnRow
+          txn={item.txn}
+          category={item.txn.categoryId ? cats.byId.get(item.txn.categoryId) : null}
+          account={item.txn.accountId ? accounts.byId.get(item.txn.accountId) : null}
+          onPress={open}
+          onLongPress={startSelect}
+          selected={selected ? selected.has(item.txn.id) : undefined}
+        />
+      );
     },
-    [t, cats.byId, accounts.byId, open],
+    [t, cats.byId, accounts.byId, open, startSelect, selected],
   );
 
   const noData = !loading && (data?.length ?? 0) === 0;
@@ -77,9 +125,18 @@ export default function Activity() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.colors.bg }}>
       <View style={{ paddingHorizontal: t.spacing.s4, paddingTop: t.spacing.s2, gap: t.spacing.s3 }}>
-        <Text variant="largeTitle" accessibilityRole="header">
-          Activity
-        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text variant="largeTitle" accessibilityRole="header">
+            Activity
+          </Text>
+          {!noData ? (
+            <Pressable onPress={() => setSelected((s) => (s ? null : new Set()))} accessibilityRole="button" accessibilityLabel={selected ? 'Done selecting' : 'Select entries to change their category'} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Text variant="headline" tone="accent">
+                {selected ? 'Done' : 'Select'}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -125,7 +182,20 @@ export default function Activity() {
           }
         />
       )}
-      <Fab onPress={() => router.push('/txn/new')} />
+      {selected ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: t.spacing.s3, paddingBottom: t.spacing.s6, backgroundColor: t.colors.surface, borderTopWidth: 1, borderColor: t.colors.border, gap: t.spacing.s2 }}>
+          <Text variant="subhead" tone="secondary" style={{ paddingHorizontal: t.spacing.s4 }} accessibilityLiveRegion="polite">
+            {selected.size === 0 ? 'Tap entries to select them' : `${selected.size} selected · move to`}
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4 }}>
+            {cats.list.map((c) => (
+              <Chip key={c.id} label={c.name} emoji={c.emoji} selected={false} onPress={() => moveTo(c.id)} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : (
+        <Fab onPress={() => router.push('/txn/new')} />
+      )}
     </SafeAreaView>
   );
 }

@@ -19,10 +19,13 @@ interface Props {
   category?: CategoryRow | null;
   account?: AccountView | null;
   onPress: (id: string) => void;
+  onLongPress?: (id: string) => void;
+  /** undefined = not in select mode. */
+  selected?: boolean;
 }
 
 /** One ledger line. Memoised; the parent passes a stable onPress (no inline closures in rows). */
-export const TxnRow = memo(function TxnRow({ txn, category, account, onPress }: Props) {
+export const TxnRow = memo(function TxnRow({ txn, category, account, onPress, onLongPress, selected }: Props) {
   const t = useTheme();
   const privacy = useUiStore((s) => s.privacyMode);
   const title = txnTitle(txn, category);
@@ -33,7 +36,9 @@ export const TxnRow = memo(function TxnRow({ txn, category, account, onPress }: 
   return (
     <Pressable
       onPress={() => onPress(txn.id)}
-      accessibilityRole="button"
+      onLongPress={onLongPress ? () => onLongPress(txn.id) : undefined}
+      accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
       accessibilityLabel={label}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -42,9 +47,18 @@ export const TxnRow = memo(function TxnRow({ txn, category, account, onPress }: 
         minHeight: 64,
         paddingVertical: t.spacing.s2,
         paddingHorizontal: t.spacing.s4,
-        backgroundColor: pressed ? t.colors.surface2 : 'transparent',
+        backgroundColor: pressed || selected ? t.colors.surface2 : 'transparent',
       })}
     >
+      {selected !== undefined ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? t.colors.primaryFill : t.colors.text3, backgroundColor: selected ? t.colors.primaryFill : 'transparent', alignItems: 'center', justifyContent: 'center' }}
+        >
+          {selected ? <Text variant="caption" style={{ color: t.colors.onPrimary, fontWeight: '700' }}>✓</Text> : null}
+        </View>
+      ) : null}
       <Avatar emoji={category?.emoji ?? (txn.kind === 'transfer' ? '🔁' : txn.direction === 'credit' ? '💰' : '🧾')} color={category?.color} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="callout" numberOfLines={1} style={{ fontWeight: '600' }}>

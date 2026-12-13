@@ -32,3 +32,27 @@ export async function createCategory(db: AppDb, input: { name: string; emoji: st
 export async function updateCategory(db: AppDb, id: string, patch: Partial<Pick<CategoryRow, 'name' | 'emoji' | 'color' | 'hidden' | 'monthlyLimit' | 'sortOrder'>>): Promise<void> {
   await db.update(categories).set(patch).where(eq(categories.id, id));
 }
+
+export interface RuleRow extends Rule {
+  id: string;
+}
+
+export async function listRuleRows(db: AppDb): Promise<RuleRow[]> {
+  const rows = await db.select().from(categoryRules).all();
+  return rows.map((r) => ({ id: r.id, pattern: r.pattern, field: r.field, categoryId: r.categoryId, priority: r.priority, createdBy: r.createdBy }));
+}
+
+/** Only rules the user made can be removed; built-in rules stay so a reinstall behaves the same. */
+export async function deleteUserRule(db: AppDb, id: string): Promise<boolean> {
+  const row = await db.select().from(categoryRules).where(eq(categoryRules.id, id)).get();
+  if (!row || row.createdBy !== 'user') return false;
+  await db.delete(categoryRules).where(eq(categoryRules.id, id));
+  return true;
+}
+
+/** Writes sortOrder 10, 20, 30… in the given order. */
+export async function reorderCategories(db: AppDb, orderedIds: string[]): Promise<void> {
+  for (let i = 0; i < orderedIds.length; i++) {
+    await db.update(categories).set({ sortOrder: (i + 1) * 10 }).where(eq(categories.id, orderedIds[i]!));
+  }
+}

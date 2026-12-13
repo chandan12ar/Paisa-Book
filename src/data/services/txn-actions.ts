@@ -47,7 +47,12 @@ async function learn(ctx: RepoCtx, before: TxnView | null, after: TxnView): Prom
 
 export async function saveTxnForm(ctx: RepoCtx, values: TxnFormValues, id?: string): Promise<string> {
   return withTransaction(ctx, async () => {
-    const merchantId = values.merchantName.trim() ? await merchantFor(ctx, values.merchantName) : null;
+    const before = id ? await getTxn(ctx, id) : null;
+    const typed = values.merchantName.trim();
+    // Keep the captured payee (keyed by its UPI id) when the name was not changed in the form;
+    // otherwise an edit would move the entry to a new, name-keyed payee and lose its history.
+    const sameAsBefore = !!before?.merchantId && (before.merchantName ?? '').trim().toLowerCase() === typed.toLowerCase();
+    const merchantId = !typed ? null : sameAsBefore ? before!.merchantId : await merchantFor(ctx, typed);
     const fields = {
       date: values.date,
       time: values.time,
@@ -65,7 +70,6 @@ export async function saveTxnForm(ctx: RepoCtx, values: TxnFormValues, id?: stri
       excludedFromSpend: values.kind === 'transfer' || values.kind === 'card_payment',
     };
     if (id) {
-      const before = await getTxn(ctx, id);
       await updateTxn(ctx, id, fields);
       const after = await getTxn(ctx, id);
       if (after && before?.categoryId !== after.categoryId) await learn(ctx, before, after);
@@ -104,6 +108,25 @@ export async function recategorise(ctx: RepoCtx, id: string, categoryId: string,
       }
     }
     return others;
+  });
+}
+
+/**
+ * Bulk change from Activity's select mode. Each entry is confirmed and trained on; merchants are not
+ * remembered, because a mixed selection says nothing about any one merchant.
+ */
+export async function recategoriseMany(ctx: RepoCtx, ids: readonly string[], categoryId: string): Promise<number> {
+  return withTransaction(ctx, async () => {
+    let n = 0;
+    for (const id of ids) {
+      const before = await getTxn(ctx, id);
+      if (!before || before.deletedAt) continue;
+      await updateTxn(ctx, id, { categoryId, reviewStatus: 'confirmed', confidence: 100 });
+      const after = await getTxn(ctx, id);
+      if (after) await learn(ctx, before, after);
+      n++;
+    }
+    return n;
   });
 }
 

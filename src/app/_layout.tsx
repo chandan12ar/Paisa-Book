@@ -69,6 +69,8 @@ export default function RootLayout() {
             <Stack.Screen name="emi/[id]" options={{ headerShown: true, title: 'EMI' }} />
             <Stack.Screen name="weekly" options={{ headerShown: true, title: 'Weekly review' }} />
             <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications' }} />
+            <Stack.Screen name="categories/index" options={{ headerShown: true, title: 'Categories' }} />
+            <Stack.Screen name="categories/[id]" options={{ headerShown: true, title: 'Category' }} />
           </Stack>
           <AppLifecycle />
           <ToastHost />

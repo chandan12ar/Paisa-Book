@@ -26,6 +26,7 @@ export default function More() {
       <SectionHeader title="Your money" />
       <Card>
         <ListRow title="Accounts" subtitle="Banks, cards, cash and wallets" onPress={() => router.push('/accounts')} />
+        <ListRow title="Categories" subtitle="Rename, hide, reorder, add your own rules" onPress={() => router.push('/categories')} />
         <ListRow title="Import old data" subtitle="Bring in your v15 backup from the old tracker" onPress={() => router.push('/import')} />
       </Card>
       <SectionHeader title="Reminders" />

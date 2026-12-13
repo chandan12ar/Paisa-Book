@@ -17,6 +17,7 @@ import { showToast } from '../../state/toast-store';
 import { Banner, Button, Chip, Segmented, SectionHeader, Text, TextField } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 import { CategoryGrid } from './CategoryGrid';
+import { MerchantCard } from './MerchantCard';
 import { validateTxnForm, type FormErrors, type TxnFormDraft } from './form-model';
 
 const METHODS = ['upi', 'card', 'cash', 'netbanking', 'nach', 'other'] as const;
@@ -178,6 +179,7 @@ export function TxnForm({ txn }: { txn?: TxnView | null }) {
         <TextField label="Tags" value={d.tagsText} onChangeText={(v) => set('tagsText', v)} placeholder="#work #trip" autoCapitalize="none" hint="Search them later with #tag" />
 
         <Button label={isEdit ? 'Save changes' : 'Add'} onPress={() => void save()} loading={saving} />
+        {isEdit ? <MerchantCard txn={txn!} /> : null}
         {isEdit ? <SourceCard txn={txn!} /> : null}
         {isEdit ? (
           <>
