@@ -2,6 +2,7 @@
  * Insights maths (CLAUDE.md §11). Pure: takes ledger rows and returns plain numbers, so every figure on the
  * Insights screen is unit-tested against the same totals Home uses.
  */
+import { daysInMonth } from '../dates';
 import { addMonths } from '../emi/schedule';
 import type { ForWhom } from '../quicktag/for-whom';
 import { spendByWho, type WhoShare } from './for-whom';
@@ -33,7 +34,10 @@ export interface MonthInsights {
   earned: number;
   kept: number;
   byCategory: Share[];
-  trend: { month: string; spent: number }[];
+  /** Spending (refunds taken off) and income for each of the last trendMonths months, oldest first. */
+  trend: { month: string; spent: number; earned: number }[];
+  /** Spending for each day of the month: index 0 is the 1st. Refunds come off their own day. */
+  byDay: number[];
   topMerchants: { key: string; name: string; amount: number; count: number }[];
   people: { key: string; name: string; paid: number; received: number }[];
   weekday: number[]; // Mon..Sun spend
@@ -60,7 +64,13 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
   const merchants = new Map<string, { key: string; name: string; amount: number; count: number }>();
   const people = new Map<string, { key: string; name: string; paid: number; received: number }>();
   const trend = new Map<string, number>();
-  for (let i = trendMonths - 1; i >= 0; i--) trend.set(addMonths(month, -i), 0);
+  const trendEarned = new Map<string, number>();
+  for (let i = trendMonths - 1; i >= 0; i--) {
+    trend.set(addMonths(month, -i), 0);
+    trendEarned.set(addMonths(month, -i), 0);
+  }
+  const [yy, mm1] = month.split('-').map(Number) as [number, number];
+  const byDay: number[] = new Array(daysInMonth(yy, mm1)).fill(0);
   const weekday = [0, 0, 0, 0, 0, 0, 0];
   let spent = 0;
   let earned = 0;
@@ -75,6 +85,8 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
       if (trend.has(m)) trendRefunds.set(m, (trendRefunds.get(m) ?? 0) + t.amount);
       if (m === month) {
         refunds += t.amount;
+        const di = Number(t.date.slice(8, 10)) - 1;
+        if (di >= 0 && di < byDay.length) byDay[di] = byDay[di]! - t.amount;
         const k = t.categoryId ?? 'none';
         const c = cats.get(k) ?? { key: k, amount: 0, count: 0, prev: 0 };
         c.amount -= t.amount;
@@ -83,6 +95,8 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
       continue;
     }
     if (t.spend && trend.has(m)) trend.set(m, trend.get(m)! + t.amount);
+    if (t.direction === 'credit' && INCOME_KINDS.has(t.kind) && trendEarned.has(m))
+      trendEarned.set(m, trendEarned.get(m)! + t.amount);
     if (t.spend && m === prevMonth) {
       const k = t.categoryId ?? 'none';
       const c = cats.get(k) ?? { key: k, amount: 0, count: 0, prev: 0 };
@@ -105,6 +119,8 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
     if (!t.spend) continue;
     spent += t.amount;
     weekday[weekdayIndex(t.date)]! += t.amount;
+    const day = Number(t.date.slice(8, 10)) - 1;
+    if (day >= 0 && day < byDay.length) byDay[day]! += t.amount;
     if (!biggest || t.amount > biggest.amount) biggest = t;
     const k = t.categoryId ?? 'none';
     const c = cats.get(k) ?? { key: k, amount: 0, count: 0, prev: 0 };
@@ -133,8 +149,9 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
     earned,
     kept: earned - spent,
     byCategory: [...cats.values()].filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount),
-    trend: [...trend.entries()].map(([month, spent]) => ({ month, spent })),
-    topMerchants: [...merchants.values()].sort((a, b) => b.amount - a.amount).slice(0, 5),
+    trend: [...trend.entries()].map(([month, spent]) => ({ month, spent, earned: trendEarned.get(month) ?? 0 })),
+    byDay: byDay.map((v) => Math.max(0, v)),
+    topMerchants: [...merchants.values()].sort((a, b) => b.amount - a.amount).slice(0, 10),
     people: [...people.values()].sort((a, b) => b.paid + b.received - (a.paid + a.received)).slice(0, 8),
     weekday,
     biggest,

@@ -46,6 +46,31 @@ describe('insights', () => {
     expect(r.byCategory.reduce((s, c) => s + c.amount, 0)).toBe(r.spent);
   });
 
+  it('spends each day on its own day, and the days add up to the month', () => {
+    expect(r.byDay).toHaveLength(31);
+    expect(r.byDay[6]).toBe(40000); // 7 Dec: Chai Point + Metro
+    expect(r.byDay[7]).toBe(5000); // 8 Dec: Ravi
+    expect(r.byDay.reduce((a, b) => a + b, 0)).toBe(r.spent);
+  });
+
+  it('carries income in the trend', () => {
+    expect(r.trend[5]!.earned).toBe(5000000);
+    expect(r.trend[4]!.earned).toBe(0);
+  });
+
+  it('takes a refund off its own day', () => {
+    const withRefund = monthInsights(
+      [...rows, tx({ date: '2026-12-08', direction: 'credit', kind: 'refund', amount: 2000, spend: false })],
+      '2026-12',
+    );
+    expect(withRefund.byDay[7]).toBe(3000);
+    expect(withRefund.byDay.reduce((a, b) => a + b, 0)).toBe(withRefund.spent);
+  });
+
+  it('gives February 28 days', () => {
+    expect(monthInsights([], '2027-02').byDay).toHaveLength(28);
+  });
+
   it('sorts categories and carries last month', () => {
     expect(r.byCategory.map((c) => c.key)).toEqual(['cat_travel', 'cat_food_self', 'cat_people']);
     expect(r.byCategory.find((c) => c.key === 'cat_food_self')!.prev).toBe(20000);

@@ -15,3 +15,4 @@ export { Text } from './Text';
 export { TextField } from './TextField';
 export { ToastHost } from './ToastHost';
 export { Ring } from './Ring';
+export { MonthPicker, MonthSwitcher } from './MonthSwitcher';

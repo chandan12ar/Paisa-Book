@@ -92,3 +92,26 @@ export function weekStart(date: ISODate): ISODate {
 }
 
 export const MONTH_ABBR = MONTHS;
+
+const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** "December 2026" (long), "Dec 2026" (short) or "Dec" (abbr) for a YYYY-MM month. */
+export function monthLabel(month: string, style: 'long' | 'short' | 'abbr' = 'long'): string {
+  const y = month.slice(0, 4);
+  const m = Number(month.slice(5, 7)) - 1;
+  if (style === 'abbr') return MONTHS[m] ?? month;
+  return `${(style === 'long' ? MONTHS_LONG : MONTHS)[m] ?? month} ${y}`;
+}

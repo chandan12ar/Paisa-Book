@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Icon, IconTile } from '../icons';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 
@@ -9,13 +10,29 @@ interface Props {
   subtitle?: string;
   /** Decorative: shown before the title, hidden from VoiceOver. */
   emoji?: string;
+  /** An icon name from the app's icon set, drawn on a tinted tile. */
+  icon?: string;
+  iconColor?: string;
+  /** Show a chevron: the row opens another screen. */
+  chevron?: boolean;
   left?: ReactNode;
   right?: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
 }
 
-export function ListRow({ title, subtitle, emoji, left, right, onPress, accessibilityLabel }: Props) {
+export function ListRow({
+  title,
+  subtitle,
+  emoji,
+  icon,
+  iconColor,
+  chevron,
+  left,
+  right,
+  onPress,
+  accessibilityLabel,
+}: Props) {
   const t = useTheme();
   return (
     <Pressable
@@ -33,7 +50,8 @@ export function ListRow({ title, subtitle, emoji, left, right, onPress, accessib
       })}
     >
       {left}
-      {emoji ? (
+      {icon ? <IconTile name={icon} color={iconColor} size={34} /> : null}
+      {emoji && !icon ? (
         <Text variant="callout" importantForAccessibility="no" accessibilityElementsHidden>
           {emoji}
         </Text>
@@ -49,6 +67,7 @@ export function ListRow({ title, subtitle, emoji, left, right, onPress, accessib
         ) : null}
       </View>
       {right}
+      {chevron ? <Icon name="chevron-forward" size={18} tone="tertiary" /> : null}
     </Pressable>
   );
 }

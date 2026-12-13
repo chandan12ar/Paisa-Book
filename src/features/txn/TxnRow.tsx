@@ -7,7 +7,8 @@ import type { AccountView } from '../../data/repos/accounts';
 import type { CategoryRow } from '../../data/repos/categories';
 import type { TxnView } from '../../data/repos/transactions';
 import { useUiStore } from '../../state/ui-store';
-import { Amount, Avatar, Text } from '../../ui/components';
+import { Amount, Text } from '../../ui/components';
+import { CategoryIcon, Icon, IconTile } from '../../ui/icons';
 import { useTheme } from '../../ui/theme';
 
 export function txnTitle(t: TxnView, cat?: CategoryRow | null): string {
@@ -70,17 +71,18 @@ export const TxnRow = memo(function TxnRow({ txn, category, account, onPress, on
             justifyContent: 'center',
           }}
         >
-          {selected ? (
-            <Text variant="caption" style={{ color: t.colors.onPrimary, fontWeight: '700' }}>
-              ✓
-            </Text>
-          ) : null}
+          {selected ? <Icon name="checkmark" size={16} tone="onPrimary" /> : null}
         </View>
       ) : null}
-      <Avatar
-        emoji={category?.emoji ?? (txn.kind === 'transfer' ? '🔁' : txn.direction === 'credit' ? '💰' : '🧾')}
-        color={category?.color}
-      />
+      {category ? (
+        <CategoryIcon category={category} size={40} />
+      ) : (
+        <IconTile
+          name={txn.kind === 'transfer' ? 'swap-horizontal' : txn.direction === 'credit' ? 'arrow-down-circle' : 'help-circle'}
+          color={txn.direction === 'credit' ? t.colors.success : t.colors.text3}
+          size={40}
+        />
+      )}
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="callout" numberOfLines={1} style={{ fontWeight: '600' }}>
           {title}

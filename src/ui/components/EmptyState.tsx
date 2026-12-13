@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 
+import { IconTile } from '../icons';
 import { useTheme } from '../theme';
 import { Button } from './Button';
 import { Text } from './Text';
@@ -11,12 +12,15 @@ interface Action {
 
 export function EmptyState({
   emoji,
+  icon,
   title,
   line,
   primary,
   secondary,
 }: {
-  emoji: string;
+  /** Prefer icon: an icon name from the app's set, drawn large on a tinted tile. */
+  emoji?: string;
+  icon?: string;
   title: string;
   line?: string;
   primary?: Action;
@@ -31,9 +35,13 @@ export function EmptyState({
         accessible
         accessibilityLabel={line ? `${title}. ${line}` : title}
       >
-        <Text style={{ fontSize: 44, lineHeight: 52 }} importantForAccessibility="no" accessibilityElementsHidden>
-          {emoji}
-        </Text>
+        {icon ? (
+          <IconTile name={icon} size={72} iconSize={36} />
+        ) : emoji ? (
+          <Text style={{ fontSize: 44, lineHeight: 52 }} importantForAccessibility="no" accessibilityElementsHidden>
+            {emoji}
+          </Text>
+        ) : null}
         <Text variant="title2" style={{ textAlign: 'center' }}>
           {title}
         </Text>
