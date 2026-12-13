@@ -21,6 +21,7 @@ import {
 import { getJson, setJson, SETTING_KEYS } from '../../data/repos/settings';
 import { spendPolicy } from '../../data/repos/transactions';
 import { withTransaction } from '../../data/tx';
+import { askAmount } from '../../features/money/askAmount';
 import { goalPerMonth, lendLeft, lendStatus, lendSummary } from '../../features/money/model';
 import { useData } from '../../hooks/useData';
 import { safeLog } from '../../security/privacy';
@@ -51,30 +52,6 @@ function act(fn: () => Promise<unknown>, ok: string) {
       safeLog('money action', String(e));
       showToast('That did not save. Try again.');
     });
-}
-
-function askAmount(title: string, message: string, onAmount: (paise: number) => void) {
-  Alert.prompt(
-    title,
-    message,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Save',
-        onPress: (v?: string) => {
-          const p = parseAmountToPaise(v ?? '');
-          if (p == null || p <= 0) {
-            Alert.alert('Enter an amount', 'For example 500 or 1,250.50');
-            return;
-          }
-          onAmount(p);
-        },
-      },
-    ],
-    'plain-text',
-    '',
-    'decimal-pad',
-  );
 }
 
 /** Money (CLAUDE.md §11): budget, payday, lent and borrowed, savings goals. */

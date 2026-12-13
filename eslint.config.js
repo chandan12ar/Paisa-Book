@@ -29,7 +29,7 @@ module.exports = defineConfig([
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['react', 'react-native', 'expo*', 'expo-*', '@expo/*'], message: 'src/core is pure TypeScript (CLAUDE.md §4).' }] },
+        { patterns: [{ group: ['react', 'react-native', 'expo', 'expo-*', '@expo/*'], message: 'src/core is pure TypeScript (CLAUDE.md §4).' }] },
       ],
     },
   },

@@ -16,8 +16,8 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="calendar.badge.clock" md="event" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="insights">
-        <NativeTabs.Trigger.Label>Insights</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="chart.pie.fill" md="pie_chart" />
+        <NativeTabs.Trigger.Label>Intelligence</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="sparkles" md="insights" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="more">
         <NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label>

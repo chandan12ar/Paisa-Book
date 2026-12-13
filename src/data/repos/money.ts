@@ -109,15 +109,13 @@ export async function addGoal(
   input: { name: string; target: number; dueDate?: string | null; legacyId?: string | null },
 ): Promise<string> {
   const id = ulid();
-  await ctx.db
-    .insert(goals)
-    .values({
-      id,
-      name: input.name.trim(),
-      target: input.target,
-      dueDate: input.dueDate ?? null,
-      legacyId: input.legacyId ?? null,
-    });
+  await ctx.db.insert(goals).values({
+    id,
+    name: input.name.trim(),
+    target: input.target,
+    dueDate: input.dueDate ?? null,
+    legacyId: input.legacyId ?? null,
+  });
   return id;
 }
 
@@ -158,15 +156,13 @@ export async function addIncomeSource(
   input: { name: string; expectedDay: number | null; amount: number | null; accountId?: string | null },
 ): Promise<string> {
   const id = ulid();
-  await ctx.db
-    .insert(incomeSources)
-    .values({
-      id,
-      name: input.name.trim(),
-      expectedDay: input.expectedDay,
-      amount: input.amount,
-      accountId: input.accountId ?? null,
-    });
+  await ctx.db.insert(incomeSources).values({
+    id,
+    name: input.name.trim(),
+    expectedDay: input.expectedDay,
+    amount: input.amount,
+    accountId: input.accountId ?? null,
+  });
   return id;
 }
 

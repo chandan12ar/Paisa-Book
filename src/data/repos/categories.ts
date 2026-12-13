@@ -41,17 +41,15 @@ export async function createCategory(
   input: { name: string; emoji: string; color: string; group?: string },
 ): Promise<string> {
   const id = `cat_u_${ulid()}`;
-  await db
-    .insert(categories)
-    .values({
-      id,
-      name: input.name.trim(),
-      emoji: input.emoji,
-      color: input.color,
-      group: input.group ?? 'Yours',
-      isBuiltIn: false,
-      sortOrder: 500,
-    });
+  await db.insert(categories).values({
+    id,
+    name: input.name.trim(),
+    emoji: input.emoji,
+    color: input.color,
+    group: input.group ?? 'Yours',
+    isBuiltIn: false,
+    sortOrder: 500,
+  });
   return id;
 }
 

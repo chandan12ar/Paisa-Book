@@ -123,18 +123,16 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
     );
     for (const o of plan.obligations) {
       if (existingObl.has(o.name.toLowerCase())) continue;
-      await ctx.db
-        .insert(obligations)
-        .values({
-          id: ulid(),
-          type: o.type,
-          name: o.name,
-          amount: o.amount,
-          dueDay: o.dueDay,
-          mandate: 'manual',
-          matchKeywords: '[]',
-          startDate: todayIST().slice(0, 7) + '-01',
-        });
+      await ctx.db.insert(obligations).values({
+        id: ulid(),
+        type: o.type,
+        name: o.name,
+        amount: o.amount,
+        dueDay: o.dueDay,
+        mandate: 'manual',
+        matchKeywords: '[]',
+        startDate: todayIST().slice(0, 7) + '-01',
+      });
       res.obligations++;
     }
     const sources = new Set((await listIncomeSources(ctx)).map((s) => s.name.toLowerCase()));

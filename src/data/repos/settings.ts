@@ -40,4 +40,6 @@ export const SETTING_KEYS = {
   lockEnabled: 'lock_enabled',
   monthlySavingsGoal: 'monthly_savings_goal',
   lastBackupAt: 'last_backup_at',
+  planMoney: 'plan_money',
+  repayStrategy: 'repay_strategy',
 } as const;
