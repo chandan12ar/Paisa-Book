@@ -18,7 +18,7 @@ migrations_dir = "migrations"
 # origins (preview subdomains of a pages.dev origin included). If your web app ends up at another address,
 # add it here (comma-separated) and run `npx wrangler deploy` again.
 [vars]
-APP_ORIGINS = "https://paisa-book.vercel.app,https://paisa-book.pages.dev"
+APP_ORIGINS = "https://paisa-book-eight.vercel.app,https://paisa-book.pages.dev"
 
 # Daily cleanup of expired ciphertext (cleanup also runs on every request).
 [triggers]
