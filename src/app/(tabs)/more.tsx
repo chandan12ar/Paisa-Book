@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Switch, View } from 'react-native';
 
 import { APP_NAME } from '../../config/app';
+import { authenticate } from '../../security/lock';
 import { useUiStore, type ThemePref } from '../../state/ui-store';
 import { Card, ListRow, Screen, SectionHeader, Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
@@ -14,7 +15,7 @@ const THEMES: { key: ThemePref; label: string }[] = [
 
 export default function More() {
   const t = useTheme();
-  const { themePref, setThemePref, privacyMode, togglePrivacy } = useUiStore();
+  const { themePref, setThemePref, privacyMode, togglePrivacy, lockEnabled, setLockEnabled } = useUiStore();
   return (
     <Screen title="More">
       <SectionHeader title="Capture" />
@@ -25,9 +26,11 @@ export default function More() {
       </Card>
       <SectionHeader title="Your money" />
       <Card>
+        <ListRow title="Money" subtitle="Budget, payday, lent and borrowed, goals" onPress={() => router.push('/money')} />
         <ListRow title="Accounts" subtitle="Banks, cards, cash and wallets" onPress={() => router.push('/accounts')} />
         <ListRow title="Categories" subtitle="Rename, hide, reorder, add your own rules" onPress={() => router.push('/categories')} />
-        <ListRow title="Import old data" subtitle="Bring in your v15 backup from the old tracker" onPress={() => router.push('/import')} />
+        <ListRow title="Backup and restore" subtitle="Encrypted copy you save to Files" onPress={() => router.push('/backup')} />
+        <ListRow title="Data and privacy" subtitle="Import, export CSV, delete everything" onPress={() => router.push('/data')} />
       </Card>
       <SectionHeader title="Reminders" />
       <Card>
@@ -55,6 +58,21 @@ export default function More() {
       <SectionHeader title="Privacy" />
       <Card>
         <ListRow title="Hide amounts" subtitle="Shows ₹•••• everywhere" right={<Switch value={privacyMode} onValueChange={togglePrivacy} accessibilityLabel="Hide amounts" />} />
+        <ListRow
+          title="Lock with phone passcode"
+          subtitle="Asks when you open Kharcha and after 1 minute away"
+          right={
+            <Switch
+              value={lockEnabled}
+              onValueChange={(on) => {
+                // Turning protection off needs the passcode, so someone holding an unlocked phone cannot do it.
+                if (on) setLockEnabled(true);
+                else void authenticate().then((ok) => ok && setLockEnabled(false));
+              }}
+              accessibilityLabel="Lock with phone passcode"
+            />
+          }
+        />
       </Card>
       <Text variant="footnote" tone="tertiary" style={{ textAlign: 'center' }}>
         {APP_NAME} · no accounts, no analytics, no ads

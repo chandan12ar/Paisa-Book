@@ -52,3 +52,10 @@ export async function setSecret(name: string, value: string): Promise<void> {
 export async function deleteSecret(name: string): Promise<void> {
   await SecureStore.deleteItemAsync(name, OPTS);
 }
+
+/** After a restore: the restored rows are encrypted with the backup's keys, so they become this phone's keys. */
+export async function replaceKeys(keys: { dataKey: Uint8Array; indexKey: Uint8Array }): Promise<void> {
+  await SecureStore.setItemAsync(KEY_NAMES.dataKey, toBase64(keys.dataKey), OPTS);
+  await SecureStore.setItemAsync(KEY_NAMES.indexKey, toBase64(keys.indexKey), OPTS);
+  cache = { dataKey: keys.dataKey, indexKey: keys.indexKey };
+}

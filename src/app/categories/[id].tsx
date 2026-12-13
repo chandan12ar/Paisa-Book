@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { parseAmountToPaise } from '../../core/money';
 import { appCtx } from '../../data/app-ctx';
 import { addUserRule, createCategory, deleteUserRule, listRuleRows, updateCategory } from '../../data/repos/categories';
 import { CATEGORY_COLORS, validateRulePattern } from '../../features/categories/model';
@@ -29,14 +30,18 @@ export default function CategoryDetail() {
   const [ruleError, setRuleError] = useState<string | undefined>();
   const [nameError, setNameError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const [limitText, setLimitText] = useState<string | null>(null);
 
   const shownName = name ?? cat?.name ?? '';
   const shownEmoji = emoji ?? cat?.emoji ?? '🧾';
+  const shownLimit = limitText ?? (cat?.monthlyLimit ? String(cat.monthlyLimit / 100) : '');
 
   async function save() {
     const clean = shownName.trim();
     if (clean.length < 2) return setNameError('Give it a name.');
     if (cats.list.some((c) => c.id !== id && c.name.toLowerCase() === clean.toLowerCase())) return setNameError('You already have a category with this name.');
+    const limit = shownLimit.trim() ? parseAmountToPaise(shownLimit) : null;
+    if (shownLimit.trim() && (limit == null || limit <= 0)) return Alert.alert('Check the limit', 'Use a number like 5000, or leave it empty.');
     setSaving(true);
     try {
       if (isNew) {
@@ -46,7 +51,7 @@ export default function CategoryDetail() {
         showToast(`Added ${clean}`);
         router.replace({ pathname: '/categories/[id]', params: { id: newId } });
       } else {
-        await updateCategory(appCtx().db, id!, { name: clean, emoji: shownEmoji });
+        await updateCategory(appCtx().db, id!, { name: clean, emoji: shownEmoji, monthlyLimit: limit });
         notifyDataChanged();
         showToast('Saved');
         router.back();
@@ -108,6 +113,7 @@ export default function CategoryDetail() {
           <Chip key={e} label={e} selected={shownEmoji === e} onPress={() => setEmoji(e)} />
         ))}
       </View>
+      {!isNew ? <TextField label="Monthly limit" value={shownLimit} onChangeText={setLimitText} keyboardType="decimal-pad" placeholder="No limit" hint="Home warns you when this category goes over." /> : null}
       <Button label={isNew ? 'Add category' : 'Save'} onPress={() => void save()} loading={saving} />
       {!isNew ? (
         <>

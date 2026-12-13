@@ -1,0 +1,114 @@
+/**
+ * Insights maths (CLAUDE.md §11). Pure: takes ledger rows and returns plain numbers, so every figure on the
+ * Insights screen is unit-tested against the same totals Home uses.
+ */
+import { addMonths } from '../emi/schedule';
+
+export interface InsightTxn {
+  date: string;
+  amount: number;
+  direction: 'debit' | 'credit';
+  kind: string;
+  categoryId: string | null;
+  merchantId: string | null;
+  merchantName: string | null;
+  isPerson: boolean | null;
+  spend: boolean; // countsAsSpend, decided by the data layer
+}
+
+export interface Share {
+  key: string;
+  amount: number;
+  count: number;
+  prev: number;
+}
+
+export interface MonthInsights {
+  month: string;
+  spent: number;
+  earned: number;
+  kept: number;
+  byCategory: Share[];
+  trend: { month: string; spent: number }[];
+  topMerchants: { key: string; name: string; amount: number; count: number }[];
+  people: { key: string; name: string; paid: number; received: number }[];
+  weekday: number[]; // Mon..Sun spend
+  biggest: InsightTxn | null;
+}
+
+const INCOME_KINDS = new Set(['income', 'refund']);
+
+function weekdayIndex(date: string): number {
+  const d = new Date(`${date}T00:00:00Z`).getUTCDay(); // Sun = 0
+  return (d + 6) % 7; // Mon = 0
+}
+
+export function monthInsights(txns: readonly InsightTxn[], month: string, trendMonths = 6): MonthInsights {
+  const prevMonth = addMonths(month, -1);
+  const cats = new Map<string, Share>();
+  const merchants = new Map<string, { key: string; name: string; amount: number; count: number }>();
+  const people = new Map<string, { key: string; name: string; paid: number; received: number }>();
+  const trend = new Map<string, number>();
+  for (let i = trendMonths - 1; i >= 0; i--) trend.set(addMonths(month, -i), 0);
+  const weekday = [0, 0, 0, 0, 0, 0, 0];
+  let spent = 0;
+  let earned = 0;
+  let biggest: InsightTxn | null = null;
+
+  for (const t of txns) {
+    const m = t.date.slice(0, 7);
+    if (t.spend && trend.has(m)) trend.set(m, trend.get(m)! + t.amount);
+    if (t.spend && m === prevMonth) {
+      const k = t.categoryId ?? 'none';
+      const c = cats.get(k) ?? { key: k, amount: 0, count: 0, prev: 0 };
+      c.prev += t.amount;
+      cats.set(k, c);
+    }
+    if (m !== month) continue;
+    if (t.direction === 'credit' && INCOME_KINDS.has(t.kind)) earned += t.amount;
+    if (t.isPerson && t.merchantId && (t.spend || t.direction === 'credit')) {
+      const p = people.get(t.merchantId) ?? { key: t.merchantId, name: t.merchantName ?? 'Someone', paid: 0, received: 0 };
+      if (t.direction === 'debit') p.paid += t.amount;
+      else p.received += t.amount;
+      people.set(t.merchantId, p);
+    }
+    if (!t.spend) continue;
+    spent += t.amount;
+    weekday[weekdayIndex(t.date)]! += t.amount;
+    if (!biggest || t.amount > biggest.amount) biggest = t;
+    const k = t.categoryId ?? 'none';
+    const c = cats.get(k) ?? { key: k, amount: 0, count: 0, prev: 0 };
+    c.amount += t.amount;
+    c.count++;
+    cats.set(k, c);
+    if (t.merchantId && !t.isPerson) {
+      const mm = merchants.get(t.merchantId) ?? { key: t.merchantId, name: t.merchantName ?? 'Unknown', amount: 0, count: 0 };
+      mm.amount += t.amount;
+      mm.count++;
+      merchants.set(t.merchantId, mm);
+    }
+  }
+
+  return {
+    month,
+    spent,
+    earned,
+    kept: earned - spent,
+    byCategory: [...cats.values()].filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount),
+    trend: [...trend.entries()].map(([month, spent]) => ({ month, spent })),
+    topMerchants: [...merchants.values()].sort((a, b) => b.amount - a.amount).slice(0, 5),
+    people: [...people.values()].sort((a, b) => b.paid + b.received - (a.paid + a.received)).slice(0, 8),
+    weekday,
+    biggest,
+  };
+}
+
+/** Change vs last month as a whole percent; null when last month had nothing to compare. */
+export function changePct(now: number, prev: number): number | null {
+  if (prev <= 0) return null;
+  return Math.round(((now - prev) / prev) * 100);
+}
+
+export function yearlyCost(amount: number, perYear = 12): number {
+  return amount * perYear;
+}

@@ -18,6 +18,9 @@ import { AppLifecycle } from '../features/app/AppLifecycle';
 import { registerDataHooks } from '../data/services/hooks';
 import { Text, ToastHost } from '../ui/components';
 import { useTheme } from '../ui/theme';
+import { getJson, setJson } from '../data/repos/settings';
+import type { AppDb } from '../data/types';
+import { cleanPrefs, UI_PREFS_KEY, useUiStore } from '../state/ui-store';
 
 // Secure randomness for ids and nonces comes from the OS (expo-crypto) before anything else runs.
 setRandomSource((bytes) => getRandomValues(bytes));
@@ -27,22 +30,34 @@ export default function RootLayout() {
   const t = useTheme();
   const { success, error } = useMigrations(db, migrations);
   const [ready, setReady] = useState(false);
+  const [startError, setStartError] = useState(false);
+  const lockEnabled = useUiStore((s) => s.lockEnabled);
 
   useEffect(() => {
     if (!success) return;
     (async () => {
       await loadKeys();
       await seed(db);
+      useUiStore.getState().hydrate(cleanPrefs(await getJson(db as unknown as AppDb, UI_PREFS_KEY, {})));
+      // Save display and lock preferences whenever they change.
+      useUiStore.subscribe((s, prev) => {
+        if (s.themePref === prev.themePref && s.privacyMode === prev.privacyMode && s.lockEnabled === prev.lockEnabled) return;
+        void setJson(db as unknown as AppDb, UI_PREFS_KEY, { themePref: s.themePref, privacyMode: s.privacyMode, lockEnabled: s.lockEnabled }).catch((e: unknown) => safeLog('prefs save failed', String(e)));
+      });
       registerDataHooks();
       setReady(true);
       await SplashScreen.hideAsync();
-    })().catch((e: unknown) => safeLog('startup failed', String(e)));
+    })().catch((e: unknown) => {
+      safeLog('startup failed', String(e));
+      setStartError(true);
+      void SplashScreen.hideAsync();
+    });
   }, [success]);
 
-  if (error) {
+  if (error || startError) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: t.colors.bg }}>
-        <Text variant="title2">Database update failed</Text>
+        <Text variant="title2">{error ? 'Database update failed' : 'Kharcha could not start'}</Text>
         <Text tone="secondary">Your data is untouched. Restart the app; if this repeats, restore a backup.</Text>
       </View>
     );
@@ -53,7 +68,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={t.scheme === 'dark' ? DarkTheme : DefaultTheme}>
         <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
-        <LockGate enabled>
+        <LockGate enabled={lockEnabled}>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="inbox" options={{ headerShown: true, title: 'Inbox', presentation: 'modal' }} />
@@ -71,6 +86,11 @@ export default function RootLayout() {
             <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications' }} />
             <Stack.Screen name="categories/index" options={{ headerShown: true, title: 'Categories' }} />
             <Stack.Screen name="categories/[id]" options={{ headerShown: true, title: 'Category' }} />
+            <Stack.Screen name="money/index" options={{ headerShown: true, title: 'Money' }} />
+            <Stack.Screen name="money/lend" options={{ headerShown: true, title: 'Lent or borrowed', presentation: 'modal' }} />
+            <Stack.Screen name="money/goal" options={{ headerShown: true, title: 'New goal', presentation: 'modal' }} />
+            <Stack.Screen name="backup" options={{ headerShown: true, title: 'Backup' }} />
+            <Stack.Screen name="data" options={{ headerShown: true, title: 'Data and privacy' }} />
           </Stack>
           <AppLifecycle />
           <ToastHost />
