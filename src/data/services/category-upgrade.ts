@@ -68,7 +68,10 @@ export async function upgradeCategories(db: AppDb): Promise<CategoryUpgradeResul
       if (patch.name || patch.color) await db.update(categories).set(patch).where(eq(categories.id, seed.id));
     }
 
-    const order = planCategoryOrder(rows.map((r) => ({ id: r.id, sortOrder: r.sortOrder })));
+    const order = planCategoryOrder(
+      rows.map((r) => ({ id: r.id, sortOrder: r.sortOrder })),
+      version,
+    );
     for (let i = 0; i < order.length; i++) {
       await db
         .update(categories)

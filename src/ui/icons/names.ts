@@ -5,6 +5,7 @@
 
 /** Icons for the default categories, by id. */
 export const CATEGORY_ICON: Record<string, string> = {
+  cat_futsal: 'football',
   cat_food_self: 'fast-food',
   cat_food_family: 'restaurant',
   cat_food_friends: 'pizza',

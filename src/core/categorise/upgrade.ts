@@ -6,7 +6,10 @@ import type { BayesModel } from './bayes';
 import { DEFAULT_CATEGORIES, SYSTEM_CATEGORY_IDS } from './defaults';
 
 /** Bumped when the default set changes in a way existing installs must be moved to (one-time steps). */
-export const CATEGORY_SET_VERSION = 2;
+export const CATEGORY_SET_VERSION = 3;
+
+/** Set version 2 added his own list (Dec 2026); version 3 added Futsal as its own category. */
+export const FIRST_OWNER_SET_VERSION = 2;
 
 /** The default order before Dec 2026 (seed wrote sortOrder = index). Frozen: never edit. */
 export const LEGACY_DEFAULT_ORDER: readonly string[] = [
@@ -32,6 +35,35 @@ export const LEGACY_DEFAULT_ORDER: readonly string[] = [
   'cat_other',
 ];
 
+/** The visible default order of set version 2 (written as 10, 20, 30…). Frozen: never edit. */
+export const V2_DEFAULT_ORDER: readonly string[] = [
+  'cat_food_self',
+  'cat_food_family',
+  'cat_food_friends',
+  'cat_recharge',
+  'cat_ai_subs',
+  'cat_bangalore',
+  'cat_rent',
+  'cat_utilities',
+  'cat_essentials',
+  'cat_travel',
+  'cat_shopping',
+  'cat_entertainment',
+  'cat_gifts',
+  'cat_health',
+  'cat_electronics',
+  'cat_savings',
+  'cat_emi',
+  'cat_vehicle',
+  'cat_gym',
+  'cat_mysore_home',
+  'cat_shimoga_home',
+  'cat_appa',
+  'cat_people',
+  'cat_income',
+  'cat_other',
+];
+
 export interface OrderRow {
   id: string;
   sortOrder: number;
@@ -39,21 +71,32 @@ export interface OrderRow {
 
 const NEW_INDEX = new Map(DEFAULT_CATEGORIES.map((c, i) => [c.id, i]));
 const OLD_INDEX = new Map(LEGACY_DEFAULT_ORDER.map((id, i) => [id, i]));
+const V2_INDEX = new Map(V2_DEFAULT_ORDER.map((id, i) => [id, i]));
 const HIDDEN_DEFAULTS = new Set(DEFAULT_CATEGORIES.filter((c) => c.hidden).map((c) => c.id));
 /** Default categories that did not exist before this set (seed has just added them). */
 export const ADDED_CATEGORY_IDS: readonly string[] = DEFAULT_CATEGORIES.filter(
   (c) => !OLD_INDEX.has(c.id) && !c.hidden,
 ).map((c) => c.id);
+/** Default categories that set version 2 did not have (Futsal). */
+export const ADDED_SINCE_V2_IDS: readonly string[] = DEFAULT_CATEGORIES.filter(
+  (c) => !V2_INDEX.has(c.id) && !c.hidden,
+).map((c) => c.id);
 
 /**
  * True when no built-in has been moved by hand: every one still sits at the index seed gave it, either in
- * the old default order or (fresh install, or just added) in the new one. The Categories screen writes
- * 10, 20, 30…, so any manual reorder shows up here.
+ * the old default order, in the version 2 order as the upgrade wrote it (10, 20, 30…), or (fresh install, or
+ * just added) in the new one. The Categories screen also writes 10, 20, 30…, so a manual reorder shows up here
+ * unless it lands exactly on the version 2 order. Folded-away categories (Fuel) are left out: they always go last.
  */
 export function isPristineOrder(rows: readonly OrderRow[]): boolean {
   return rows.every((r) => {
-    if (!NEW_INDEX.has(r.id)) return true;
-    return r.sortOrder === OLD_INDEX.get(r.id) || r.sortOrder === NEW_INDEX.get(r.id);
+    if (!NEW_INDEX.has(r.id) || HIDDEN_DEFAULTS.has(r.id)) return true;
+    const v2 = V2_INDEX.get(r.id);
+    return (
+      r.sortOrder === OLD_INDEX.get(r.id) ||
+      r.sortOrder === NEW_INDEX.get(r.id) ||
+      (v2 != null && r.sortOrder === (v2 + 1) * 10)
+    );
   });
 }
 
@@ -70,10 +113,10 @@ function currentOrder(rows: readonly OrderRow[]): string[] {
 
 /**
  * The order to write once, on upgrade. Untouched installs get the new default order (his own categories
- * after the built-ins, as before). If he has arranged them himself, his order stays and the new categories
- * go just before People / Income / Other. Folded-away categories (Fuel) always go last.
+ * after the built-ins, as before). If he has arranged them himself, his order stays and the categories new
+ * since the version he was on go just before People / Income / Other. Folded-away categories (Fuel) always go last.
  */
-export function planCategoryOrder(rows: readonly OrderRow[]): string[] {
+export function planCategoryOrder(rows: readonly OrderRow[], fromVersion = 0): string[] {
   const present = new Set(rows.map((r) => r.id));
   const current = currentOrder(rows);
   const hiddenTail = DEFAULT_CATEGORIES.filter((c) => c.hidden && present.has(c.id)).map((c) => c.id);
@@ -82,7 +125,8 @@ export function planCategoryOrder(rows: readonly OrderRow[]): string[] {
     const others = current.filter((id) => !NEW_INDEX.has(id));
     return [...defaults, ...others, ...hiddenTail];
   }
-  const added = ADDED_CATEGORY_IDS.filter((id) => present.has(id));
+  const since = fromVersion >= FIRST_OWNER_SET_VERSION ? ADDED_SINCE_V2_IDS : ADDED_CATEGORY_IDS;
+  const added = since.filter((id) => present.has(id));
   const base = current.filter((id) => !added.includes(id) && !HIDDEN_DEFAULTS.has(id));
   const at = base.findIndex((id) => (SYSTEM_CATEGORY_IDS as readonly string[]).includes(id));
   const cut = at < 0 ? base.length : at;

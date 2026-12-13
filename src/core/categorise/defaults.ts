@@ -32,6 +32,8 @@ export const CATEGORY_GROUPS = [
 ] as const;
 
 export const DEFAULT_CATEGORIES: CategorySeed[] = [
+  // Futsal is the sport (five-a-side football): court bookings and match fees.
+  { id: 'cat_futsal', name: 'Futsal', emoji: '⚽', color: '#10B981', group: 'Lifestyle' },
   { id: 'cat_food_self', name: 'Food – Self', emoji: '🍜', color: '#FF9F0A', group: 'Food & Drink' },
   { id: 'cat_food_family', name: 'Food – Family', emoji: '🍛', color: '#FF8A3D', group: 'Food & Drink' },
   { id: 'cat_food_friends', name: 'Food – Friends', emoji: '🍕', color: '#FF6B6B', group: 'Food & Drink' },
@@ -220,6 +222,7 @@ export const SEED_RULES: { categoryId: string; patterns: string[] }[] = [
       'maruti',
     ],
   },
+  { categoryId: 'cat_futsal', patterns: ['futsal', 'turf', 'playo', 'hudle', 'football'] },
   {
     categoryId: 'cat_gym',
     patterns: ['gym', 'cultfit', 'cult fit', 'curefit', 'fitness', 'golds gym', "gold's gym", 'crossfit', 'workout'],

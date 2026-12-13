@@ -114,6 +114,8 @@ const ALIASES: Record<string, string> = {
   emi: 'loans',
   emis: 'loans',
   loan: 'loans',
+  football: 'futsal',
+  turf: 'futsal',
 };
 
 /**

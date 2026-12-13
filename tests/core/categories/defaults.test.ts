@@ -46,6 +46,7 @@ describe('default categories (Dec 2026 set)', () => {
 
   it('is in the owner’s order, with the system categories last and Fuel folded away', () => {
     expect(visibleDefaults().map((c) => c.name)).toEqual([
+      'Futsal',
       'Food – Self',
       'Food – Family',
       'Food – Friends',
@@ -88,6 +89,7 @@ describe('default categories (Dec 2026 set)', () => {
       expect(ids.has(id)).toBe(true);
     for (const id of LEGACY_DEFAULT_ORDER) expect(ids.has(id)).toBe(true);
     expect(ADDED_CATEGORY_IDS).toEqual([
+      'cat_futsal',
       'cat_bangalore',
       'cat_vehicle',
       'cat_gym',

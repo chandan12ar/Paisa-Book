@@ -145,7 +145,7 @@ describe('quick tag choices', () => {
       cats.filter((c) => c.id !== 'cat_income'),
       ['cat_travel', 'cat_food_family', 'cat_travel', 'cat_unknown'],
     );
-    expect(choices.slice(0, 3).map((c) => c.label)).toEqual(['Travel', 'Food', 'Mobile Recharge']);
+    expect(choices.slice(0, 3).map((c) => c.label)).toEqual(['Travel', 'Food', 'Futsal']);
     const food = choices[1]!;
     expect(food.categoryIds).toEqual(['cat_food_self', 'cat_food_family', 'cat_food_friends']);
     expect(food.emoji).toBe('🍜');

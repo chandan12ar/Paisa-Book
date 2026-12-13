@@ -3,11 +3,11 @@ import { eq } from 'drizzle-orm';
 import { emptyModel, train } from '../../../src/core/categorise/bayes';
 import { DEFAULT_CATEGORIES, SEED_RULES, seedRuleId } from '../../../src/core/categorise/defaults';
 import { planLegacyImport } from '../../../src/core/import/legacy-v15';
-import { CATEGORY_SET_VERSION, LEGACY_DEFAULT_ORDER } from '../../../src/core/categorise/upgrade';
+import { CATEGORY_SET_VERSION, LEGACY_DEFAULT_ORDER, V2_DEFAULT_ORDER } from '../../../src/core/categorise/upgrade';
 import { loadBayes, saveBayes } from '../../../src/data/repos/bayes-store';
 import { addUserRule, listCategories, listRuleRows, reorderCategories } from '../../../src/data/repos/categories';
 import { findOrCreateMerchant } from '../../../src/data/repos/merchants';
-import { getJson, getSetting, SETTING_KEYS } from '../../../src/data/repos/settings';
+import { getJson, getSetting, setSetting, SETTING_KEYS } from '../../../src/data/repos/settings';
 import { getTxn, insertTxn, listTxns } from '../../../src/data/repos/transactions';
 import { categories, categoryRules, merchants } from '../../../src/data/schema';
 import { seed } from '../../../src/data/seed';
@@ -58,12 +58,12 @@ describe('category set upgrade: fresh install', () => {
     expect(all.map((c) => c.id)).toEqual([...DEFAULT_CATEGORIES.filter((c) => !c.hidden).map((c) => c.id), 'cat_fuel']);
     const visible = await listCategories(ctx.db);
     expect(visible.map((c) => c.name).slice(0, 6)).toEqual([
+      'Futsal',
       'Food – Self',
       'Food – Family',
       'Food – Friends',
       'Mobile Recharge',
       'AI & Tech Subscriptions',
-      'Bangalore',
     ]);
     expect(visible.map((c) => c.name).slice(-3)).toEqual(['People', 'Income', 'Other']);
     expect(visible.some((c) => c.id === 'cat_fuel')).toBe(false);
@@ -98,7 +98,7 @@ describe('category set upgrade: existing install', () => {
     expect(byId.get('cat_health')!.color).toBe('#5EEAD4');
     expect(byId.get('cat_people')!.color).toBe('#9FA8DA');
     expect(byId.get('cat_ai_subs')!.group).toBe('Tech');
-    for (const id of ['cat_vehicle', 'cat_gym', 'cat_mysore_home', 'cat_shimoga_home', 'cat_appa', 'cat_bangalore'])
+    for (const id of ['cat_futsal', 'cat_vehicle', 'cat_gym', 'cat_mysore_home', 'cat_shimoga_home', 'cat_appa', 'cat_bangalore'])
       expect(byId.get(id)).toBeTruthy();
     const order = (await listCategories(ctx.db)).map((c) => c.id);
     expect(order).toEqual(DEFAULT_CATEGORIES.filter((c) => !c.hidden).map((c) => c.id));
@@ -124,7 +124,8 @@ describe('category set upgrade: existing install', () => {
     await seed(ctx.db as never);
     const order = (await listCategories(ctx.db)).map((c) => c.id);
     expect(order[0]).toBe('cat_rent');
-    expect(order.slice(-9)).toEqual([
+    expect(order.slice(-10)).toEqual([
+      'cat_futsal',
       'cat_bangalore',
       'cat_vehicle',
       'cat_gym',
@@ -270,5 +271,59 @@ describe('v15 import after the upgrade', () => {
     expect(res.categoriesCreated).toBe(0);
     const rows = await listTxns(ctx);
     expect(rows.map((r) => r.categoryId).sort()).toEqual(['cat_utilities', 'cat_vehicle']);
+  });
+});
+
+/** An install that already ran set version 2 (before Futsal was its own category). */
+async function seedV2Install(ctx: RepoCtx, order: readonly string[] = V2_DEFAULT_ORDER): Promise<void> {
+  const seeds = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c]));
+  const ids = [...order, 'cat_fuel'];
+  await ctx.db.insert(categories).values(
+    ids.map((id, i) => {
+      const c = seeds.get(id)!;
+      return {
+        id,
+        name: c.name,
+        emoji: c.emoji,
+        color: c.color,
+        group: c.group,
+        isBuiltIn: true,
+        hidden: id === 'cat_fuel',
+        sortOrder: (i + 1) * 10,
+      };
+    }),
+  );
+  await setSetting(ctx.db, SETTING_KEYS.categorySetVersion, '2');
+}
+
+describe('category set upgrade: install already on set version 2', () => {
+  it('adds Futsal at the top of an untouched order and keeps the rest as it was', async () => {
+    const ctx = await makeTestCtx({ seed: false });
+    await seedV2Install(ctx);
+    await seed(ctx.db as never);
+    const order = (await listCategories(ctx.db)).map((c) => c.id);
+    expect(order).toEqual(DEFAULT_CATEGORIES.filter((c) => !c.hidden).map((c) => c.id));
+    expect(order[0]).toBe('cat_futsal');
+    expect(order[1]).toBe('cat_food_self');
+    expect(await getSetting(ctx.db, SETTING_KEYS.categorySetVersion)).toBe(String(CATEGORY_SET_VERSION));
+  });
+
+  it('keeps his own arrangement and puts only Futsal before People, Income and Other', async () => {
+    const ctx = await makeTestCtx({ seed: false });
+    const mine = ['cat_gym', 'cat_appa', ...V2_DEFAULT_ORDER.filter((id) => id !== 'cat_gym' && id !== 'cat_appa')];
+    await seedV2Install(ctx, mine);
+    await seed(ctx.db as never);
+    const order = (await listCategories(ctx.db)).map((c) => c.id);
+    expect(order.slice(0, 2)).toEqual(['cat_gym', 'cat_appa']);
+    expect(order.slice(-4)).toEqual(['cat_futsal', 'cat_people', 'cat_income', 'cat_other']);
+  });
+
+  it('gives Futsal its own patterns', async () => {
+    const ctx = await makeTestCtx({ seed: false });
+    await seedV2Install(ctx);
+    await seed(ctx.db as never);
+    const rules = await listRuleRows(ctx.db);
+    const futsal = rules.filter((r) => r.categoryId === 'cat_futsal').map((r) => r.pattern);
+    expect(futsal).toEqual(expect.arrayContaining(['futsal', 'turf']));
   });
 });
