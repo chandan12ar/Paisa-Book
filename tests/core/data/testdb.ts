@@ -10,10 +10,22 @@ import * as schema from '../../../src/data/schema';
 import { seed } from '../../../src/data/seed';
 import type { AppDb, RepoCtx } from '../../../src/data/types';
 
+const MIGRATIONS_DIR = join(__dirname, '../../../src/data/migrations');
+
+/** Applies the real migrations in journal order (as the app does at start), optionally only the first `upTo`. */
+export function applyMigrations(raw: DatabaseSync, upTo?: number): void {
+  const journal = JSON.parse(readFileSync(join(MIGRATIONS_DIR, 'meta/_journal.json'), 'utf8')) as {
+    entries: { idx: number; tag: string }[];
+  };
+  for (const e of journal.entries.filter((x) => upTo == null || x.idx < upTo)) {
+    const sqlText = readFileSync(join(MIGRATIONS_DIR, `${e.tag}.sql`), 'utf8');
+    for (const stmt of sqlText.split('--> statement-breakpoint')) if (stmt.trim()) raw.exec(stmt);
+  }
+}
+
 export async function makeTestCtx(): Promise<RepoCtx & { raw: DatabaseSync }> {
   const raw = new DatabaseSync(':memory:');
-  const sqlText = readFileSync(join(__dirname, '../../../src/data/migrations/0000_init.sql'), 'utf8');
-  for (const stmt of sqlText.split('--> statement-breakpoint')) if (stmt.trim()) raw.exec(stmt);
+  applyMigrations(raw);
   const db = drizzle(
     async (q, params, method) => {
       const st = raw.prepare(q);

@@ -43,6 +43,16 @@ export async function inboxHashes(ctx: RepoCtx): Promise<Set<string>> {
   return new Set(rows.filter((r) => r.st !== 'error').map((r) => r.h));
 }
 
+/** The entry a message was stored as (or merged into), if any. */
+export async function inboxTxnIdForHash(ctx: RepoCtx, hash: string): Promise<string | null> {
+  const rows = await ctx.db
+    .select({ txnId: inboxMessages.txnId })
+    .from(inboxMessages)
+    .where(eq(inboxMessages.rawHash, hash))
+    .all();
+  return rows.find((r) => r.txnId)?.txnId ?? null;
+}
+
 export async function clearInboxError(ctx: RepoCtx, hash: string): Promise<void> {
   await ctx.db.delete(inboxMessages).where(and(eq(inboxMessages.rawHash, hash), eq(inboxMessages.status, 'error')));
 }

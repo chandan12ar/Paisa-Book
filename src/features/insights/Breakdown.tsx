@@ -9,6 +9,7 @@ import { formatINR } from '../../core/money';
 import { listObligations } from '../../data/repos/obligations';
 import { countsAsSpend, listTxns } from '../../data/repos/transactions';
 import { BarList, Columns } from './charts';
+import { ForWhomCard } from './ForWhomCard';
 import { useCategories } from '../../hooks/useCategories';
 import { useData } from '../../hooks/useData';
 import { useUiStore } from '../../state/ui-store';
@@ -163,6 +164,8 @@ export function Breakdown() {
           </Card>
         </>
       ) : null}
+
+      <ForWhomCard shares={ins.byWho} />
 
       {ins.topMerchants.length ? (
         <>

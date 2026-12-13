@@ -74,3 +74,32 @@ describe('intelligence plan from the ledger', () => {
     expect(await getPlanMoney(ctx)).toBeNull();
   });
 });
+
+describe('intelligence plan: who it was for', () => {
+  it('passes each entry’s "for whom" to the plan', async () => {
+    const ctx = await makeTestCtx();
+    await insertTxn(ctx, {
+      date: '2026-12-08',
+      amount: R(1500),
+      direction: 'debit',
+      kind: 'expense',
+      source: 'manual',
+      categoryId: 'cat_food_friends',
+      forWhom: 'friends',
+    });
+    await insertTxn(ctx, {
+      date: '2026-12-09',
+      amount: R(500),
+      direction: 'debit',
+      kind: 'expense',
+      source: 'manual',
+      categoryId: 'cat_food_self',
+    });
+    const p = await loadPlan(ctx, '2026-12-13');
+    expect(p.forWhom.byWho).toEqual([
+      { who: 'friends', amount: R(1500), count: 1 },
+      { who: 'untagged', amount: R(500), count: 1 },
+    ]);
+    expect(p.forWhom.notable[0]).toMatchObject({ category: 'Food', who: 'friends', pct: 75 });
+  });
+});

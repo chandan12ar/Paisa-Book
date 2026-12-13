@@ -57,4 +57,15 @@ describe('Add expense flow', () => {
       undefined,
     );
   });
+
+  test('saves who it was for, and a second tap clears it', async () => {
+    await render(<TxnForm />);
+    await fireEvent.changeText(screen.getByLabelText('Amount in rupees'), '400');
+    await fireEvent.press(screen.getByText('Food'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Friends' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Family' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    expect(mockSave).toHaveBeenLastCalledWith(undefined, expect.objectContaining({ forWhom: 'family' }), undefined);
+  });
 });

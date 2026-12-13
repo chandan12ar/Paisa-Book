@@ -16,6 +16,7 @@ import { LockGate } from '../features/lock/LockGate';
 import { loadKeys } from '../security/keys';
 import { safeLog } from '../security/privacy';
 import { AppLifecycle } from '../features/app/AppLifecycle';
+import { QuickTagHost } from '../features/quicktag/QuickTagHost';
 import { registerDataHooks } from '../data/services/hooks';
 import { Text, ToastHost } from '../ui/components';
 import { useTheme } from '../ui/theme';
@@ -114,6 +115,7 @@ export default function RootLayout() {
             <Stack.Screen name="data" options={{ headerShown: true, title: 'Data and privacy' }} />
           </Stack>
           <AppLifecycle />
+          <QuickTagHost />
           <ToastHost />
         </LockGate>
       </ThemeProvider>

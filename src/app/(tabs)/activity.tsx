@@ -10,14 +10,16 @@ import { appCtx } from '../../data/app-ctx';
 import { listTxns } from '../../data/repos/transactions';
 import { recategoriseMany } from '../../data/services/txn-actions';
 import { buildSections, type ActivityFilter, type ActivityItem } from '../../features/activity/buildSections';
+import { useUntaggedCount } from '../../features/quicktag/useUntaggedCount';
 import { TxnRow } from '../../features/txn/TxnRow';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
 import { useData } from '../../hooks/useData';
 import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
+import { useQuickTagStore } from '../../state/quicktag-store';
 import { showToast } from '../../state/toast-store';
-import { Amount, Chip, EmptyState, Fab, Text } from '../../ui/components';
+import { Amount, Banner, Chip, EmptyState, Fab, Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
 const FILTERS: { value: ActivityFilter; label: string }[] = [
@@ -38,6 +40,8 @@ export default function Activity() {
   const { data, loading, reload } = useData((ctx) => listTxns(ctx), []);
   const cats = useCategories(true);
   const accounts = useAccounts(true);
+  const untagged = useUntaggedCount();
+  const requestQuickTag = useQuickTagStore((s) => s.requestOpen);
 
   const items = useMemo(
     () =>
@@ -180,6 +184,13 @@ export default function Activity() {
             },
           ]}
         />
+        {untagged > 0 && !selected ? (
+          <Banner
+            title={untagged === 1 ? '1 payment to tag' : `${untagged} payments to tag`}
+            line="Say what it was and who it was for. Tap to start."
+            onPress={requestQuickTag}
+          />
+        ) : null}
       </View>
       <ScrollView
         horizontal

@@ -4,7 +4,13 @@ import { Alert, ScrollView, View } from 'react-native';
 
 import { timeAgo } from '../core/format';
 import { appCtx } from '../data/app-ctx';
-import { SHORTCUT_NOTES, shortcutSteps } from '../features/relay/guide';
+import {
+  QUICK_TAG_INTRO,
+  QUICK_TAG_NOTES,
+  quickTagSteps,
+  SHORTCUT_NOTES,
+  shortcutSteps,
+} from '../features/relay/guide';
 import { useData } from '../hooks/useData';
 import { RelayError } from '../relay/client';
 import { loadRelayState, pairRelay, relayHealth, syncRelay, unpairRelay, type RelayState } from '../relay/manager';
@@ -215,6 +221,40 @@ export default function AutoCapture() {
       </Card>
       <Card>
         {SHORTCUT_NOTES.map((n) => (
+          <Text key={n} variant="footnote" tone="secondary">
+            • {n}
+          </Text>
+        ))}
+      </Card>
+
+      <SectionHeader title="Tag it as you pay (optional)" />
+      <Card>
+        <Text variant="subhead" tone="secondary">
+          {QUICK_TAG_INTRO}
+        </Text>
+        <Text variant="subhead" tone="secondary">
+          Add these at the end of the same shortcut, after step 5.
+        </Text>
+      </Card>
+      {quickTagSteps(state.url!).map((s, i) => (
+        <Card key={s.title}>
+          <Text variant="headline">
+            {String.fromCharCode(65 + i)}. {s.title}
+          </Text>
+          <Text variant="subhead" tone="secondary">
+            {s.detail}
+          </Text>
+          {s.copy ? (
+            <Button
+              label={s.copy.label}
+              kind="ghost"
+              onPress={() => void copy(s.copy!.label.replace('Copy ', ''), s.copy!.value)}
+            />
+          ) : null}
+        </Card>
+      ))}
+      <Card>
+        {QUICK_TAG_NOTES.map((n) => (
           <Text key={n} variant="footnote" tone="secondary">
             • {n}
           </Text>

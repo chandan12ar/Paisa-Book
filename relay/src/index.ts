@@ -15,6 +15,9 @@ export const LIMITS = {
   maxBodyBytes: 4096,
   maxTextChars: 1000,
   maxSenderChars: 64,
+  maxCategoryChars: 40,
+  maxForWhomChars: 16,
+  maxNoteChars: 200,
   perMinute: 30,
   perDay: 500,
   ttlMs: 7 * 24 * 60 * 60 * 1000,
@@ -120,20 +123,43 @@ async function pair(req: Request, env: Env): Promise<Response> {
   return json({ ingestToken });
 }
 
+function optionalText(v: unknown, max: number): string | null {
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  return s ? s.slice(0, max) : null;
+}
+
 async function ingest(req: Request, env: Env): Promise<Response> {
   const dev = await authorised(req, env, 'ingest');
   if (!dev) return err('unauthorized', 401);
   const now = Date.now();
   if (await rateLimited(env, now)) return err('rate_limited', 429);
-  const body = (await readJson(req)) as { text?: unknown; sender?: unknown; ts?: unknown } | null;
+  const body = (await readJson(req)) as
+    | { text?: unknown; sender?: unknown; ts?: unknown; category?: unknown; forWhom?: unknown; note?: unknown }
+    | null;
   if (!body || typeof body.text !== 'string') return err('bad_request', 400);
   const text = body.text.trim();
   if (text.length < 1 || text.length > LIMITS.maxTextChars) return err('bad_request', 400);
   const sender = typeof body.sender === 'string' ? body.sender.slice(0, LIMITS.maxSenderChars) : null;
   const ts = typeof body.ts === 'string' ? body.ts.slice(0, 40) : null;
   if (SENSITIVE_RE.test(text)) return empty(204); // dropped, same response so nothing leaks
+  // Optional Quick tag answers from the Shortcut. Sealed with the text, and only when sent, so a message
+  // without them looks exactly like it always did (older apps ignore unknown fields).
+  const tags: Record<string, string> = {};
+  for (const [key, max] of [
+    ['category', LIMITS.maxCategoryChars],
+    ['forWhom', LIMITS.maxForWhomChars],
+    ['note', LIMITS.maxNoteChars],
+  ] as const) {
+    const v = optionalText(body[key], max);
+    if (v) tags[key] = v;
+  }
   const id = ulid(now);
-  const sealed = await seal(await importDevicePublicKey(dev.pubkey), id, JSON.stringify({ v: 1, text, sender, ts, receivedAt: new Date(now).toISOString() }));
+  const sealed = await seal(
+    await importDevicePublicKey(dev.pubkey),
+    id,
+    JSON.stringify({ v: 1, text, sender, ts, receivedAt: new Date(now).toISOString(), ...tags }),
+  );
   await env.DB.prepare('INSERT INTO msg (id, eph, iv, ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(id, sealed.eph, sealed.iv, sealed.ct, now, now + LIMITS.ttlMs)
     .run();

@@ -2,6 +2,7 @@
 import { train } from '../../core/categorise/bayes';
 import type { ImportPlan } from '../../core/import/legacy-v15';
 import { todayIST } from '../../core/dates';
+import { forWhomFromCategoryName } from '../../core/quicktag/for-whom';
 import { ulid } from '../../core/ids';
 import { obligations } from '../schema';
 import { loadBayes, saveBayes } from '../repos/bayes-store';
@@ -40,6 +41,7 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
 
     const existingCats = await listCategories(ctx.db, { includeHidden: true });
     const catId = new Map<string, string>();
+    const whoByCat = new Map<string, ReturnType<typeof forWhomFromCategoryName>>();
     for (const c of plan.categories) {
       const match = existingCats.find((e) => e.id === c.existingId || e.name.toLowerCase() === c.key);
       let id = match?.id;
@@ -54,6 +56,9 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
       }
       if (c.monthlyLimit != null) await updateCategory(ctx.db, id, { monthlyLimit: c.monthlyLimit });
       catId.set(c.key, id);
+      // v15's Food – Self / Family / Friends already say who the money was for.
+      const who = forWhomFromCategoryName(match?.name ?? c.name);
+      if (who) whoByCat.set(id, who);
     }
 
     const accounts = await listAccounts(ctx, { includeArchived: true });
@@ -85,6 +90,8 @@ export async function commitLegacyImport(ctx: RepoCtx, plan: ImportPlan): Promis
         source: 'legacy',
         reviewStatus: 'confirmed',
         legacyId: t.legacyId,
+        forWhom: t.kind === 'expense' && categoryId ? (whoByCat.get(categoryId) ?? null) : null,
+        taggedAt: new Date().toISOString(),
       });
       if (t.kind === 'expense' && categoryId)
         train(model, { merchant: null, vpa: null, note: t.note, amount: t.amount, date: t.date }, categoryId);

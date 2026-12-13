@@ -1,6 +1,7 @@
 /** Pure validation for the add/edit form, so it is unit-tested without rendering. */
 import { isValidISODate } from '../../core/dates';
 import { parseAmountToPaise } from '../../core/money';
+import type { ForWhom } from '../../core/quicktag/for-whom';
 import type { TxnFormValues } from '../../data/services/txn-actions';
 
 export interface TxnFormDraft {
@@ -15,6 +16,8 @@ export interface TxnFormDraft {
   payMethod: TxnFormValues['payMethod'];
   note: string;
   tagsText: string;
+  /** Who it was for (money spent only). */
+  forWhom: ForWhom | null;
 }
 
 export type FormErrors = Partial<Record<'amount' | 'date' | 'time' | 'category', string>>;
@@ -48,6 +51,7 @@ export function validateTxnForm(d: TxnFormDraft): { values: TxnFormValues | null
       payMethod: d.payMethod,
       note: d.note.trim(),
       tags: parseTags(d.tagsText),
+      forWhom: d.direction === 'debit' ? d.forWhom : null,
     },
   };
 }

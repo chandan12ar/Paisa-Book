@@ -6,6 +6,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 
 import { train, untrain } from '../../core/categorise/bayes';
 import { merchantKey } from '../../core/ingest/normalise';
+import type { ForWhom } from '../../core/quicktag/for-whom';
 import { transactions } from '../schema';
 import { findOrCreateMerchant, getMerchant, setMerchantCategory } from '../repos/merchants';
 import { loadBayes, saveBayes } from '../repos/bayes-store';
@@ -25,6 +26,8 @@ export interface TxnFormValues {
   payMethod: NonNullable<TxnInput['payMethod']>;
   note: string;
   tags: string[];
+  /** Who it was for; undefined leaves it as it is. */
+  forWhom?: ForWhom | null;
 }
 
 async function merchantFor(ctx: RepoCtx, name: string): Promise<string | null> {
@@ -42,6 +45,11 @@ function bayesInput(t: Pick<TxnView, 'merchantName' | 'merchantRaw' | 'note' | '
     date: t.date,
     time: t.time,
   };
+}
+
+/** Teaches the category model from a change the user made. Call inside a withTransaction. */
+export async function learnCategory(ctx: RepoCtx, before: TxnView | null, after: TxnView): Promise<void> {
+  return learn(ctx, before, after);
 }
 
 async function learn(ctx: RepoCtx, before: TxnView | null, after: TxnView): Promise<void> {
@@ -77,6 +85,9 @@ export async function saveTxnForm(ctx: RepoCtx, values: TxnFormValues, id?: stri
       reviewStatus: 'confirmed' as const,
       confidence: 100,
       excludedFromSpend: values.kind === 'transfer' || values.kind === 'card_payment',
+      ...(values.forWhom !== undefined ? { forWhom: values.forWhom } : {}),
+      // Saving from the form counts as the user having looked at it: Quick tag won't ask about it again.
+      taggedAt: before?.taggedAt ?? new Date().toISOString(),
     };
     if (id) {
       await updateTxn(ctx, id, fields);

@@ -140,6 +140,39 @@ describe('ingest → pull → ack', () => {
     expect(await pullItems()).toHaveLength(0);
   });
 
+  it('old Shortcut payloads (text only) seal exactly the original fields', async () => {
+    const { kp, ingestToken } = await pairDevice();
+    expect((await ingest(ingestToken, { text: 'Rs.20 debited test' })).status).toBe(204);
+    const msg = (await open(kp.privateKey, (await pullItems())[0]!)) as Record<string, unknown>;
+    expect(Object.keys(msg).sort()).toEqual(['receivedAt', 'sender', 'text', 'ts', 'v']);
+  });
+
+  it('seals the optional Quick tag answers with the text, trimmed and capped', async () => {
+    const { kp, ingestToken } = await pairDevice();
+    const res = await ingest(ingestToken, {
+      text: 'Rs.640.00 debited from A/c XX0042 to TEST CAFE UPI Ref TEST98765432',
+      category: '  Food ',
+      forWhom: 'Friends',
+      note: `birthday treat ${'x'.repeat(400)}`,
+    });
+    expect(res.status).toBe(204);
+    const dump = JSON.stringify((await env.DB.prepare('SELECT * FROM msg').all()).results);
+    for (const needle of ['Food', 'Friends', 'birthday']) expect(dump).not.toContain(needle);
+    const msg = (await open(kp.privateKey, (await pullItems())[0]!)) as Record<string, unknown>;
+    expect(msg).toMatchObject({ v: 1, category: 'Food', forWhom: 'Friends' });
+    expect(String(msg.note)).toMatch(/^birthday treat x+$/);
+    expect(String(msg.note)).toHaveLength(LIMITS.maxNoteChars);
+  });
+
+  it('leaves out empty or non-text Quick tag fields', async () => {
+    const { kp, ingestToken } = await pairDevice();
+    await ingest(ingestToken, { text: 'Rs.30 debited test', category: '', forWhom: 5, note: '   ' });
+    const msg = (await open(kp.privateKey, (await pullItems())[0]!)) as Record<string, unknown>;
+    expect(msg).not.toHaveProperty('category');
+    expect(msg).not.toHaveProperty('forWhom');
+    expect(msg).not.toHaveProperty('note');
+  });
+
   it('pull pages by id cursor in arrival order', async () => {
     const { ingestToken } = await pairDevice();
     for (let i = 0; i < 3; i++) await ingest(ingestToken, { text: `Rs.${i + 1} debited test` });

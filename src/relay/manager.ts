@@ -2,6 +2,7 @@
  * App glue for Kharcha Relay: pairing state in the Keychain, sync into the ingest service, health info.
  * The only place (with pair.ts/client.ts) that touches the network.
  */
+import { parseCaptureTags } from '../core/quicktag/tags';
 import { getSetting, setSetting, SETTING_KEYS } from '../data/repos/settings';
 import { ingestMessages, type IngestSummary } from '../data/services/ingest';
 import type { RepoCtx } from '../data/types';
@@ -107,7 +108,13 @@ export function syncRelay(ctx: RepoCtx, fetchImpl: FetchLike = httpFetch): Promi
         return { ok: false, received: 0, summary: null, error: 'Not paired' };
       const res = await syncOnce(fetchImpl, { url: state.url }, { privateKeyHex, pullToken }, async (msg) => {
         const s = await ingestMessages(ctx, [
-          { text: msg.text, sender: msg.sender, receivedAt: messageTime(msg.ts, msg.receivedAt), source: 'sms' },
+          {
+            text: msg.text,
+            sender: msg.sender,
+            receivedAt: messageTime(msg.ts, msg.receivedAt),
+            source: 'sms',
+            tags: parseCaptureTags(msg),
+          },
         ]);
         // Could not even keep it for a retry: leave it on the relay so the next sync tries again.
         if (s.unsaved > 0) throw new Error('message could not be stored');

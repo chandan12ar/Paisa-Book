@@ -12,6 +12,7 @@ const base: TxnFormDraft = {
   payMethod: 'upi',
   note: '',
   tagsText: '#emi, phone',
+  forWhom: null,
 };
 
 describe('add/edit form validation', () => {
@@ -30,6 +31,13 @@ describe('add/edit form validation', () => {
     });
     expect(values).toBeNull();
     expect(Object.keys(errors).sort()).toEqual(['amount', 'category', 'date', 'time']);
+  });
+  it('keeps who it was for on money spent, never on money received', () => {
+    expect(validateTxnForm({ ...base, forWhom: 'family' }).values!.forWhom).toBe('family');
+    expect(
+      validateTxnForm({ ...base, direction: 'credit', kind: 'income', categoryId: null, forWhom: 'family' }).values!
+        .forWhom,
+    ).toBeNull();
   });
   it('does not need a category for money received', () => {
     expect(validateTxnForm({ ...base, direction: 'credit', kind: 'income', categoryId: null }).values).not.toBeNull();

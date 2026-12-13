@@ -17,6 +17,8 @@
 import { daysInMonth, diffDays, type ISODate } from '../dates';
 import { addMonths } from '../emi/schedule';
 import type { ObligationType } from '../emi/types';
+import { spendByCategoryWho, spendByWho, type WhoShare } from '../insights/for-whom';
+import type { ForWhom } from '../quicktag/for-whom';
 import { floorStep, planRepayment, type Debt, type RepayPlan, type RepayStrategy } from './repay';
 
 export interface PlanTxn {
@@ -33,6 +35,8 @@ export interface PlanTxn {
   spend: boolean;
   /** Linked to an EMI, bill or subscription instalment. */
   linked: boolean;
+  /** Who it was for (Quick tag); null or missing = not tagged. */
+  forWhom?: ForWhom | null;
 }
 
 export interface PlanDue {
@@ -133,7 +137,25 @@ export interface MonthPlan {
   flags: CategoryFlag[];
   smallFood: { count: number; total: number };
   merchantJumps: { name: string; now: number; prev: number }[];
+  forWhom: {
+    /** This month's spending by who it was for. */
+    byWho: WhoShare[];
+    /** Spending on family, friends or others that is a big part of one category (biggest first). */
+    notable: WhoNotable[];
+  };
 }
+
+export interface WhoNotable {
+  /** Category label, e.g. "Food" for Food – Self / Family / Friends together. */
+  category: string;
+  who: Exclude<ForWhom, 'self'>;
+  amount: number;
+  categoryTotal: number;
+  pct: number;
+}
+
+export const WHO_NOTABLE_MIN = 100_000; // ₹1,000
+export const WHO_NOTABLE_PCT = 25;
 
 export const MIN_FLAG = 50_000; // ₹500
 export const SMALL_ORDER = 50_000; // ₹500
@@ -308,6 +330,18 @@ export function buildPlan(input: PlanInput): MonthPlan {
     .sort((a, b) => b.now - b.prev - (a.now - a.prev))
     .slice(0, 3);
 
+  // Spending for other people that stands out inside a category.
+  const notable: WhoNotable[] = [];
+  for (const g of spendByCategoryWho(input.txns, month, input.categories)) {
+    for (const w of g.byWho) {
+      if (w.who === 'self' || w.who === 'untagged') continue;
+      const pct = Math.round((w.amount * 100) / g.total);
+      if (w.amount >= WHO_NOTABLE_MIN && pct >= WHO_NOTABLE_PCT)
+        notable.push({ category: g.label, who: w.who, amount: w.amount, categoryTotal: g.total, pct });
+    }
+  }
+  notable.sort((a, b) => b.amount - a.amount);
+
   const lentOpen = input.lent.filter((d) => d.remaining > 0);
   const budgetAmt = input.budget != null && input.budget > 0 ? input.budget : null;
   return {
@@ -358,6 +392,7 @@ export function buildPlan(input: PlanInput): MonthPlan {
     flags,
     smallFood: { count: small.length, total: small.reduce((s, t) => s + t.amount, 0) },
     merchantJumps,
+    forWhom: { byWho: spendByWho(input.txns, month), notable },
   };
 }
 

@@ -236,6 +236,45 @@ describe('intelligence: month plan', () => {
     for (const a of buildAdvice(buildPlan(input), fmt)) expect(a.title).not.toMatch(/₹|\d{3}/);
   });
 
+  it('notes notable spending for other people inside a category, without amounts in the title', () => {
+    const withFriends: PlanCategory[] = [
+      ...cats,
+      { id: 'cat_food_friends', name: 'Food – Friends', emoji: '🍕', group: 'Food & Drink', monthlyLimit: null },
+    ];
+    const input = chandanExample({
+      categories: withFriends,
+      txns: [
+        ...chandanExample().txns,
+        tx({ date: '2026-12-08', amount: R(1500), categoryId: 'cat_food_friends', forWhom: 'friends' }),
+        tx({ date: '2026-12-09', amount: R(900), categoryId: 'cat_essentials', forWhom: 'family' }),
+      ],
+    });
+    const p = buildPlan(input);
+    // Food this month: 2,400 (self, untagged) + 1,500 for friends = 3,900 → friends 38%.
+    expect(p.forWhom.notable).toEqual([
+      { category: 'Food', who: 'friends', amount: R(1500), categoryTotal: R(3900), pct: 38 },
+    ]);
+    expect(p.forWhom.byWho.find((w) => w.who === 'friends')?.amount).toBe(R(1500));
+    const a = buildAdvice(p, fmt).find((x) => x.id.startsWith('who_'))!;
+    expect(a.title).toBe('Food for friends adds up');
+    expect(a.title).not.toMatch(/₹|\d/);
+    expect(a.body).toContain('You spent ₹1500 on food for friends this month, 38% of the ₹3900 on food.');
+  });
+
+  it('does not note small or minor spending for others', () => {
+    const p = buildPlan(
+      chandanExample({
+        txns: [
+          ...chandanExample().txns,
+          tx({ date: '2026-12-08', amount: R(800), forWhom: 'friends' }),
+          tx({ date: '2026-12-09', amount: R(1200), categoryId: 'cat_essentials', forWhom: 'family' }),
+        ],
+      }),
+    );
+    // ₹800 is under ₹1,000; ₹1,200 of ₹6,200 essentials is under 25%.
+    expect(p.forWhom.notable).toEqual([]);
+  });
+
   it('reports money people owe you, and overdue ones', () => {
     const p = buildPlan(
       chandanExample({

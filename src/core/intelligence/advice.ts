@@ -2,6 +2,7 @@
  * Plain-language advice from a MonthPlan. Rules only, no guessing: each item says what was seen and
  * the numbers behind it. Amounts go through `fmt`, so the screen can hide them in privacy mode.
  */
+import { FOR_WHOM_LABELS } from '../quicktag/for-whom';
 import type { MonthPlan } from './plan';
 
 export type AdviceTone = 'warn' | 'tip' | 'good';
@@ -132,6 +133,19 @@ export function buildAdvice(p: MonthPlan, fmt: (paise: number) => string): Advic
       body: `${fmt(j.now)} this month against ${fmt(j.prev)} last month.`,
       saving: j.now - j.prev,
       weight: j.now - j.prev,
+    });
+  }
+
+  for (const n of p.forWhom.notable.slice(0, 2)) {
+    const who = n.who === 'other' ? 'others' : FOR_WHOM_LABELS[n.who].toLowerCase();
+    const what = n.category.toLowerCase();
+    out.push({
+      id: `who_${n.category}_${n.who}`,
+      tone: 'tip',
+      title: `${n.category} for ${who} adds up`,
+      body: `You spent ${fmt(n.amount)} on ${what} for ${who} this month, ${n.pct}% of the ${fmt(n.categoryTotal)} on ${what}. Worth a look if that was more than you planned.`,
+      saving: null,
+      weight: n.amount / 4,
     });
   }
 

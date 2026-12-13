@@ -3,6 +3,8 @@
  * Insights screen is unit-tested against the same totals Home uses.
  */
 import { addMonths } from '../emi/schedule';
+import type { ForWhom } from '../quicktag/for-whom';
+import { spendByWho, type WhoShare } from './for-whom';
 
 export interface InsightTxn {
   date: string;
@@ -14,6 +16,8 @@ export interface InsightTxn {
   merchantName: string | null;
   isPerson: boolean | null;
   spend: boolean; // countsAsSpend, decided by the data layer
+  /** Who the payment was for (Quick tag); null or missing = not tagged. */
+  forWhom?: ForWhom | null;
 }
 
 export interface Share {
@@ -34,6 +38,8 @@ export interface MonthInsights {
   people: { key: string; name: string; paid: number; received: number }[];
   weekday: number[]; // Mon..Sun spend
   biggest: InsightTxn | null;
+  /** This month's spending split by who it was for (Self, Family, Friends, Other, not tagged). */
+  byWho: WhoShare[];
 }
 
 const INCOME_KINDS = new Set(['income']);
@@ -132,6 +138,7 @@ export function monthInsights(txns: readonly InsightTxn[], month: string, trendM
     people: [...people.values()].sort((a, b) => b.paid + b.received - (a.paid + a.received)).slice(0, 8),
     weekday,
     biggest,
+    byWho: spendByWho(txns, month),
   };
 }
 

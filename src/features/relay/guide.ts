@@ -44,3 +44,58 @@ export const SHORTCUT_NOTES = [
   'If the phone is offline when the SMS arrives, paste it into Kharcha later.',
   'The ingest token can only add entries (they land in review), never read anything. If it leaks, pair again.',
 ];
+
+/** The categories offered in the Shortcut's first menu (names Kharcha matches to your categories). */
+export const QUICK_TAG_MENU_CATEGORIES = [
+  'Food',
+  'Daily Essentials',
+  'Travel',
+  'Fuel',
+  'Shopping',
+  'Bills',
+  'Health',
+  'Other',
+];
+export const QUICK_TAG_MENU_WHO = ['Self', 'Family', 'Friends', 'Other'];
+
+export const QUICK_TAG_INTRO =
+  'Right after you pay, your iPhone can ask what it was, who it was for and a short note. Your SMS is already sent in step 4, so skipping these questions never loses a payment.';
+
+/** Extra steps at the end of "Kharcha Capture" for Quick tag (CLAUDE.md §8.3, optional). */
+export function quickTagSteps(
+  url: string,
+): { title: string; detail: string; copy?: { label: string; value: string } }[] {
+  return [
+    {
+      title: 'Add "If" → Shortcut Input contains credited',
+      detail: 'Inside it add "Stop This Shortcut". Then End If. Money coming in is not asked about.',
+    },
+    {
+      title: 'Add "Choose from Menu": What was it?',
+      detail: `Options: ${QUICK_TAG_MENU_CATEGORIES.join(', ')}, Skip. Under each option add a "Text" action with the same word. Under Skip add "Stop This Shortcut". After End Menu add "Set Variable" named Category, set to Menu Result.`,
+      copy: { label: 'Copy category list', value: QUICK_TAG_MENU_CATEGORIES.join('\n') },
+    },
+    {
+      title: 'Add "Choose from Menu": For whom?',
+      detail: `Options: ${QUICK_TAG_MENU_WHO.join(', ')}, Skip. Same as before: a "Text" action with the word under each option, "Stop This Shortcut" under Skip. After End Menu add "Set Variable" named ForWhom, set to Menu Result.`,
+    },
+    {
+      title: 'Add "Ask for Input": Note (optional)',
+      detail:
+        'Input type Text, prompt "Note (optional)". To skip, leave it empty and tap Done. Then add "Set Variable" named Note, set to Provided Input.',
+    },
+    {
+      title: 'Add a second "Get Contents of URL"',
+      detail:
+        'Same address, method and headers as step 4. Request Body JSON: text = Shortcut Input, ts = Current Date, category = Category, forWhom = ForWhom, note = Note. Kharcha matches it to the payment it already has.',
+      copy: { label: 'Copy URL', value: `${url}/v1/ingest` },
+    },
+  ];
+}
+
+export const QUICK_TAG_NOTES = [
+  'iOS may not show the questions straight away. If a notification says the automation is running, tap it to see the menus.',
+  'Tap Skip, or ignore the questions, and nothing extra is sent. The payment is still in Kharcha, and the app asks the same questions when you open it.',
+  'One SMS can start two automations (say "debited" and "Rs"), so you may be asked twice. Answer once and Skip the other: only the first answer is used.',
+  'Your answers are encrypted together with the SMS, like the message itself.',
+];

@@ -89,6 +89,10 @@ export const transactions = sqliteTable(
     excludedFromSpend: bool().notNull().default(false),
     receiptUri: text(),
     legacyId: text(),
+    /** Who it was for (Quick tag), any category; null = not tagged. */
+    forWhom: text({ enum: ['self', 'family', 'friends', 'other'] }),
+    /** When the user answered (or skipped) the Quick tag for this entry; null = never asked yet. */
+    taggedAt: text(),
     createdAt: ts(),
     updatedAt: ts(),
     deletedAt: text(),

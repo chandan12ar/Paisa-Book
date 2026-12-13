@@ -75,6 +75,7 @@ export async function loadPlan(ctx: RepoCtx, today: ISODate): Promise<MonthPlan>
       isPerson: t.isPerson,
       spend: countsAsSpend(t),
       linked: t.emiInstalmentId != null,
+      forWhom: t.forWhom,
     })),
     dues: insts
       .filter((i) => active.has(i.obligationId) && i.status !== 'skipped')

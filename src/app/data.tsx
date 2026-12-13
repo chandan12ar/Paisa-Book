@@ -54,6 +54,7 @@ export default function DataScreen() {
                     kind: x.kind,
                     payee: x.merchantName,
                     category: x.categoryId ? (catName.get(x.categoryId) ?? null) : null,
+                    forWhom: x.forWhom,
                     account: x.accountId ? (accName.get(x.accountId) ?? null) : null,
                     method: x.payMethod,
                     note: x.note,

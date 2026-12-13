@@ -23,6 +23,7 @@ import { showToast } from '../../state/toast-store';
 import { useUiStore } from '../../state/ui-store';
 import { Amount, Button, Card, EmptyState, ProgressBar, SectionHeader, Segmented, Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
+import { ForWhomCard } from '../insights/ForWhomCard';
 import { askAmount } from '../money/askAmount';
 
 const MONEY_SOURCE: Record<MonthPlan['money']['source'], string> = {
@@ -521,6 +522,7 @@ export function PlanView() {
       <Repayment plan={plan} privacy={privacy} />
       {plan.money.amount != null ? <Working plan={plan} /> : null}
       <ThisMonth plan={plan} />
+      <ForWhomCard shares={plan.forWhom.byWho} title="Who it was for this month" />
       <Button kind="secondary" label="Export this plan (CSV)" onPress={() => exportPlan(plan)} />
       <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
         Worked out on this phone from your entries. Nothing is sent anywhere.

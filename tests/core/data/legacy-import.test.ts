@@ -28,5 +28,10 @@ describe('legacy import commit', () => {
     expect(lends).toHaveLength(2);
     expect(lends.find((l) => l.direction === 'out')!.repaid).toBe(50000);
     expect((await listGoals(ctx))[0]!.saved).toBe(1500000);
+    // v15's food categories say who the food was for; imports never pop up in Quick tag.
+    const fam = rows.filter((r) => r.categoryId === 'cat_food_family');
+    expect(fam.length).toBeGreaterThan(0);
+    expect(fam.every((r) => r.forWhom === 'family' && r.taggedAt != null)).toBe(true);
+    expect(rows.filter((r) => r.categoryId === 'cat_travel').every((r) => r.forWhom === null)).toBe(true);
   });
 });

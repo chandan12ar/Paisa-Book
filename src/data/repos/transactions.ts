@@ -2,6 +2,7 @@ import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, type SQL } from 'd
 
 import { ulid } from '../../core/ids';
 import type { LedgerRow } from '../../core/ingest/match';
+import type { ForWhom } from '../../core/quicktag/for-whom';
 import { encryptNullable, readField } from '../../security/fieldcrypt';
 import { transactions, type Transaction } from '../schema';
 import type { RepoCtx } from '../types';
@@ -35,6 +36,8 @@ export interface TxnInput {
   reviewStatus?: ReviewStatus;
   excludedFromSpend?: boolean;
   legacyId?: string | null;
+  forWhom?: ForWhom | null;
+  taggedAt?: string | null;
 }
 
 export interface TxnView {
@@ -61,6 +64,8 @@ export interface TxnView {
   confidence: number;
   reviewStatus: ReviewStatus;
   excludedFromSpend: boolean;
+  forWhom: ForWhom | null;
+  taggedAt: string | null;
   deletedAt: string | null;
   createdAt: string;
 }
@@ -128,6 +133,8 @@ export async function insertTxn(ctx: RepoCtx, input: TxnInput, id: string = ulid
     reviewStatus: input.reviewStatus ?? 'confirmed',
     excludedFromSpend: input.excludedFromSpend ?? false,
     legacyId: input.legacyId ?? null,
+    forWhom: input.forWhom ?? null,
+    taggedAt: input.taggedAt ?? null,
   });
   return id;
 }
@@ -154,6 +161,8 @@ export async function updateTxn(
     'confidence',
     'reviewStatus',
     'excludedFromSpend',
+    'forWhom',
+    'taggedAt',
   ] as const) {
     if (patch[k] !== undefined) (set as Record<string, unknown>)[k] = patch[k];
   }
@@ -206,6 +215,8 @@ async function toViews(ctx: RepoCtx, rows: Transaction[]): Promise<TxnView[]> {
       confidence: r.confidence,
       reviewStatus: r.reviewStatus,
       excludedFromSpend: r.excludedFromSpend,
+      forWhom: r.forWhom ?? null,
+      taggedAt: r.taggedAt ?? null,
       deletedAt: r.deletedAt,
       createdAt: r.createdAt,
     };

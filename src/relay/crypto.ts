@@ -26,6 +26,13 @@ export interface RelayMessage {
   sender: string | null;
   ts: string | null;
   receivedAt: string;
+  /**
+   * Optional Quick tag answers from the Shortcut (added later; older relays and Shortcuts never send them).
+   * Read through parseCaptureTags, never trusted as typed.
+   */
+  category?: unknown;
+  forWhom?: unknown;
+  note?: unknown;
 }
 
 export interface DeviceKeyPair {

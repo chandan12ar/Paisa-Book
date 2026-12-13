@@ -3,7 +3,7 @@
  * pending account, merchant upsert, categorise, insert or merge, transfer/refund links, balance, inbox log.
  * Errors on one message never stop the batch: it is logged as status "error" with a redacted reason.
  */
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 import { AUTO_CONFIDENCE, categorise } from '../../core/categorise/categorise';
 import { EMI_CATEGORY_ID, INCOME_CATEGORY_ID, PEOPLE_CATEGORY_ID } from '../../core/categorise/defaults';
@@ -12,12 +12,14 @@ import { addDays, todayIST } from '../../core/dates';
 import { rawHash } from '../../core/hash';
 import { isOtpMessage } from '../../core/ingest/classify';
 import { runPipeline, type AccountDecision, type PipelineInput, type PipelineResult } from '../../core/ingest/pipeline';
+import { alignCategoryFor, resolveCategory } from '../../core/quicktag/for-whom';
+import type { CaptureTags } from '../../core/quicktag/tags';
 import { redact } from '../../security/privacy';
 import { transactions } from '../schema';
 import { listAccounts, createPendingAccount, setBalance } from '../repos/accounts';
-import { listRules } from '../repos/categories';
+import { listCategories, listRules } from '../repos/categories';
 import { loadBayes } from '../repos/bayes-store';
-import { clearInboxError, inboxHashes, logInbox } from '../repos/inbox';
+import { clearInboxError, inboxHashes, inboxTxnIdForHash, logInbox } from '../repos/inbox';
 import { findOrCreateMerchant } from '../repos/merchants';
 import { getTxn, insertTxn, recentLedger, txnHashes, updateTxn } from '../repos/transactions';
 import { withTransaction } from '../tx';
@@ -63,6 +65,39 @@ async function resolveAccountId(ctx: RepoCtx, d: AccountDecision): Promise<strin
   return null;
 }
 
+/**
+ * Applies what the user picked in the Shortcut to an entry that is already stored (the Shortcut can send the
+ * same SMS a second time with the answers, so a slow answer never holds up the capture). Only the first
+ * answer counts: once an entry is tagged, later answers are ignored. Category and "for whom" only apply to
+ * money spent; a note never replaces one already there. Returns true when something changed.
+ */
+async function applyTagsToExisting(ctx: RepoCtx, txnId: string, tags: CaptureTags): Promise<boolean> {
+  const t = await getTxn(ctx, txnId);
+  if (!t || t.deletedAt || t.taggedAt) return false;
+  const spent = t.direction === 'debit' && t.kind === 'expense';
+  const cats = spent && (tags.category || tags.forWhom) ? await listCategories(ctx.db, { includeHidden: true }) : [];
+  const picked = spent ? resolveCategory(tags.category, tags.forWhom, cats) : null;
+  const aligned = spent
+    ? alignCategoryFor(picked ?? t.categoryId, tags.forWhom, cats)
+    : { categoryId: t.categoryId, forWhom: null };
+  await updateTxn(ctx, txnId, {
+    ...(aligned.categoryId !== t.categoryId ? { categoryId: aligned.categoryId, confidence: 100 } : {}),
+    ...(spent && aligned.forWhom ? { forWhom: aligned.forWhom } : {}),
+    ...(tags.note && !t.note ? { note: tags.note } : {}),
+    taggedAt: new Date().toISOString(),
+  });
+  return true;
+}
+
+async function existingTxnForHash(ctx: RepoCtx, hash: string): Promise<string | null> {
+  const row = await ctx.db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(and(eq(transactions.rawHash, hash), isNull(transactions.deletedAt)))
+    .get();
+  return row?.id ?? (await inboxTxnIdForHash(ctx, hash));
+}
+
 async function applyOne(
   ctx: RepoCtx,
   input: PipelineInput,
@@ -79,8 +114,15 @@ async function applyOne(
   const base = { receivedAt: input.receivedAt, sender: input.sender ?? null, rawHash: r.rawHash, source: input.source };
 
   switch (r.status) {
-    case 'duplicate':
+    case 'duplicate': {
+      // The same SMS again, this time carrying the Shortcut's answers: tag the entry it already made.
+      if (input.tags) {
+        const id = await existingTxnForHash(ctx, r.rawHash);
+        if (id && (await applyTagsToExisting(ctx, id, input.tags)))
+          return { status: 'duplicate', txnId: id, notes: ['Tagged from the Shortcut'] };
+      }
       return { status: 'duplicate', notes: [] };
+    }
     case 'otp':
       // Never store an OTP's text; the hash only stops it being looked at twice.
       await logInbox(ctx, { ...base, status: 'ignored', reason: 'otp' });
@@ -135,6 +177,7 @@ async function applyOne(
         merchantRaw: existing.merchantRaw ?? d.merchantRaw,
       });
       if (r.balance && accountId) await setBalance(ctx, accountId, r.balance.paise, r.balance.at);
+      if (input.tags) await applyTagsToExisting(ctx, existing.id, input.tags);
       await logInbox(ctx, { ...base, status: 'parsed', reason: 'merged', txnId: existing.id });
       return { status: 'merged', txnId: existing.id, notes: ['Merged with an entry you already had'] };
     }
@@ -174,6 +217,18 @@ async function applyOne(
     }
   }
 
+  // What the user picked in the Shortcut beats the automatic guess (money spent only).
+  const tags = input.tags ?? null;
+  let forWhom: CaptureTags['forWhom'] = null;
+  if (tags && d.kind === 'expense' && d.direction === 'debit' && (tags.category || tags.forWhom)) {
+    const cats = await listCategories(ctx.db, { includeHidden: true });
+    const picked = resolveCategory(tags.category, tags.forWhom, cats);
+    const aligned = alignCategoryFor(picked ?? categoryId, tags.forWhom, cats);
+    if (aligned.categoryId !== categoryId || picked) confidence = 100;
+    categoryId = aligned.categoryId;
+    forWhom = aligned.forWhom;
+  }
+
   const notes = [...r.notes];
   const needsReview =
     confidence < AUTO_CONFIDENCE ||
@@ -200,6 +255,9 @@ async function applyOne(
     confidence,
     reviewStatus: needsReview ? 'needs_review' : 'auto',
     excludedFromSpend: d.kind === 'transfer' || d.kind === 'card_payment',
+    note: tags?.note ?? null,
+    forWhom,
+    taggedAt: tags ? new Date().toISOString() : null,
   });
 
   if (r.transferWithId) {

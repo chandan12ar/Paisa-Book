@@ -28,8 +28,28 @@ describe('csv export', () => {
       },
     ]);
     expect(out.split('\r\n')[0]).toBe(
-      'Date,Time,Type,Amount (INR),Kind,Paid to / from,Category,Account,Method,Note,Tags',
+      'Date,Time,Type,Amount (INR),Kind,Paid to / from,Category,For,Account,Method,Note,Tags',
     );
-    expect(out.split('\r\n')[1]).toBe('2026-12-03,12:37,Out,1499.00,emi,Snapmint,EMI,Union 0002,nach,,#loan');
+    expect(out.split('\r\n')[1]).toBe('2026-12-03,12:37,Out,1499.00,emi,Snapmint,EMI,,Union 0002,nach,,#loan');
+  });
+
+  it('writes who a payment was for in the For column', () => {
+    const out = txnsToCsv([
+      {
+        date: '2026-12-05',
+        time: null,
+        direction: 'debit',
+        amount: 64000,
+        kind: 'expense',
+        payee: 'Test Cafe',
+        category: 'Food – Friends',
+        forWhom: 'friends',
+        account: null,
+        method: 'upi',
+        note: 'birthday',
+        tags: [],
+      },
+    ]);
+    expect(out.split('\r\n')[1]).toBe('2026-12-05,,Out,640.00,expense,Test Cafe,Food – Friends,Friends,,upi,birthday,');
   });
 });

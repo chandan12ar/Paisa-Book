@@ -3,6 +3,7 @@
  * the context (accounts, recent ledger rows, known hashes) and commits the decision in one transaction.
  */
 import { rawHash } from '../hash';
+import type { CaptureTags } from '../quicktag/tags';
 import { analyse } from './analyse';
 import {
   findMerge,
@@ -39,6 +40,8 @@ export interface PipelineInput {
   sender?: string | null;
   receivedAt: string; // ISO timestamp
   source: Source;
+  /** What the user picked in the Shortcut (category, for whom, note), if anything. */
+  tags?: CaptureTags | null;
 }
 
 export interface PipelineContext {

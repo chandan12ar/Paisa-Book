@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-
 
 import { addDays, todayIST } from '../../core/dates';
 import { KIND_LABELS, PAY_METHOD_LABELS } from '../../core/format';
+import { alignCategoryFor, FOR_WHOM, FOR_WHOM_LABELS, type ForWhom } from '../../core/quicktag/for-whom';
 import { formatINR } from '../../core/money';
 import { appCtx } from '../../data/app-ctx';
 import { restoreTxn, type TxnView } from '../../data/repos/transactions';
@@ -39,6 +40,7 @@ function initial(txn?: TxnView | null): TxnFormDraft {
       payMethod: 'upi',
       note: '',
       tagsText: '',
+      forWhom: null,
     };
   }
   return {
@@ -53,6 +55,7 @@ function initial(txn?: TxnView | null): TxnFormDraft {
     payMethod: txn.payMethod,
     note: txn.note ?? '',
     tagsText: txn.tags.map((x) => `#${x}`).join(' '),
+    forWhom: txn.forWhom,
   };
 }
 
@@ -71,6 +74,14 @@ export function TxnForm({ txn }: { txn?: TxnView | null }) {
     () => cats.list.filter((c) => (d.direction === 'credit' ? true : c.id !== 'cat_income')),
     [cats.list, d.direction],
   );
+
+  // Tap again to clear. With a food category, Family / Friends / Self picks the matching food category.
+  const pickWho = (w: ForWhom) =>
+    setD((s) => {
+      const forWhom = s.forWhom === w ? null : w;
+      const aligned = forWhom ? alignCategoryFor(s.categoryId, forWhom, cats.list) : { categoryId: s.categoryId };
+      return { ...s, forWhom, categoryId: aligned.categoryId };
+    });
 
   const save = async () => {
     const { values, errors: e } = validateTxnForm(d);
@@ -208,11 +219,33 @@ export function TxnForm({ txn }: { txn?: TxnView | null }) {
         />
 
         <SectionHeader title="Category" />
-        <CategoryGrid categories={visibleCats} value={d.categoryId} onChange={(id) => set('categoryId', id)} />
+        <CategoryGrid
+          categories={visibleCats}
+          value={d.categoryId}
+          onChange={(id) =>
+            // Picking Food – Friends also means "for friends"; other categories keep the For whom chosen.
+            setD((s) => ({ ...s, categoryId: id, forWhom: alignCategoryFor(id, null, cats.list).forWhom ?? s.forWhom }))
+          }
+        />
         {errors.category ? (
           <Text variant="footnote" tone="danger">
             {errors.category}
           </Text>
+        ) : null}
+
+        {d.direction === 'debit' ? (
+          <>
+            <SectionHeader title="For whom" />
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="For whom"
+              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}
+            >
+              {FOR_WHOM.map((w) => (
+                <Chip key={w} label={FOR_WHOM_LABELS[w]} selected={d.forWhom === w} onPress={() => pickWho(w)} />
+              ))}
+            </View>
+          </>
         ) : null}
 
         <SectionHeader title="Type" />
