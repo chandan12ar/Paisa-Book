@@ -13,6 +13,7 @@ import { loadBayes, saveBayes } from '../repos/bayes-store';
 import {
   getTxn,
   insertTxn,
+  restoreTxn,
   softDeleteTxn,
   syncRefundsForWhom,
   updateTxn,
@@ -181,4 +182,20 @@ export async function confirmTxn(ctx: RepoCtx, id: string): Promise<void> {
 
 export async function deleteTxn(ctx: RepoCtx, id: string): Promise<void> {
   await softDeleteTxn(ctx, id);
+}
+
+/** Deletes several entries at once (all or none), for select mode on Activity. Undo with restoreTxns. */
+export async function deleteTxns(ctx: RepoCtx, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await withTransaction(ctx, async () => {
+    for (const id of ids) await softDeleteTxn(ctx, id);
+  });
+}
+
+/** Brings back entries removed by deleteTxns. */
+export async function restoreTxns(ctx: RepoCtx, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await withTransaction(ctx, async () => {
+    for (const id of ids) await restoreTxn(ctx, id);
+  });
 }

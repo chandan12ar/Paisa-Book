@@ -8,7 +8,8 @@ import { dayLabel } from '../../core/format';
 import { parseQuery } from '../../core/search/query';
 import { appCtx } from '../../data/app-ctx';
 import { listTxns } from '../../data/repos/transactions';
-import { recategoriseMany } from '../../data/services/txn-actions';
+import { deleteTxns, recategoriseMany, restoreTxns } from '../../data/services/txn-actions';
+import { BULK_BAR_HEIGHT, BulkBar } from '../../features/activity/BulkBar';
 import { buildSections, type ActivityFilter, type ActivityItem } from '../../features/activity/buildSections';
 import { useUntaggedCount } from '../../features/quicktag/useUntaggedCount';
 import { TxnRow } from '../../features/txn/TxnRow';
@@ -20,6 +21,7 @@ import { notifyDataChanged } from '../../state/data-store';
 import { useQuickTagStore } from '../../state/quicktag-store';
 import { showToast } from '../../state/toast-store';
 import { Amount, Banner, Chip, EmptyState, Fab, Text } from '../../ui/components';
+import { useTabBarClearance } from '../../ui/layout';
 import { useTheme } from '../../ui/theme';
 
 const FILTERS: { value: ActivityFilter; label: string }[] = [
@@ -33,6 +35,7 @@ const FILTERS: { value: ActivityFilter; label: string }[] = [
 
 export default function Activity() {
   const t = useTheme();
+  const clearance = useTabBarClearance();
   const params = useLocalSearchParams<{ filter?: ActivityFilter }>();
   const [filter, setFilter] = useState<ActivityFilter>(params.filter ?? 'all');
   const [query, setQuery] = useState('');
@@ -94,6 +97,39 @@ export default function Activity() {
         },
       ],
     );
+  };
+
+  const deleteSelected = () => {
+    const ids = [...(selected ?? [])];
+    if (ids.length === 0) return;
+    const what = ids.length === 1 ? '1 entry' : `${ids.length} entries`;
+    Alert.alert(`Delete ${what}?`, 'You can undo this for a few seconds.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          void deleteTxns(appCtx(), ids)
+            .then(() => {
+              setSelected(null);
+              notifyDataChanged();
+              showToast(`Deleted ${what}`, {
+                label: 'Undo',
+                onPress: () =>
+                  void restoreTxns(appCtx(), ids)
+                    .then(notifyDataChanged)
+                    .catch((e: unknown) => {
+                      safeLog('bulk restore', String(e));
+                      Alert.alert('Could not bring them back', 'Add them again by hand.');
+                    }),
+              });
+            })
+            .catch((e: unknown) => {
+              safeLog('bulk delete', String(e));
+              Alert.alert('Could not delete', 'Nothing was changed. Try again.');
+            }),
+      },
+    ]);
   };
 
   const renderItem = useCallback(
@@ -218,7 +254,7 @@ export default function Activity() {
           renderItem={renderItem}
           keyExtractor={(i) => i.key}
           getItemType={(i) => i.type}
-          contentContainerStyle={{ paddingBottom: 120 }}
+          contentContainerStyle={{ paddingBottom: clearance + (selected ? BULK_BAR_HEIGHT + t.spacing.s4 : 96) }}
           refreshControl={<RefreshControl refreshing={false} onRefresh={reload} tintColor={t.colors.text2} />}
           ListEmptyComponent={
             !loading ? (
@@ -234,38 +270,13 @@ export default function Activity() {
         />
       )}
       {selected ? (
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            paddingTop: t.spacing.s3,
-            paddingBottom: t.spacing.s6,
-            backgroundColor: t.colors.surface,
-            borderTopWidth: 1,
-            borderColor: t.colors.border,
-            gap: t.spacing.s2,
-          }}
-        >
-          <Text
-            variant="subhead"
-            tone="secondary"
-            style={{ paddingHorizontal: t.spacing.s4 }}
-            accessibilityLiveRegion="polite"
-          >
-            {selected.size === 0 ? 'Tap entries to select them' : `${selected.size} selected · move to`}
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: t.spacing.s2, paddingHorizontal: t.spacing.s4 }}
-          >
-            {cats.list.map((c) => (
-              <Chip key={c.id} label={c.name} emoji={c.emoji} selected={false} onPress={() => moveTo(c.id)} />
-            ))}
-          </ScrollView>
-        </View>
+        <BulkBar
+          count={selected.size}
+          categories={cats.list}
+          onMove={moveTo}
+          onDelete={deleteSelected}
+          onCancel={() => setSelected(null)}
+        />
       ) : (
         <Fab onPress={() => router.push('/txn/new')} />
       )}
