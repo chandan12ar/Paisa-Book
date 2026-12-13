@@ -6,6 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useUntaggedCount } from '../../features/quicktag/useUntaggedCount';
 import { useTheme } from '../../ui/theme';
@@ -22,14 +23,21 @@ function tabIcon(active: IconName, idle: IconName) {
 export default function TabsLayout() {
   const t = useTheme();
   const untagged = useUntaggedCount();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: t.colors.primary,
         tabBarInactiveTintColor: t.colors.text3,
-        tabBarStyle: { backgroundColor: t.colors.surface, borderTopColor: t.colors.border },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: {
+          backgroundColor: t.colors.surface,
+          borderTopColor: t.colors.border,
+          height: 66 + insets.bottom,
+          paddingTop: 4,
+          paddingBottom: 4 + insets.bottom,
+        },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', lineHeight: 14 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home', 'home-outline') }} />

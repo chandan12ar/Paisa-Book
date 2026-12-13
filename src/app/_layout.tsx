@@ -21,6 +21,7 @@ import { QuickTagHost } from '../features/quicktag/QuickTagHost';
 import { registerDataHooks } from '../data/services/hooks';
 import { Text, ToastHost } from '../ui/components';
 import { useTheme } from '../ui/theme';
+import { WebSafeArea } from '../ui/WebSafeArea';
 import { getJson, setJson, SETTING_KEYS } from '../data/repos/settings';
 import type { AppDb } from '../data/types';
 import { cleanPrefs, UI_PREFS_KEY, useUiStore } from '../state/ui-store';
@@ -77,50 +78,58 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={t.scheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
-        <LockGate enabled={lockEnabled}>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="inbox" options={{ headerShown: true, title: 'Inbox', presentation: 'modal' }} />
-            <Stack.Screen name="txn/new" options={{ headerShown: true, title: 'Add expense', presentation: 'modal' }} />
-            <Stack.Screen name="txn/[id]" options={{ headerShown: true, title: 'Transaction' }} />
-            <Stack.Screen name="txn/split" options={{ headerShown: true, title: 'Split', presentation: 'modal' }} />
-            <Stack.Screen name="relay" options={{ headerShown: true, title: 'Auto-capture' }} />
-            <Stack.Screen name="accounts/index" options={{ headerShown: true, title: 'Accounts' }} />
-            <Stack.Screen
-              name="accounts/edit"
-              options={{ headerShown: true, title: 'Account', presentation: 'modal' }}
-            />
-            <Stack.Screen name="review" options={{ headerShown: true, title: 'To check' }} />
-            <Stack.Screen
-              name="import"
-              options={{ headerShown: true, title: 'Import old data', presentation: 'modal' }}
-            />
-            <Stack.Screen
-              name="emi/edit"
-              options={{ headerShown: true, title: 'EMI or bill', presentation: 'modal' }}
-            />
-            <Stack.Screen name="emi/[id]" options={{ headerShown: true, title: 'EMI' }} />
-            <Stack.Screen name="weekly" options={{ headerShown: true, title: 'Weekly review' }} />
-            <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications' }} />
-            <Stack.Screen name="categories/index" options={{ headerShown: true, title: 'Categories' }} />
-            <Stack.Screen name="categories/[id]" options={{ headerShown: true, title: 'Category' }} />
-            <Stack.Screen name="money/index" options={{ headerShown: true, title: 'Money' }} />
-            <Stack.Screen
-              name="money/lend"
-              options={{ headerShown: true, title: 'Lent or borrowed', presentation: 'modal' }}
-            />
-            <Stack.Screen name="money/goal" options={{ headerShown: true, title: 'New goal', presentation: 'modal' }} />
-            <Stack.Screen name="backup" options={{ headerShown: true, title: 'Backup' }} />
-            <Stack.Screen name="data" options={{ headerShown: true, title: 'Data and privacy' }} />
-          </Stack>
-          <AppLifecycle />
-          <AutoUpdate />
-          <QuickTagHost />
-          <ToastHost />
-        </LockGate>
-      </ThemeProvider>
+      <WebSafeArea>
+        <ThemeProvider value={t.scheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+          <LockGate enabled={lockEnabled}>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="inbox" options={{ headerShown: true, title: 'Inbox', presentation: 'modal' }} />
+              <Stack.Screen
+                name="txn/new"
+                options={{ headerShown: true, title: 'Add expense', presentation: 'modal' }}
+              />
+              <Stack.Screen name="txn/[id]" options={{ headerShown: true, title: 'Transaction' }} />
+              <Stack.Screen name="txn/split" options={{ headerShown: true, title: 'Split', presentation: 'modal' }} />
+              <Stack.Screen name="relay" options={{ headerShown: true, title: 'Auto-capture' }} />
+              <Stack.Screen name="accounts/index" options={{ headerShown: true, title: 'Accounts' }} />
+              <Stack.Screen
+                name="accounts/edit"
+                options={{ headerShown: true, title: 'Account', presentation: 'modal' }}
+              />
+              <Stack.Screen name="review" options={{ headerShown: true, title: 'To check' }} />
+              <Stack.Screen
+                name="import"
+                options={{ headerShown: true, title: 'Import old data', presentation: 'modal' }}
+              />
+              <Stack.Screen
+                name="emi/edit"
+                options={{ headerShown: true, title: 'EMI or bill', presentation: 'modal' }}
+              />
+              <Stack.Screen name="emi/[id]" options={{ headerShown: true, title: 'EMI' }} />
+              <Stack.Screen name="weekly" options={{ headerShown: true, title: 'Weekly review' }} />
+              <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications' }} />
+              <Stack.Screen name="categories/index" options={{ headerShown: true, title: 'Categories' }} />
+              <Stack.Screen name="categories/[id]" options={{ headerShown: true, title: 'Category' }} />
+              <Stack.Screen name="money/index" options={{ headerShown: true, title: 'Money' }} />
+              <Stack.Screen
+                name="money/lend"
+                options={{ headerShown: true, title: 'Lent or borrowed', presentation: 'modal' }}
+              />
+              <Stack.Screen
+                name="money/goal"
+                options={{ headerShown: true, title: 'New goal', presentation: 'modal' }}
+              />
+              <Stack.Screen name="backup" options={{ headerShown: true, title: 'Backup' }} />
+              <Stack.Screen name="data" options={{ headerShown: true, title: 'Data and privacy' }} />
+            </Stack>
+            <AppLifecycle />
+            <AutoUpdate />
+            <QuickTagHost />
+            <ToastHost />
+          </LockGate>
+        </ThemeProvider>
+      </WebSafeArea>
     </GestureHandlerRootView>
   );
 }

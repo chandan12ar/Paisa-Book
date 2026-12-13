@@ -21,12 +21,17 @@
       html,
       body {
         height: 100%;
+        height: var(--app-h, 100%);
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
         -webkit-text-size-adjust: 100%;
+        background: #f2f2f7;
       }
+      html,
       body {
         overflow: hidden;
+      }
+      body {
         margin: 0;
       }
       @media (prefers-color-scheme: dark) {
@@ -35,12 +40,50 @@
           background: #0a0a0d;
         }
       }
+      /* Keep the app clear of the iPhone status bar and notch (viewport-fit=cover). The home indicator inset is
+         handed to the screens in JS (src/ui/WebSafeArea.web.tsx) so the tab bar reaches the bottom edge. */
       #root {
         display: flex;
+        box-sizing: border-box;
         height: 100%;
         flex: 1;
+        padding-top: env(safe-area-inset-top);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+      /* No browser focus rings on typing fields; the fields show their own focus. */
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: none !important;
+      }
+      [tabindex]:focus:not(:focus-visible) {
+        outline: none;
       }
     </style>
+    <script>
+      // Home-screen app on iPhone: with the translucent status bar, 100% height comes up short by the status
+      // bar's height, leaving an empty band at the bottom. There the app fills the whole screen, so use that.
+      (function () {
+        var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+        function size() {
+          var h = window.innerHeight;
+          if (standalone && window.screen) {
+            var portrait = window.innerHeight >= window.innerWidth;
+            var full = portrait
+              ? Math.max(screen.height, screen.width)
+              : Math.min(screen.height, screen.width);
+            if (full > h && full - h < 120) h = full;
+          }
+          document.documentElement.style.setProperty('--app-h', h + 'px');
+        }
+        size();
+        addEventListener('resize', size);
+        addEventListener('orientationchange', function () {
+          setTimeout(size, 300);
+        });
+      })();
+    </script>
   </head>
   <body>
     <noscript>Paisa Book needs JavaScript.</noscript>
