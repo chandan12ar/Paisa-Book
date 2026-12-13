@@ -14,7 +14,8 @@ import { seed } from '../data/seed';
 import { LockGate } from '../features/lock/LockGate';
 import { loadKeys } from '../security/keys';
 import { safeLog } from '../security/privacy';
-import { useRelayAutoSync } from '../features/relay/useRelayAutoSync';
+import { AppLifecycle } from '../features/app/AppLifecycle';
+import { registerDataHooks } from '../data/services/hooks';
 import { Text, ToastHost } from '../ui/components';
 import { useTheme } from '../ui/theme';
 
@@ -32,6 +33,7 @@ export default function RootLayout() {
     (async () => {
       await loadKeys();
       await seed(db);
+      registerDataHooks();
       setReady(true);
       await SplashScreen.hideAsync();
     })().catch((e: unknown) => safeLog('startup failed', String(e)));
@@ -63,8 +65,12 @@ export default function RootLayout() {
             <Stack.Screen name="accounts/edit" options={{ headerShown: true, title: 'Account', presentation: 'modal' }} />
             <Stack.Screen name="review" options={{ headerShown: true, title: 'To check' }} />
             <Stack.Screen name="import" options={{ headerShown: true, title: 'Import', presentation: 'modal' }} />
+            <Stack.Screen name="emi/edit" options={{ headerShown: true, title: 'EMI or bill', presentation: 'modal' }} />
+            <Stack.Screen name="emi/[id]" options={{ headerShown: true, title: 'EMI' }} />
+            <Stack.Screen name="weekly" options={{ headerShown: true, title: 'Weekly review' }} />
+            <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications' }} />
           </Stack>
-          <AutoSync />
+          <AppLifecycle />
           <ToastHost />
         </LockGate>
       </ThemeProvider>
@@ -72,8 +78,3 @@ export default function RootLayout() {
   );
 }
 
-/** Pulls relayed bank SMS on unlock, on foreground and every minute (no-op when not paired). */
-function AutoSync() {
-  useRelayAutoSync();
-  return null;
-}

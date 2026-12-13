@@ -28,6 +28,11 @@ export default function More() {
         <ListRow title="Accounts" subtitle="Banks, cards, cash and wallets" onPress={() => router.push('/accounts')} />
         <ListRow title="Import old data" subtitle="Bring in your v15 backup from the old tracker" onPress={() => router.push('/import')} />
       </Card>
+      <SectionHeader title="Reminders" />
+      <Card>
+        <ListRow title="Notifications" subtitle="EMI reminders, alerts, quiet hours" onPress={() => router.push('/notifications')} />
+        <ListRow title="Weekly review" subtitle="Your week in money" onPress={() => router.push('/weekly')} />
+      </Card>
       <SectionHeader title="Appearance" />
       <Card>
         <View style={{ flexDirection: 'row', gap: t.spacing.s2 }} accessibilityRole="radiogroup">

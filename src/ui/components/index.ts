@@ -14,3 +14,4 @@ export { Segmented } from './Segmented';
 export { Text } from './Text';
 export { TextField } from './TextField';
 export { ToastHost } from './ToastHost';
+export { Ring } from './Ring';

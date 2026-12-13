@@ -7,6 +7,7 @@ import { KIND_LABELS, PAY_METHOD_LABELS } from '../../core/format';
 import { formatINR } from '../../core/money';
 import { appCtx } from '../../data/app-ctx';
 import { restoreTxn, type TxnView } from '../../data/repos/transactions';
+import { matchTxnToEmi } from '../../data/services/emi';
 import { deleteTxn, saveTxnForm } from '../../data/services/txn-actions';
 import { useAccounts } from '../../hooks/useAccounts';
 import { useCategories } from '../../hooks/useCategories';
@@ -60,9 +61,10 @@ export function TxnForm({ txn }: { txn?: TxnView | null }) {
     if (!values) return;
     setSaving(true);
     try {
-      await saveTxnForm(appCtx(), values, txn?.id);
+      const id = await saveTxnForm(appCtx(), values, txn?.id);
+      const linked = isEdit ? 'skipped' : await matchTxnToEmi(appCtx(), id);
       notifyDataChanged();
-      showToast(isEdit ? 'Saved' : `Added ${formatINR(values.amount)}`);
+      showToast(linked === 'paid' ? 'Added and marked as this month\'s EMI' : linked === 'double' ? 'Added. This looks like a second EMI payment: check the EMIs tab' : isEdit ? 'Saved' : `Added ${formatINR(values.amount)}`);
       router.back();
     } catch (err) {
       safeLog('save failed', String(err));
