@@ -117,3 +117,46 @@ Payment of Rs 12,450.00 received towards your Credit Card XX0046. Thank you.
 ---
 Rs 12,450.00 debited from A/c XX0021 on 05-12-2026 towards Credit Card bill payment via BillDesk. Ref TEST200040
 # expect: {"class":"debit","amount":1245000,"last4":"0021","merchant":"Credit Card bill payment","ref":"TEST200040"}
+---
+# sender:
+You paid ₹250.00 to SWIGGY using UPI. UPI transaction ID: TEST660001
+# expect: {"class":"debit","amount":25000,"merchant":"SWIGGY","ref":"TEST660001","channel":"upi"}
+---
+Rs250 debited from a/c XX0030 on 05-12-26 to VPA ola.money@axisbank UPI Ref:TEST660002
+# expect: {"class":"debit","amount":25000,"last4":"0030","merchant":"ola.money@axisbank","ref":"TEST660002","channel":"upi"}
+---
+INR1,000 credited to a/c XX0030 on 5 Dec 2026 by IMPS from SURESH. IMPS Ref TEST660003
+# expect: {"class":"credit","amount":100000,"last4":"0030","merchant":"SURESH","ref":"TEST660003","channel":"imps","date":"2026-12-05"}
+---
+Dear Customer, your A/c XX0030 has been debited for Rs. 599 on Dec 04, 2026 towards AIRTEL PREPAID. Avl Bal Rs. 4,401
+# expect: {"class":"debit","amount":59900,"last4":"0030","merchant":"AIRTEL PREPAID","date":"2026-12-04","bal":440100}
+---
+Rs.120 paid at UBER INDIA on 5th Dec 2026 using card XX0047.
+# expect: {"class":"debit","amount":12000,"card":"0047","merchant":"UBER INDIA","date":"2026-12-05"}
+---
+Your a/c XX0030 balance is Rs.4,401.00 as of 06-12-2026.
+# expect: {"class":"balance","last4":"0030","bal":440100}
+---
+Your Credit Card XX0047 has a total available limit of Rs 50,000. Enjoy shopping!
+# expect: {"class":"balance","bal":5000000}
+---
+Use 4821 as your one time password to log in. Do not share it.
+# expect: {"class":"otp"}
+---
+Dear user, a loan of Rs 2,00,000 has been approved and credited instantly. Apply now to claim it.
+# expect: {"class":"promo"}
+---
+Rs 1,499 debited from a/c XX0030 on 03-12-2026 for EMI of loan TESTLN0001 via NACH. Avl Bal Rs 2,902.
+# expect: {"class":"debit","amount":149900,"last4":"0030","channel":"nach","bal":290200,"date":"2026-12-03"}
+---
+Rs.500.00 debited from your account XX0030 on 05.12.2026 towards BESCOM BILL. Avl bal Rs.1,902.00
+# expect: {"class":"debit","amount":50000,"last4":"0030","merchant":"BESCOM BILL","date":"2026-12-05","bal":190200}
+---
+₹250 debited from A/c XX0030 on 05/12/2026 11:45 PM to VPA rapido@ybl
+# expect: {"class":"debit","amount":25000,"last4":"0030","merchant":"rapido@ybl","date":"2026-12-05","time":"23:45","channel":"upi"}
+---
+Clr Bal in A/c XX0030 is Rs.3,000.00 as on 06-12-2026 09:00
+# expect: {"class":"balance","last4":"0030","bal":300000}
+---
+Avoid late fees! Pay your card bill of Rs 2,000 now and never get debited twice. T&C apply.
+# expect: {"class":"promo"}

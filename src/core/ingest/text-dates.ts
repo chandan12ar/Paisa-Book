@@ -34,6 +34,16 @@ const PATTERNS: { re: RegExp; build: (m: RegExpExecArray) => ISODate | null }[] 
     re: /\b(\d{1,2})[-\s]?(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*[-\s,]?\s?(\d{4}|\d{2})\b/gi,
     build: (m) => iso(year(m[3]!), MON[m[2]!.toLowerCase()]!, Number(m[1])),
   },
+  {
+    // "5th Dec 2026", "1st December, 26"
+    re: /\b(\d{1,2})(?:st|nd|rd|th)\s*(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*[-\s,]*(\d{4}|\d{2})\b/gi,
+    build: (m) => iso(year(m[3]!), MON[m[2]!.toLowerCase()]!, Number(m[1])),
+  },
+  {
+    // "Dec 04, 2026", "December 4 2026"
+    re: /\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi,
+    build: (m) => iso(Number(m[3]), MON[m[1]!.toLowerCase()]!, Number(m[2])),
+  },
 ];
 
 /**
@@ -56,7 +66,8 @@ export function findDate(text: string, receivedDate: ISODate): ISODate | null {
 
 /** "10:21", "10:21:33", "3:05 PM", "15:18:02 IST" → "HH:mm" (24 h). */
 export function findTime(text: string): string | null {
-  const m = /\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*(am|pm)?\b/i.exec(text);
+  // Not the tail of a date ("2026-12-05:15:30:00" is 15:30, not 05:15).
+  const m = /(?<![\d\-/.])\b([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?\s*(am|pm)?\b/i.exec(text);
   if (!m) return null;
   let h = Number(m[1]);
   const ap = m[3]?.toLowerCase();

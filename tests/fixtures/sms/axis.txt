@@ -85,3 +85,40 @@ A/c no. XX0012
 UPI/P2M/TEST112299/NANDINI MILK
 - Axis Bank
 # expect: {"class":"debit","amount":4750,"merchant":"NANDINI MILK","ref":"TEST112299","time":"08:45"}
+---
+# sender: AX-AXISBK-S
+INR 5000.00 credited
+A/c no. XX0012
+05-12-26, 10:21:33 IST
+UPI/P2A/TEST640001/RAVI KUMAR
+Not you? SMS BLOCKUPI to the bank - Axis Bank
+# expect: {"class":"credit","amount":500000,"last4":"0012","merchant":"RAVI KUMAR","ref":"TEST640001","channel":"upi","date":"2026-12-05","time":"10:21","bank":"axis"}
+---
+Your A/c no. XX0012 is debited for INR 250.00 on 05-12-26 10:21:33 IST at SWIGGY. Avl Bal INR 4,750.00
+# expect: {"class":"debit","amount":25000,"last4":"0012","merchant":"SWIGGY","bal":475000,"date":"2026-12-05","time":"10:21"}
+---
+Transaction of INR 1,299.00 on Axis Bank Credit Card no. XX0045 at AMAZON on 05-12-26 10:21:33 IST. Avl Limit: INR 38,802.00
+# expect: {"class":"debit","amount":129900,"card":"0045","merchant":"AMAZON","channel":"card","bal":3880200}
+---
+INR 2,000.00 debited
+A/c no. XX0012
+05-12-26, 15:30:00
+ATM-WDL/MYSURU MAIN/TEST640002
+Not you? Call the bank - Axis Bank
+# expect: {"class":"debit","amount":200000,"last4":"0012","channel":"atm","date":"2026-12-05","time":"15:30"}
+---
+Refund of INR 349.00 from AMAZON has been credited to your Axis Bank Credit Card no. XX0045 on 02-12-26.
+# expect: {"class":"refund","amount":34900,"card":"0045","merchant":"AMAZON","date":"2026-12-02"}
+---
+INR 2,340.00 debited
+A/c no. XX0012
+05-12-26, 07:05:00
+ACH-DR-BAJAJ FINANCE LTD-TEST640003
+Not you? Call the bank - Axis Bank
+# expect: {"class":"debit","amount":234000,"last4":"0012","merchant":"BAJAJ FINANCE LTD","ref":"TEST640003","channel":"nach","time":"07:05"}
+---
+Avl Bal for A/c no. XX0012 as on 06-12-26 is INR 4,750.00 - Axis Bank
+# expect: {"class":"balance","last4":"0012","bal":475000}
+---
+448812 is the OTP for your Axis Bank Credit Card XX0045 txn of INR 3,000.00 at MAKEMYTRIP. Do not share.
+# expect: {"class":"otp"}

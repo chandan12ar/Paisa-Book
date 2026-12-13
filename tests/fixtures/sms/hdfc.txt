@@ -46,3 +46,41 @@ HDFC Bank A/c XX0012 se Rs.150.00 kat gaye 06-12-26 ko. Info: UPI/P2A/TEST909001
 ---
 Spent Rs.12,450.75 On HDFC Bank Card 0045 At RELIANCE DIGITAL On 2026-12-04:19:02:11
 # expect: {"class":"debit","amount":1245075,"card":"0045","merchant":"RELIANCE DIGITAL","date":"2026-12-04","time":"19:02"}
+---
+# sender: VM-HDFCBK-S
+Sent Rs.250.00
+From HDFC Bank A/C *0012
+To swiggy@hdfcbank
+On 05/12/26
+Ref TEST630001
+Not You?
+Call the bank or SMS BLOCK UPI
+# expect: {"class":"debit","amount":25000,"last4":"0012","merchant":"swiggy@hdfcbank","vpa":"swiggy@hdfcbank","ref":"TEST630001","date":"2026-12-05","channel":"upi","bank":"hdfc"}
+---
+Txn Rs.1,299.00
+On HDFC Bank Card 0045
+At AMAZON PAY INDIA
+by UPI TEST630002
+On 05-12
+Not You?
+Call the bank
+# expect: {"class":"debit","amount":129900,"card":"0045","merchant":"AMAZON PAY INDIA","ref":"TEST630002","channel":"upi"}
+---
+Rs.2000 withdrawn from HDFC Bank Card x0034 at ATM MYSURU MAIN on 2026-12-05:15:30:00. Avl bal: Rs 8,000.00
+# expect: {"class":"debit","amount":200000,"card":"0034","merchant":"ATM MYSURU MAIN","channel":"atm","bal":800000,"date":"2026-12-05","time":"15:30"}
+---
+You've spent Rs.450 on HDFC Bank Debit Card XX0034 at ZOMATO on 05-12-26. Avl bal: Rs 7,550.00
+# expect: {"class":"debit","amount":45000,"card":"0034","merchant":"ZOMATO","channel":"card","bal":755000}
+---
+E-Mandate! Rs.199.00 will be deducted on 10/12/26, 00:00:00 from HDFC Bank Card x0045 for NETFLIX. Mandate ID: TEST630003
+# expect: {"class":"reminder"}
+---
+Rs.199.00 debited from HDFC Bank Card x0045 towards NETFLIX via e-mandate on 05-12-26. Ref TEST630004
+# expect: {"class":"debit","amount":19900,"card":"0045","merchant":"NETFLIX","ref":"TEST630004","channel":"nach"}
+---
+Credit Alert!
+Rs.1,000.00 credited to HDFC Bank A/c XX0012 on 05-12-26 from VPA ravi@okaxis (UPI TEST630005)
+# expect: {"class":"credit","amount":100000,"last4":"0012","merchant":"ravi@okaxis","ref":"TEST630005","channel":"upi"}
+---
+Your OTP for HDFC Bank NetBanking login is 664120. Never share OTP with anyone.
+# expect: {"class":"otp"}

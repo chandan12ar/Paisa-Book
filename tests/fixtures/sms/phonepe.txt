@@ -43,3 +43,16 @@ Paid ₹2,340 to Bajaj Finance via AutoPay
 ---
 Money sent ₹5,000 to Meena Sharma
 # expect: {"class":"debit","amount":500000,"merchant":"Meena Sharma"}
+---
+# sender: PHONEPE
+Your payment of ₹199 to Netflix via UPI AutoPay was successful.
+# expect: {"class":"debit","amount":19900,"merchant":"Netflix","channel":"upi_autopay"}
+---
+Sent ₹100 to Amma from Union Bank of India XX0012
+# expect: {"class":"debit","amount":10000,"merchant":"Amma","last4":"0012","channel":"upi"}
+---
+₹ 1,23,456.50 received from RAVI KUMAR in ICICI Bank XX0012
+# expect: {"class":"credit","amount":12345650,"merchant":"RAVI KUMAR","last4":"0012"}
+---
+Get ₹100 cashback on your first electricity bill payment on PhonePe! Hurry, valid till 31 Dec.
+# expect: {"class":"promo"}

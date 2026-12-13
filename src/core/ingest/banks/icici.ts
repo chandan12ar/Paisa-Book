@@ -1,11 +1,13 @@
 import type { BankProfile } from '../types';
-import { amt, clean, compact, l4 } from './util';
+import { amt, clean, compact, l4, upiNarration } from './util';
 
 /**
  * ICICI Bank. Typical wording:
  * "ICICI Bank Acct XX012 debited for Rs 250.00 on 05-Dec-26; SWIGGY credited. UPI:TEST98765. Call ... for dispute."
  * "Dear Customer, Acct XX012 is credited with Rs 5,000.00 on 05-Dec-26 from RAVI KUMAR. UPI:TEST1234-ICICI Bank."
  * "INR 1,299.00 spent using ICICI Bank Card XX0045 on 05-Dec-26 on AMAZON. Avl Limit: INR 45,000.00."
+ * "... has been credited with INR 25,000.00 on 05-Dec-26. Info:NEFT-TEST123-ACME TECH PVT LTD. The Available Balance is ..."
+ * "ICICI Bank Acct XX012 is debited with INR 2,340.00 on 05-Dec-26. Info: ACH*BAJAJ FINANCE LTD*TEST123."
  */
 export const icici: BankProfile = {
   id: 'icici',
@@ -25,5 +27,6 @@ export const icici: BankProfile = {
       if (!m) return null;
       return compact({ amountPaise: amt(m[1]), cardLast4: m[2], merchantRaw: clean(m[3]), channel: 'card' as const });
     },
+    (t) => (/\binfo\s*:/i.test(t) ? upiNarration(t) : null),
   ],
 };

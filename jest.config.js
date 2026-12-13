@@ -3,7 +3,7 @@ module.exports = {
     {
       displayName: 'core',
       testEnvironment: 'node',
-      testMatch: ['<rootDir>/tests/core/**/*.test.ts', '<rootDir>/tests/relay-app/**/*.test.ts'],
+      testMatch: ['<rootDir>/tests/core/**/*.test.ts', '<rootDir>/tests/relay-app/**/*.test.ts', '<rootDir>/tests/e2e/**/*.test.ts'],
       transform: { '^.+\\.[jt]sx?$': ['babel-jest', { configFile: './babel.config.js' }] },
       transformIgnorePatterns: ['node_modules/(?!(@noble)/)'],
     },

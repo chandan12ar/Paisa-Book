@@ -46,3 +46,79 @@ Aapke A/c *0012 se Rs:180.00 debit hue 05-12-2026 ko, UPI ref TEST246810. -Union
 ---
 A/c   *0012  Debited  for  Rs:  95.50  on 06-12-2026 08:01:02 by Mob Bk ref no TEST112233 Avl Bal Rs:8,100.17 -Union Bank of India
 # expect: {"class":"debit","amount":9550,"last4":"0012","ref":"TEST112233","bal":810017,"date":"2026-12-06","time":"08:01"}
+---
+# sender: VK-UNIONB-S
+A/c *0012 Debited for Rs:20.00 on 05-12-2026 10:21:33 by UPI ref no TEST512345678 Avl Bal Rs:1,234.56. Never share OTP/PIN/CVV -Union Bank of India
+# expect: {"class":"debit","amount":2000,"last4":"0012","merchant":null,"ref":"TEST512345678","bal":123456,"date":"2026-12-05","time":"10:21","channel":"upi","bank":"unionbank"}
+---
+A/c *0012 Credited for Rs:1,000.00 on 05-12-2026 12:40:02 by UPI ref no TEST512345679 Avl Bal Rs:2,234.56 -Union Bank of India
+# expect: {"class":"credit","amount":100000,"last4":"0012","merchant":null,"ref":"TEST512345679","bal":223456,"time":"12:40","channel":"upi"}
+---
+A/C X0012 DEBITED FOR RS:350 ON 05-DEC-26 BY UPI/DR/TEST600001/SWIGGY LIMITED AVL BAL RS:1,884.56 -UNION BANK OF INDIA
+# expect: {"class":"debit","amount":35000,"last4":"0012","merchant":"SWIGGY LIMITED","ref":"TEST600001","date":"2026-12-05","channel":"upi","bal":188456}
+---
+Your A/c XX0012 is credited by Rs.65,000.00 on 01/12/2026 through NEFT with UTR TESTN6000002 by ACME TECH PVT LTD. -Union Bank of India
+# expect: {"class":"credit","amount":6500000,"last4":"0012","merchant":"ACME TECH PVT LTD","ref":"TESTN6000002","date":"2026-12-01","channel":"neft"}
+---
+Your A/c XX0012 has been debited with Rs.3,200.00 on 05DEC26 towards NACH ACH DR HDB FINANCIAL SERVICES. Avl Bal Rs.5,000.00 -Union Bank of India
+# expect: {"class":"debit","amount":320000,"last4":"0012","merchant":"NACH ACH DR HDB FINANCIAL SERVICES","date":"2026-12-05","channel":"nach","bal":500000}
+---
+Your Union Bank Debit Card XX0034 has been used for INR 1,250.00 at RELIANCE SMART MYSURU on 05-12-2026 18:22:10. Avl Bal Rs.3,750.00
+# expect: {"class":"debit","amount":125000,"card":"0034","merchant":"RELIANCE SMART MYSURU","date":"2026-12-05","time":"18:22","channel":"card","bal":375000}
+---
+Dear Customer, Rs.2,000 withdrawn from A/c XX0012 at ATM UBI MYSURU on 04/12/2026 15:30. Avl Bal Rs.1,750.00 -Union Bank of India
+# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM UBI MYSURU","date":"2026-12-04","time":"15:30","channel":"atm","bal":175000}
+---
+Your A/c XX0012 is credited with ₹1,499.00 on 05-12-2026 towards reversal of UPI txn ref TEST600003. Avl Bal Rs.3,249.00 -Union Bank of India
+# expect: {"class":"refund","amount":149900,"last4":"0012","ref":"TEST600003","date":"2026-12-05"}
+---
+Your A/c *0012 is debited for Rs.199.00 on 05-12-2026 by UPI AutoPay mandate to NETFLIX (UPI Ref no TEST600004). -Union Bank of India
+# expect: {"class":"debit","amount":19900,"last4":"0012","merchant":"NETFLIX","ref":"TEST600004","channel":"upi_autopay"}
+---
+Avl Bal in A/c *0012 as on 06-12-2026 10:00 is Rs:3,050.00 -Union Bank of India
+# expect: {"class":"balance","last4":"0012","bal":305000}
+---
+Your OTP for UPI PIN reset is 908172. Valid for 3 mins. Do not share it with anyone - Union Bank of India
+# expect: {"class":"otp"}
+---
+Dear Customer, 776655 is OTP to authorise e-commerce txn of INR 2,499.00 at FLIPKART on Union Bank Debit Card XX0034. Valid for 5 min.
+# expect: {"class":"otp"}
+---
+Union Bank of India: Get Flat Rs.250 off on your first FASTag recharge. Use code UBIFAST. T&C apply.
+# expect: {"class":"promo"}
+---
+Dear Customer, your Union Bank of India loan of Rs.5,00,000 is pre-approved and can be credited instantly. Click the link to avail.
+# expect: {"class":"promo"}
+---
+Dear Customer, EMI of Rs.3,200.00 for loan A/c XX0055 will be auto-debited from A/c XX0012 on 10-12-2026. -Union Bank of India
+# expect: {"class":"reminder"}
+---
+प्रिय ग्राहक, आपके खाते *0012 से Rs.250.00 डेबिट किए गए 05-12-2026 UPI ref TEST600005 -यूनियन बैंक ऑफ इंडिया
+# expect: {"class":"debit","amount":25000,"last4":"0012","ref":"TEST600005","date":"2026-12-05","channel":"upi"}
+---
+प्रिय ग्राहक, आपके खाते *0012 में Rs.5,000.00 जमा किए गए 04-12-2026 UPI ref TEST600006 -यूनियन बैंक ऑफ इंडिया
+# expect: {"class":"credit","amount":500000,"last4":"0012","ref":"TEST600006","date":"2026-12-04","channel":"upi"}
+---
+A/c *0012 Debited for Rs:12000 on 02-12-2026 09:00:01 by IMPS/TEST600007/MEENA S ref no TEST600007 Avl Bal Rs:500.00 -Union Bank of India
+# expect: {"class":"debit","amount":1200000,"last4":"0012","merchant":"MEENA S","ref":"TEST600007","channel":"imps","bal":50000}
+---
+Rs.1,00,000.00 credited to your A/c XX0012 on 05-12-2026 by RTGS from ACME TECH PVT LTD UTR TESTR0001. -Union Bank of India
+# expect: {"class":"credit","amount":10000000,"last4":"0012","merchant":"ACME TECH PVT LTD","ref":"TESTR0001","channel":"rtgs","date":"2026-12-05"}
+---
+Dear Customer, your A/c XX0012 is debited with INR 450 on 05/12/2026 for POS txn at DMART MYSURU using Debit Card XX0034. Avl Bal INR 2,600
+# expect: {"class":"debit","amount":45000,"last4":"0012","card":"0034","merchant":"DMART MYSURU","channel":"pos","bal":260000,"date":"2026-12-05"}
+---
+Refund of Rs.349 initiated to your A/c XX0012 for order from AMAZON. It will be credited in 5-7 working days. -Union Bank of India
+# expect: {"class":"reminder"}
+---
+Your Union Bank Credit Card XX0047 statement: Total Amt Due Rs.8,450.00, Min Amt Due Rs.425.00, Due Date 22-12-2026.
+# expect: {"class":"reminder"}
+---
+a/c *0012 debited for rs 75 on 06-12-2026 by upi ref no TEST600010 -union bank of india
+# expect: {"class":"debit","amount":7500,"last4":"0012","merchant":null,"ref":"TEST600010","channel":"upi","date":"2026-12-06"}
+---
+Dear Customer, Cheque No 000123 for Rs.5,000.00 has been debited from A/c XX0012 on 04-12-2026 towards RAVI KUMAR. -Union Bank of India
+# expect: {"class":"debit","amount":500000,"last4":"0012","merchant":"RAVI KUMAR","date":"2026-12-04"}
+---
+Your UPI AutoPay mandate of Rs 199.00 for NETFLIX has been successfully created on A/c XX0012. Next debit on 10-12-2026. -Union Bank of India
+# expect: {"class":"reminder"}

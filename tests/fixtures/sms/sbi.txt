@@ -46,3 +46,28 @@ Dear SBI UPI User, ur A/cX0012 credited by Rs500 on 05Dec26 by (Ref no TEST13579
 ---
 Rs.75.00 paid to ramu.tea@ybl from A/c X0012 on 06Dec26. UPI Ref TEST808080 -SBI
 # expect: {"class":"debit","amount":7500,"last4":"0012","merchant":"ramu.tea@ybl","vpa":"ramu.tea@ybl","ref":"TEST808080","channel":"upi"}
+---
+# sender: VM-SBIINB
+Your A/C XXXXX0012 Debited INR 2,340.00 on 05/12/26 -Transferred to BAJAJ FINANCE LTD. Avl Balance INR 7,660.00-SBI
+# expect: {"class":"debit","amount":234000,"last4":"0012","merchant":"BAJAJ FINANCE LTD","bal":766000,"date":"2026-12-05","bank":"sbi"}
+---
+Your A/c XXXXX0012 credited INR 65,000.00 on 01Dec26 -Deposit by transfer from ACME TECH PVT LTD. Avl Bal INR 72,660.00-SBI
+# expect: {"class":"credit","amount":6500000,"last4":"0012","merchant":"ACME TECH PVT LTD","bal":7266000,"date":"2026-12-01"}
+---
+Dear Customer, INR 500.00 credited to your A/c No XX0012 on 05/12/2026 through NEFT with UTR TESTN620001 by RAVI KUMAR, INFO: RENT SHARE -SBI
+# expect: {"class":"credit","amount":50000,"last4":"0012","merchant":"RAVI KUMAR","ref":"TESTN620001","channel":"neft","date":"2026-12-05"}
+---
+Dear UPI user A/C X0012 debited by 1499.00 on date 03Dec26 trf to SNAPMINT Refno TEST620002 UPI AutoPay. If not u? call the bank -SBI
+# expect: {"class":"debit","amount":149900,"merchant":"SNAPMINT","ref":"TEST620002","channel":"upi_autopay","date":"2026-12-03"}
+---
+आपके खाते X0012 से Rs.250.00 डेबिट किया गया दिनांक 05Dec26 को SWIGGY को भुगतान. Ref No TEST620003 -SBI
+# expect: {"class":"debit","amount":25000,"last4":"0012","ref":"TEST620003","date":"2026-12-05"}
+---
+OTP for online purchase of Rs. 1,299.00 at AMAZON thru SBI card ending 0045 is 482913. Do not share this with anyone.
+# expect: {"class":"otp"}
+---
+Dear Customer, Your A/C XXXXX0012 has a credit by Transfer of Rs 1,000.00 on 05/12/26 by RAVI KUMAR. Avl Bal Rs 8,660.00 -SBI
+# expect: {"class":"credit","amount":100000,"last4":"0012","merchant":"RAVI KUMAR","bal":866000}
+---
+Dear SBI Customer, Rs.349.00 refunded to your SBI Credit Card ending 0045 from AMAZON on 02/12/26.
+# expect: {"class":"refund","amount":34900,"card":"0045","merchant":"AMAZON"}
