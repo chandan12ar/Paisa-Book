@@ -1,9 +1,160 @@
-import { EmptyState, Screen } from '../ui/components';
+import * as Clipboard from 'expo-clipboard';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
 
-export default function Placeholder() {
+import { timeAgo } from '../core/format';
+import { appCtx } from '../data/app-ctx';
+import { SHORTCUT_NOTES, shortcutSteps } from '../features/relay/guide';
+import { useData } from '../hooks/useData';
+import { RelayError } from '../relay/client';
+import { loadRelayState, pairRelay, relayHealth, syncRelay, unpairRelay, type RelayState } from '../relay/manager';
+import { notifyDataChanged } from '../state/data-store';
+import { showToast } from '../state/toast-store';
+import { Banner, Button, Card, SectionHeader, Text, TextField } from '../ui/components';
+import { useTheme } from '../ui/theme';
+
+export default function AutoCapture() {
+  const t = useTheme();
+  const [state, setState] = useState<RelayState | null>(null);
+  const [url, setUrl] = useState('');
+  const [secret, setSecret] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showToken, setShowToken] = useState(false);
+  const { data: health, reload } = useData((ctx) => relayHealth(ctx), []);
+
+  useEffect(() => {
+    void loadRelayState().then(setState);
+  }, []);
+
+  const copy = useCallback(async (label: string, value: string) => {
+    await Clipboard.setStringAsync(value);
+    showToast(`${label} copied`);
+  }, []);
+
+  const pair = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const s = await pairRelay(url, secret);
+      setSecret('');
+      setState(s);
+      setShowToken(true);
+      showToast('Paired with your relay');
+    } catch (e) {
+      setError(e instanceof RelayError ? e.message : 'Could not pair. Check the address and the secret.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sync = async () => {
+    setBusy(true);
+    const r = await syncRelay(appCtx());
+    setBusy(false);
+    reload();
+    if (r.ok) {
+      notifyDataChanged();
+      showToast(r.received ? `${r.summary?.added ?? 0} added from ${r.received} messages` : 'No new messages');
+    } else Alert.alert('Sync failed', r.error ?? 'Try again.');
+  };
+
+  const unpair = () =>
+    Alert.alert('Unpair this phone?', 'Messages already in Kharcha stay. To capture again you will pair with a new secret.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Unpair',
+        style: 'destructive',
+        onPress: () => void unpairRelay().then(() => setState({ paired: false, url: null, ingestToken: null, pairedAt: null })),
+      },
+    ]);
+
+  if (!state) return null;
+
+  if (!state.paired) {
+    return (
+      <ScrollView style={{ backgroundColor: t.colors.bg }} contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
+        <Card>
+          <Text variant="headline">How auto-capture works</Text>
+          <Text variant="subhead" tone="secondary">
+            A Shortcut on this iPhone sends each bank SMS to your own free Cloudflare relay. The relay locks it with a key only this phone has, and Kharcha picks it up and deletes it from the relay. OTPs never leave the phone.
+          </Text>
+        </Card>
+        <SectionHeader title="1. Set up the relay on your laptop" />
+        <Card>
+          <Text variant="subhead" tone="secondary">
+            {'Follow "Kharcha Relay" in README.md: create a free Cloudflare account, run the deploy commands, and note the address and pairing secret it prints.'}
+          </Text>
+        </Card>
+        <SectionHeader title="2. Pair this phone" />
+        <TextField label="Relay address" value={url} onChangeText={setUrl} placeholder="https://kharcha-relay.you.workers.dev" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+        <TextField label="Pairing secret" value={secret} onChangeText={setSecret} placeholder="From the deploy step" autoCapitalize="none" autoCorrect={false} secureTextEntry error={error} hint="Used once and not stored on the phone." />
+        <Button label="Pair" onPress={() => void pair()} loading={busy} disabled={!url.trim() || secret.trim().length < 16} />
+      </ScrollView>
+    );
+  }
+
+  const lastMsg = health?.lastMessage;
   return (
-    <Screen title="Auto-capture">
-      <EmptyState emoji="🔐" title="Coming in Phase 1" line="" />
-    </Screen>
+    <ScrollView style={{ backgroundColor: t.colors.bg }} contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s4, paddingBottom: 80 }}>
+      {health?.lastError ? <Banner tone="danger" title="Relay problem" line={health.lastError} /> : null}
+      <Card>
+        <Text variant="headline">Capture health</Text>
+        <Text variant="subhead" tone="secondary" accessibilityLiveRegion="polite">
+          Last message received: {timeAgo(lastMsg)} · Last check: {timeAgo(health?.lastSync)}
+        </Text>
+        <Text variant="footnote" tone="tertiary">
+          {"Checks on open, when you come back to the app, and every minute while it's open."}
+        </Text>
+        <Button label="Check now" onPress={() => void sync()} loading={busy} />
+      </Card>
+
+      <SectionHeader title="Your ingest token" />
+      <Card>
+        <Text variant="subhead" tone="secondary">
+          The Shortcut needs this. It can only add messages, never read them.
+        </Text>
+        {showToken ? (
+          <Text variant="footnote" selectable style={{ fontFamily: 'Menlo' }}>
+            {state.ingestToken}
+          </Text>
+        ) : null}
+        <View style={{ flexDirection: 'row', gap: t.spacing.s2 }}>
+          <View style={{ flex: 1 }}>
+            <Button label={showToken ? 'Hide' : 'Show'} kind="secondary" onPress={() => setShowToken((v) => !v)} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Copy token" kind="secondary" onPress={() => void copy('Token', `Bearer ${state.ingestToken}`)} />
+          </View>
+        </View>
+      </Card>
+
+      <SectionHeader title="Build the Shortcut" />
+      {shortcutSteps(state.url!).map((s, i) => (
+        <Card key={s.title}>
+          <Text variant="headline">
+            {i + 1}. {s.title}
+          </Text>
+          <Text variant="subhead" tone="secondary">
+            {s.detail}
+          </Text>
+          {s.copy ? <Button label={s.copy.label} kind="ghost" onPress={() => void copy(s.copy!.label.replace('Copy ', ''), s.copy!.value)} /> : null}
+        </Card>
+      ))}
+      <Card>
+        <Text variant="headline">Test it</Text>
+        <Text variant="subhead" tone="secondary">
+          {'From another phone, text yourself "Rs.1 debited test". Wait a few seconds, then tap Check now. A ₹1 entry appears in review; delete it after.'}
+        </Text>
+      </Card>
+      <Card>
+        {SHORTCUT_NOTES.map((n) => (
+          <Text key={n} variant="footnote" tone="secondary">
+            • {n}
+          </Text>
+        ))}
+      </Card>
+      <Button label="Unpair this phone" kind="destructive" onPress={unpair} />
+    </ScrollView>
   );
 }

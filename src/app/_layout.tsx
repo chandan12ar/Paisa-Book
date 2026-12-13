@@ -14,7 +14,8 @@ import { seed } from '../data/seed';
 import { LockGate } from '../features/lock/LockGate';
 import { loadKeys } from '../security/keys';
 import { safeLog } from '../security/privacy';
-import { Text } from '../ui/components';
+import { useRelayAutoSync } from '../features/relay/useRelayAutoSync';
+import { Text, ToastHost } from '../ui/components';
 import { useTheme } from '../ui/theme';
 
 // Secure randomness for ids and nonces comes from the OS (expo-crypto) before anything else runs.
@@ -55,10 +56,24 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="inbox" options={{ headerShown: true, title: 'Inbox', presentation: 'modal' }} />
             <Stack.Screen name="txn/new" options={{ headerShown: true, title: 'Add expense', presentation: 'modal' }} />
+            <Stack.Screen name="txn/[id]" options={{ headerShown: true, title: 'Transaction' }} />
+            <Stack.Screen name="txn/split" options={{ headerShown: true, title: 'Split', presentation: 'modal' }} />
             <Stack.Screen name="relay" options={{ headerShown: true, title: 'Auto-capture' }} />
+            <Stack.Screen name="accounts/index" options={{ headerShown: true, title: 'Accounts' }} />
+            <Stack.Screen name="accounts/edit" options={{ headerShown: true, title: 'Account', presentation: 'modal' }} />
+            <Stack.Screen name="review" options={{ headerShown: true, title: 'To check' }} />
+            <Stack.Screen name="import" options={{ headerShown: true, title: 'Import', presentation: 'modal' }} />
           </Stack>
+          <AutoSync />
+          <ToastHost />
         </LockGate>
       </ThemeProvider>
     </GestureHandlerRootView>
   );
+}
+
+/** Pulls relayed bank SMS on unlock, on foreground and every minute (no-op when not paired). */
+function AutoSync() {
+  useRelayAutoSync();
+  return null;
 }

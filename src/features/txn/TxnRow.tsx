@@ -1,0 +1,71 @@
+import { memo } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { KIND_LABELS, PAY_METHOD_LABELS } from '../../core/format';
+import { spokenINR } from '../../core/money';
+import type { AccountView } from '../../data/repos/accounts';
+import type { CategoryRow } from '../../data/repos/categories';
+import type { TxnView } from '../../data/repos/transactions';
+import { useUiStore } from '../../state/ui-store';
+import { Amount, Avatar, Text } from '../../ui/components';
+import { useTheme } from '../../ui/theme';
+
+export function txnTitle(t: TxnView, cat?: CategoryRow | null): string {
+  return t.merchantName ?? t.note ?? cat?.name ?? KIND_LABELS[t.kind] ?? 'Transaction';
+}
+
+interface Props {
+  txn: TxnView;
+  category?: CategoryRow | null;
+  account?: AccountView | null;
+  onPress: (id: string) => void;
+}
+
+/** One ledger line. Memoised; the parent passes a stable onPress (no inline closures in rows). */
+export const TxnRow = memo(function TxnRow({ txn, category, account, onPress }: Props) {
+  const t = useTheme();
+  const privacy = useUiStore((s) => s.privacyMode);
+  const title = txnTitle(txn, category);
+  const special = txn.kind !== 'expense' && txn.kind !== 'income' ? KIND_LABELS[txn.kind] : null;
+  const parts = [special ?? category?.name ?? 'Uncategorised', account?.label, txn.time, PAY_METHOD_LABELS[txn.payMethod]].filter(Boolean);
+  const review = txn.reviewStatus === 'needs_review';
+  const label = `${title}, ${txn.direction === 'credit' ? 'received' : 'spent'} ${privacy ? 'amount hidden' : spokenINR(txn.amount)}, ${parts.join(', ')}${review ? ', needs review' : ''}`;
+  return (
+    <Pressable
+      onPress={() => onPress(txn.id)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.spacing.s3,
+        minHeight: 64,
+        paddingVertical: t.spacing.s2,
+        paddingHorizontal: t.spacing.s4,
+        backgroundColor: pressed ? t.colors.surface2 : 'transparent',
+      })}
+    >
+      <Avatar emoji={category?.emoji ?? (txn.kind === 'transfer' ? '🔁' : txn.direction === 'credit' ? '💰' : '🧾')} color={category?.color} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="callout" numberOfLines={1} style={{ fontWeight: '600' }}>
+          {title}
+        </Text>
+        <Text variant="footnote" tone="secondary" numberOfLines={1}>
+          {parts.join(' · ')}
+        </Text>
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <Amount paise={txn.amount} direction={txn.direction === 'credit' ? 'credit' : 'neutral'} signed variant="callout" />
+        {review ? (
+          <Text variant="caption" tone="warning">
+            Check
+          </Text>
+        ) : txn.excludedFromSpend ? (
+          <Text variant="caption" tone="tertiary">
+            Not spend
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+});

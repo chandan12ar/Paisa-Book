@@ -1,9 +1,5 @@
-import { EmptyState, Screen } from '../../ui/components';
+import { TxnForm } from '../../features/txn/TxnForm';
 
-export default function Placeholder() {
-  return (
-    <Screen title="Add expense">
-      <EmptyState emoji="➕" title="Coming in Phase 1" line="" />
-    </Screen>
-  );
+export default function NewTxn() {
+  return <TxnForm />;
 }

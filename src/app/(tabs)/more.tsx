@@ -21,6 +21,12 @@ export default function More() {
       <Card>
         <ListRow title="Auto-capture" subtitle="Pair with your relay, set up the Shortcut" onPress={() => router.push('/relay')} />
         <ListRow title="Inbox" subtitle="Paste messages, see what was understood" onPress={() => router.push('/inbox')} />
+        <ListRow title="To check" subtitle="Transactions that need a second look" onPress={() => router.push('/review')} />
+      </Card>
+      <SectionHeader title="Your money" />
+      <Card>
+        <ListRow title="Accounts" subtitle="Banks, cards, cash and wallets" onPress={() => router.push('/accounts')} />
+        <ListRow title="Import old data" subtitle="Bring in your v15 backup from the old tracker" onPress={() => router.push('/import')} />
       </Card>
       <SectionHeader title="Appearance" />
       <Card>

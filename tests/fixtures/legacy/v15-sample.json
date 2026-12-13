@@ -1,0 +1,627 @@
+{
+  "v": 15,
+  "txs": [
+    {
+      "id": "t1",
+      "amt": 1512.64,
+      "cat": "Food – Self",
+      "pay": "PhonePe",
+      "note": "tea",
+      "date": "2025-01-01T14:30:00.000Z",
+      "rid": "r0"
+    },
+    {
+      "id": "t2",
+      "amt": 768.16,
+      "cat": "Food – Family",
+      "pay": "GPay",
+      "note": "lunch",
+      "date": "2025-02-08"
+    },
+    {
+      "id": "t3",
+      "amt": 1375.73,
+      "cat": "Travel",
+      "pay": "Paytm",
+      "note": "auto",
+      "date": "2025-03-15"
+    },
+    {
+      "id": "t4",
+      "amt": 2487.73,
+      "cat": "Rent",
+      "pay": "Card",
+      "note": "groceries",
+      "date": "2025-04-22"
+    },
+    {
+      "id": "t5",
+      "amt": 1700.46,
+      "cat": "Utilities (Bills)",
+      "pay": "Cash",
+      "note": "",
+      "date": "2025-05-01"
+    },
+    {
+      "id": "t6",
+      "amt": 1343.01,
+      "cat": "Shopping",
+      "pay": "Net Banking",
+      "note": "medicine",
+      "date": "2025-06-08"
+    },
+    {
+      "id": "t7",
+      "amt": 2194.73,
+      "cat": "Health / Medical",
+      "pay": "Other",
+      "note": "gift",
+      "date": "2025-07-15"
+    },
+    {
+      "id": "t8",
+      "amt": 2308.32,
+      "cat": "Mobile Recharge",
+      "pay": "PhonePe",
+      "note": "snacks",
+      "date": "2025-08-22"
+    },
+    {
+      "id": "t9",
+      "amt": 206.4,
+      "cat": "Gym",
+      "pay": "GPay",
+      "note": "tea",
+      "date": "2025-09-01"
+    },
+    {
+      "id": "t10",
+      "amt": 2513.43,
+      "cat": "Pets",
+      "pay": "Paytm",
+      "note": "lunch",
+      "date": "2025-10-08T14:30:00.000Z"
+    },
+    {
+      "id": "t11",
+      "amt": 544.08,
+      "cat": "Food – Self",
+      "pay": "Card",
+      "note": "auto",
+      "date": "2025-11-15"
+    },
+    {
+      "id": "t12",
+      "amt": 503.39,
+      "cat": "Food – Family",
+      "pay": "Cash",
+      "note": "groceries",
+      "date": "2025-12-22",
+      "rid": "r11"
+    },
+    {
+      "id": "t13",
+      "amt": 2501.9,
+      "cat": "Travel",
+      "pay": "Net Banking",
+      "note": "",
+      "date": "2025-01-01"
+    },
+    {
+      "id": "t14",
+      "amt": 167.59,
+      "cat": "Rent",
+      "pay": "Other",
+      "note": "medicine",
+      "date": "2025-02-08"
+    },
+    {
+      "id": "t15",
+      "amt": 980.16,
+      "cat": "Utilities (Bills)",
+      "pay": "PhonePe",
+      "note": "gift",
+      "date": "2025-03-15"
+    },
+    {
+      "id": "t16",
+      "amt": 95.63,
+      "cat": "Shopping",
+      "pay": "GPay",
+      "note": "snacks",
+      "date": "2025-04-22"
+    },
+    {
+      "id": "t17",
+      "amt": 199.98,
+      "cat": "Health / Medical",
+      "pay": "Paytm",
+      "note": "tea",
+      "date": "2025-05-01"
+    },
+    {
+      "id": "t18",
+      "amt": 1704.21,
+      "cat": "Mobile Recharge",
+      "pay": "Card",
+      "note": "lunch",
+      "date": "2025-06-08"
+    },
+    {
+      "id": "t19",
+      "amt": 2330.03,
+      "cat": "Gym",
+      "pay": "Cash",
+      "note": "auto",
+      "date": "2025-07-15T14:30:00.000Z"
+    },
+    {
+      "id": "t20",
+      "amt": 2043.95,
+      "cat": "Pets",
+      "pay": "Net Banking",
+      "note": "groceries",
+      "date": "2025-08-22"
+    },
+    {
+      "id": "t21",
+      "amt": 1873.06,
+      "cat": "Food – Self",
+      "pay": "Other",
+      "note": "",
+      "date": "2025-09-01"
+    },
+    {
+      "id": "t22",
+      "amt": 179.28,
+      "cat": "Food – Family",
+      "pay": "PhonePe",
+      "note": "medicine",
+      "date": "2025-10-08"
+    },
+    {
+      "id": "t23",
+      "amt": 1565.3,
+      "cat": "Travel",
+      "pay": "GPay",
+      "note": "gift",
+      "date": "2025-11-15",
+      "rid": "r22"
+    },
+    {
+      "id": "t24",
+      "amt": 1259.9,
+      "cat": "Rent",
+      "pay": "Paytm",
+      "note": "snacks",
+      "date": "2025-12-22"
+    },
+    {
+      "id": "t25",
+      "amt": 529.75,
+      "cat": "Utilities (Bills)",
+      "pay": "Card",
+      "note": "tea",
+      "date": "2025-01-01"
+    },
+    {
+      "id": "t26",
+      "amt": 2250.8,
+      "cat": "Shopping",
+      "pay": "Cash",
+      "note": "lunch",
+      "date": "2025-02-08"
+    },
+    {
+      "id": "t27",
+      "amt": 192.28,
+      "cat": "Health / Medical",
+      "pay": "Net Banking",
+      "note": "auto",
+      "date": "2025-03-15"
+    },
+    {
+      "id": "t28",
+      "amt": 2026.83,
+      "cat": "Mobile Recharge",
+      "pay": "Other",
+      "note": "groceries",
+      "date": "2025-04-22T14:30:00.000Z"
+    },
+    {
+      "id": "t29",
+      "amt": 385.86,
+      "cat": "Gym",
+      "pay": "PhonePe",
+      "note": "",
+      "date": "2025-05-01"
+    },
+    {
+      "id": "t30",
+      "amt": 88.01,
+      "cat": "Pets",
+      "pay": "GPay",
+      "note": "medicine",
+      "date": "2025-06-08"
+    },
+    {
+      "id": "t31",
+      "amt": 1811.22,
+      "cat": "Food – Self",
+      "pay": "Paytm",
+      "note": "gift",
+      "date": "2026-07-15"
+    },
+    {
+      "id": "t32",
+      "amt": 1866.97,
+      "cat": "Food – Family",
+      "pay": "Card",
+      "note": "snacks",
+      "date": "2026-08-22"
+    },
+    {
+      "id": "t33",
+      "amt": 2178.03,
+      "cat": "Travel",
+      "pay": "Cash",
+      "note": "tea",
+      "date": "2026-09-01"
+    },
+    {
+      "id": "t34",
+      "amt": 2064.05,
+      "cat": "Rent",
+      "pay": "Net Banking",
+      "note": "lunch",
+      "date": "2026-10-08",
+      "rid": "r33"
+    },
+    {
+      "id": "t35",
+      "amt": 2109.63,
+      "cat": "Utilities (Bills)",
+      "pay": "Other",
+      "note": "auto",
+      "date": "2026-11-15"
+    },
+    {
+      "id": "t36",
+      "amt": 1876.27,
+      "cat": "Shopping",
+      "pay": "PhonePe",
+      "note": "groceries",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "t37",
+      "amt": 110.49,
+      "cat": "Health / Medical",
+      "pay": "GPay",
+      "note": "",
+      "date": "2026-01-01T14:30:00.000Z"
+    },
+    {
+      "id": "t38",
+      "amt": 867.52,
+      "cat": "Mobile Recharge",
+      "pay": "Paytm",
+      "note": "medicine",
+      "date": "2026-02-08"
+    },
+    {
+      "id": "t39",
+      "amt": 395.68,
+      "cat": "Gym",
+      "pay": "Card",
+      "note": "gift",
+      "date": "2026-03-15"
+    },
+    {
+      "id": "t40",
+      "amt": 1667.14,
+      "cat": "Pets",
+      "pay": "Cash",
+      "note": "snacks",
+      "date": "2026-04-22"
+    },
+    {
+      "id": "t41",
+      "amt": 977.69,
+      "cat": "Food – Self",
+      "pay": "Net Banking",
+      "note": "tea",
+      "date": "2026-05-01"
+    },
+    {
+      "id": "t42",
+      "amt": 768.53,
+      "cat": "Food – Family",
+      "pay": "Other",
+      "note": "lunch",
+      "date": "2026-06-08"
+    },
+    {
+      "id": "t43",
+      "amt": 1995.46,
+      "cat": "Travel",
+      "pay": "PhonePe",
+      "note": "auto",
+      "date": "2026-07-15"
+    },
+    {
+      "id": "t44",
+      "amt": 802.22,
+      "cat": "Rent",
+      "pay": "GPay",
+      "note": "groceries",
+      "date": "2026-08-22"
+    },
+    {
+      "id": "t45",
+      "amt": 2206.12,
+      "cat": "Utilities (Bills)",
+      "pay": "Paytm",
+      "note": "",
+      "date": "2026-09-01",
+      "rid": "r44"
+    },
+    {
+      "id": "t46",
+      "amt": 1415.22,
+      "cat": "Shopping",
+      "pay": "Card",
+      "note": "medicine",
+      "date": "2026-10-08T14:30:00.000Z"
+    },
+    {
+      "id": "t47",
+      "amt": 521.41,
+      "cat": "Health / Medical",
+      "pay": "Cash",
+      "note": "gift",
+      "date": "2026-11-15"
+    },
+    {
+      "id": "t48",
+      "amt": 1175.01,
+      "cat": "Mobile Recharge",
+      "pay": "Net Banking",
+      "note": "snacks",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "t49",
+      "amt": 1455.15,
+      "cat": "Gym",
+      "pay": "Other",
+      "note": "tea",
+      "date": "2026-01-01"
+    },
+    {
+      "id": "t50",
+      "amt": 1057.8,
+      "cat": "Pets",
+      "pay": "PhonePe",
+      "note": "lunch",
+      "date": "2026-02-08"
+    },
+    {
+      "id": "t51",
+      "amt": 765.84,
+      "cat": "Food – Self",
+      "pay": "GPay",
+      "note": "auto",
+      "date": "2026-03-15"
+    },
+    {
+      "id": "t52",
+      "amt": 2120.67,
+      "cat": "Food – Family",
+      "pay": "Paytm",
+      "note": "groceries",
+      "date": "2026-04-22"
+    },
+    {
+      "id": "t53",
+      "amt": 1521.98,
+      "cat": "Travel",
+      "pay": "Card",
+      "note": "",
+      "date": "2026-05-01"
+    },
+    {
+      "id": "t54",
+      "amt": 903.16,
+      "cat": "Rent",
+      "pay": "Cash",
+      "note": "medicine",
+      "date": "2026-06-08"
+    },
+    {
+      "id": "t55",
+      "amt": 1813.62,
+      "cat": "Utilities (Bills)",
+      "pay": "Net Banking",
+      "note": "gift",
+      "date": "2026-07-15T14:30:00.000Z"
+    },
+    {
+      "id": "t56",
+      "amt": 1487.17,
+      "cat": "Shopping",
+      "pay": "Other",
+      "note": "snacks",
+      "date": "2026-08-22",
+      "rid": "r55"
+    },
+    {
+      "id": "t57",
+      "amt": 1018.66,
+      "cat": "Health / Medical",
+      "pay": "PhonePe",
+      "note": "tea",
+      "date": "2026-09-01"
+    },
+    {
+      "id": "t58",
+      "amt": 1454.33,
+      "cat": "Mobile Recharge",
+      "pay": "GPay",
+      "note": "lunch",
+      "date": "2026-10-08"
+    },
+    {
+      "id": "s1a",
+      "amt": 300.1,
+      "cat": "Food – Friends",
+      "pay": "GPay",
+      "note": "dinner split",
+      "date": "2026-03-14",
+      "sid": "sp1"
+    },
+    {
+      "id": "s1b",
+      "amt": 1.005,
+      "cat": "Shopping",
+      "pay": "GPay",
+      "note": "dinner split",
+      "date": "2026-03-14",
+      "sid": "sp1"
+    },
+    {
+      "id": "bad1",
+      "amt": 0,
+      "cat": "Travel",
+      "pay": "Cash",
+      "date": "2026-01-01"
+    },
+    {
+      "id": "bad2",
+      "amt": 100,
+      "cat": "Travel",
+      "pay": "Cash",
+      "date": "not a date"
+    }
+  ],
+  "cats": [
+    {
+      "n": "Gym",
+      "i": "🏋️"
+    },
+    "Pets"
+  ],
+  "catEdits": {
+    "Travel": {
+      "n": "Commute",
+      "i": "🛵"
+    }
+  },
+  "limits": {
+    "Food – Self": 6000,
+    "Shopping": 4000
+  },
+  "budgets": {
+    "def": 25000,
+    "m": {
+      "2026-01": 22000,
+      "2026-02": 30000
+    },
+    "rollover": true
+  },
+  "recur": [
+    {
+      "id": "rc1",
+      "name": "House rent",
+      "amt": 12000,
+      "cat": "Rent",
+      "day": 5
+    },
+    {
+      "id": "rc2",
+      "name": "Netflix",
+      "amt": 649,
+      "cat": "Entertainment",
+      "day": 18
+    },
+    {
+      "id": "rc3",
+      "name": "Electricity",
+      "amt": 900,
+      "cat": "Utilities (Bills)",
+      "day": 31
+    },
+    {
+      "id": "rc4",
+      "name": "Salary",
+      "amt": 85000,
+      "kind": "income",
+      "day": 1
+    }
+  ],
+  "incomes": [
+    {
+      "id": "i1",
+      "amt": 85000,
+      "src": "Salary",
+      "date": "2025-12-01"
+    },
+    {
+      "id": "i2",
+      "amt": 85000,
+      "src": "Salary",
+      "date": "2026-01-01"
+    },
+    {
+      "id": "i3",
+      "amt": 1250.5,
+      "src": "Freelance",
+      "date": "2026-01-20"
+    }
+  ],
+  "lends": [
+    {
+      "id": "l1",
+      "name": "Test Friend A",
+      "amt": 2000,
+      "date": "2026-01-10",
+      "due": "2026-02-10",
+      "note": "trip",
+      "repaid": [
+        {
+          "amt": 500,
+          "date": "2026-01-25"
+        }
+      ]
+    },
+    {
+      "id": "l2",
+      "name": "Test Friend B",
+      "amt": 1500,
+      "date": "2026-02-01",
+      "dir": "in",
+      "repaid": []
+    }
+  ],
+  "goals": [
+    {
+      "id": "g1",
+      "name": "Emergency fund",
+      "target": 100000,
+      "due": "2026-12-31",
+      "saved": [
+        {
+          "amt": 10000,
+          "date": "2026-01-05"
+        },
+        {
+          "amt": 5000,
+          "date": "2026-02-05"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "exportedAt": "2026-12-01T10:00:00.000Z"
+  }
+}

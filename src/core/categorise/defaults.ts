@@ -27,11 +27,15 @@ export const DEFAULT_CATEGORIES: CategorySeed[] = [
   { id: 'cat_electronics', name: 'Electrical / Electronics', emoji: '🔌', color: '#5AC8FA', group: 'Tech' },
   { id: 'cat_savings', name: 'Savings / Investment', emoji: '🏦', color: '#34C759', group: 'Money' },
   { id: 'cat_emi', name: 'EMI & Loans', emoji: '🧾', color: '#AC8E68', group: 'Money' },
+  { id: 'cat_income', name: 'Income', emoji: '💰', color: '#30D158', group: 'Money' },
   { id: 'cat_people', name: 'People', emoji: '🧑‍🤝‍🧑', color: '#FF9F0A', group: 'Other' },
   { id: 'cat_other', name: 'Other', emoji: '📦', color: '#8E8E93', group: 'Other' },
 ];
 
 export const OTHER_CATEGORY_ID = 'cat_other';
+export const INCOME_CATEGORY_ID = 'cat_income';
+export const PEOPLE_CATEGORY_ID = 'cat_people';
+export const EMI_CATEGORY_ID = 'cat_emi';
 
 /** Seed rules: lowercase substrings → category (section 7). */
 export const SEED_RULES: { categoryId: string; patterns: string[] }[] = [
