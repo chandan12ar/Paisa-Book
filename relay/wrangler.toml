@@ -1,0 +1,21 @@
+name = "kharcha-relay"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# No request logs: bank messages must never land in Workers Logs (CLAUDE.md §8.2).
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kharcha-relay"
+# Paste the id printed by `npx wrangler d1 create kharcha-relay` here before deploying.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Daily cleanup of expired ciphertext (cleanup also runs on every request).
+[triggers]
+crons = ["0 3 * * *"]
+
+# PAIRING_SECRET is set with `npx wrangler secret put PAIRING_SECRET` (never in this file).

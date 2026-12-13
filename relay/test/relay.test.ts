@@ -1,0 +1,209 @@
+import { env, SELF } from 'cloudflare:test';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { fromB64Url, toB64Url, toHex } from '../src/b64';
+import { HKDF_INFO } from '../src/crypto';
+import { cleanup, LIMITS } from '../src/index';
+
+const BASE = 'https://relay.test';
+const SECRET = 'test-pairing-secret-0123456789';
+const PULL_TOKEN = 'pull-token-for-tests-0123456789abcdef';
+
+async function sha(s: string) {
+  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
+}
+
+async function deviceKeys() {
+  const kp = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair;
+  const raw = new Uint8Array((await crypto.subtle.exportKey('raw', kp.publicKey)) as ArrayBuffer);
+  return { kp, pub: toB64Url(raw) };
+}
+
+async function pairDevice() {
+  const { kp, pub } = await deviceKeys();
+  const res = await SELF.fetch(`${BASE}/v1/pair`, {
+    method: 'POST',
+    headers: { 'X-Pairing-Secret': SECRET, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pubkey: pub, pullTokenHash: await sha(PULL_TOKEN) }),
+  });
+  expect(res.status).toBe(200);
+  const { ingestToken } = (await res.json()) as { ingestToken: string };
+  return { kp, pub, ingestToken };
+}
+
+function ingest(token: string, body: unknown) {
+  return SELF.fetch(`${BASE}/v1/ingest`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+async function pullItems(after = '') {
+  const res = await SELF.fetch(`${BASE}/v1/pull?after=${after}`, { headers: { Authorization: `Bearer ${PULL_TOKEN}` } });
+  expect(res.status).toBe(200);
+  return ((await res.json()) as { items: { id: string; eph: string; iv: string; ct: string }[] }).items;
+}
+
+async function open(priv: CryptoKey, item: { id: string; eph: string; iv: string; ct: string }) {
+  const ephRaw = fromB64Url(item.eph);
+  const ephKey = await crypto.subtle.importKey('raw', ephRaw, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: ephKey }, priv, 256);
+  const hk = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: ephRaw, info: new TextEncoder().encode(HKDF_INFO) },
+    hk,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt'],
+  );
+  const pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromB64Url(item.iv), additionalData: new TextEncoder().encode(item.id) },
+    aes,
+    fromB64Url(item.ct),
+  );
+  return JSON.parse(new TextDecoder().decode(pt)) as { v: number; text: string; sender: string | null };
+}
+
+beforeEach(async () => {
+  await env.DB.batch([env.DB.prepare('DELETE FROM device'), env.DB.prepare('DELETE FROM msg'), env.DB.prepare('DELETE FROM rate')]);
+});
+
+describe('health and routing', () => {
+  it('health is public and minimal', async () => {
+    const res = await SELF.fetch(`${BASE}/v1/health`);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+  it('unknown routes are 404', async () => {
+    expect((await SELF.fetch(`${BASE}/v1/nope`)).status).toBe(404);
+    expect((await SELF.fetch(`${BASE}/v1/ingest`)).status).toBe(404); // GET not allowed
+  });
+  it('rejects plain http on non-local hosts', async () => {
+    expect((await SELF.fetch('http://relay.test/v1/health')).status).toBe(400);
+  });
+});
+
+describe('pairing', () => {
+  it('pairs once and only once', async () => {
+    await pairDevice();
+    const { pub } = await deviceKeys();
+    const again = await SELF.fetch(`${BASE}/v1/pair`, {
+      method: 'POST',
+      headers: { 'X-Pairing-Secret': SECRET },
+      body: JSON.stringify({ pubkey: pub, pullTokenHash: await sha('x') }),
+    });
+    expect(again.status).toBe(409);
+  });
+  it('rejects a wrong pairing secret', async () => {
+    const { pub } = await deviceKeys();
+    const res = await SELF.fetch(`${BASE}/v1/pair`, {
+      method: 'POST',
+      headers: { 'X-Pairing-Secret': 'wrong-secret-wrong-secret' },
+      body: JSON.stringify({ pubkey: pub, pullTokenHash: await sha('x') }),
+    });
+    expect(res.status).toBe(401);
+  });
+  it('rejects a malformed public key', async () => {
+    const res = await SELF.fetch(`${BASE}/v1/pair`, {
+      method: 'POST',
+      headers: { 'X-Pairing-Secret': SECRET },
+      body: JSON.stringify({ pubkey: toB64Url(new Uint8Array(65)), pullTokenHash: await sha('x') }),
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('ingest → pull → ack', () => {
+  it('stores only ciphertext that the phone can decrypt, then deletes on ack', async () => {
+    const { kp, ingestToken } = await pairDevice();
+    const text = 'Rs.1499.00 debited from A/c XX0042 to SNAPMINT on 06-12-26 UPI Ref TEST12345678';
+    expect((await ingest(ingestToken, { text, sender: 'UNIONB', ts: '2026-12-06T09:00:00+05:30' })).status).toBe(204);
+
+    const stored = await env.DB.prepare('SELECT * FROM msg').all<Record<string, unknown>>();
+    expect(stored.results).toHaveLength(1);
+    const dump = JSON.stringify(stored.results);
+    for (const needle of ['debited', 'SNAPMINT', '1499', 'XX0042', 'TEST12345678', 'UNIONB']) expect(dump).not.toContain(needle);
+
+    const items = await pullItems();
+    expect(items).toHaveLength(1);
+    const msg = await open(kp.privateKey, items[0]!);
+    expect(msg).toMatchObject({ v: 1, text, sender: 'UNIONB' });
+
+    const ack = await SELF.fetch(`${BASE}/v1/ack`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${PULL_TOKEN}` },
+      body: JSON.stringify({ ids: [items[0]!.id] }),
+    });
+    expect(await ack.json()).toEqual({ deleted: 1 });
+    expect(await pullItems()).toHaveLength(0);
+  });
+
+  it('pull pages by id cursor in arrival order', async () => {
+    const { ingestToken } = await pairDevice();
+    for (let i = 0; i < 3; i++) await ingest(ingestToken, { text: `Rs.${i + 1} debited test` });
+    const all = await pullItems();
+    expect(all).toHaveLength(3);
+    expect(await pullItems(all[0]!.id)).toHaveLength(2);
+  });
+
+  it('drops OTP / CVV / PIN messages with the same 204 and stores nothing', async () => {
+    const { ingestToken } = await pairDevice();
+    for (const text of ['Your OTP is 123456. Do not share.', 'Use verification code 4321', 'CVV required', 'Your one-time password is 9']) {
+      expect((await ingest(ingestToken, { text })).status).toBe(204);
+    }
+    expect(await pullItems()).toHaveLength(0);
+  });
+
+  it('requires the ingest token and never accepts the pull token for ingest', async () => {
+    await pairDevice();
+    expect((await ingest('wrong-token-wrong-token-wrong', { text: 'Rs.1 debited' })).status).toBe(401);
+    expect((await ingest(PULL_TOKEN, { text: 'Rs.1 debited' })).status).toBe(401);
+    const res = await SELF.fetch(`${BASE}/v1/pull`, { headers: { Authorization: 'Bearer nope-nope-nope-nope-nope' } });
+    expect(res.status).toBe(401);
+  });
+
+  it('rejects unpaired relays', async () => {
+    expect((await ingest('anything-anything-anything', { text: 'Rs.1 debited' })).status).toBe(401);
+  });
+
+  it('enforces body and text limits', async () => {
+    const { ingestToken } = await pairDevice();
+    expect((await ingest(ingestToken, { text: '' })).status).toBe(400);
+    expect((await ingest(ingestToken, { text: 'x'.repeat(LIMITS.maxTextChars + 1) })).status).toBe(400);
+    expect((await ingest(ingestToken, 'not json')).status).toBe(400);
+    expect((await ingest(ingestToken, { text: 'a', pad: 'x'.repeat(5000) })).status).toBe(400);
+    expect((await ingest(ingestToken, { nope: 1 })).status).toBe(400);
+  });
+
+  it('rate limits at 30 per minute', async () => {
+    const { ingestToken } = await pairDevice();
+    let last = 0;
+    for (let i = 0; i < LIMITS.perMinute + 1; i++) last = (await ingest(ingestToken, { text: `Rs.${i} debited` })).status;
+    expect(last).toBe(429);
+  });
+
+  it('ack validates ids and caps batch size', async () => {
+    await pairDevice();
+    const bad = await SELF.fetch(`${BASE}/v1/ack`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${PULL_TOKEN}` },
+      body: JSON.stringify({ ids: ["1'; DROP TABLE msg;--"] }),
+    });
+    expect(bad.status).toBe(400);
+    const tooMany = await SELF.fetch(`${BASE}/v1/ack`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${PULL_TOKEN}` },
+      body: JSON.stringify({ ids: Array.from({ length: 201 }, () => '01ARZ3NDEKTSV4RRFFQ69G5FAV') }),
+    });
+    expect(tooMany.status).toBe(400);
+  });
+
+  it('purges messages past their TTL', async () => {
+    const { ingestToken } = await pairDevice();
+    await ingest(ingestToken, { text: 'Rs.5 debited' });
+    await cleanup(env, Date.now() + LIMITS.ttlMs + 1000);
+    expect(await pullItems()).toHaveLength(0);
+  });
+});

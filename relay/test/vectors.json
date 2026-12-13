@@ -1,0 +1,72 @@
+{
+  "note": "Synthetic keys and messages for tests only. Never use these keys anywhere else.",
+  "devicePublicKey": "BOqcaSxy9kvpzSFYAOb19L37DUg_J3H7_cE4ShIB07xM8XMOTxklfjqbVJ-ZvXGk3FWqIv0q27HqtIiod-5uWnw",
+  "devicePrivateJwk": {
+    "key_ops": [
+      "deriveBits"
+    ],
+    "ext": true,
+    "kty": "EC",
+    "x": "6pxpLHL2S-nNIVgA5vX0vfsNSD8ncfv9wThKEgHTvEw",
+    "y": "8XMOTxklfjqbVJ-ZvXGk3FWqIv0q27HqtIiod-5uWnw",
+    "crv": "P-256",
+    "d": "W8Dl3E1KP-rAFN28GhOQIdgVn2QysUY_cbkjFYXFX-4"
+  },
+  "devicePrivateKey": "5bc0e5dc4d4a3feac014ddbc1a139021d8159f6432b1463f71b9231585c55fee",
+  "vectors": [
+    {
+      "id": "01JTEST00000000000000000001",
+      "ephPrivateJwk": {
+        "key_ops": [
+          "deriveBits"
+        ],
+        "ext": true,
+        "kty": "EC",
+        "x": "9z6kdwVYcakXuOtLquxsgfMY_y-1AXjDBZUZvamNZM8",
+        "y": "VS9rkYsJJTNuOthUBy2lPpDmajsOs7i-CYFtgKtE0-g",
+        "crv": "P-256",
+        "d": "cCbYRj5Nk4rNi74dvrXdo90JdJzM_CfFu7mAvR3FyOk"
+      },
+      "eph": "BPc-pHcFWHGpF7jrS6rsbIHzGP8vtQF4wwWVGb2pjWTPVS9rkYsJJTNuOthUBy2lPpDmajsOs7i-CYFtgKtE0-g",
+      "iv": "SYZiWAp5crx5uFV1",
+      "ct": "5uSgtcrvHv-ifQ3L144OGoqsbCPrlq5xTU0hoJbzy2pdcAQMQct-HWmDWcjyFKSMGICP4g9cbmsBrZEXhCtaBRRZORwmwW2Eh2iSKxI4AqTJU73rCEP2Ex4T4Tci0ir54DulqNWZjlwu_KaePlmIJMTvNnscd6J4x-SBj3jn60jbv50vstg6H1m0ybcNO0bbIrp7w08oKTCvzEC_YwPi6K2LCkOb9GtfssTYl6woXvxm-yKnpY8z1BLH",
+      "plaintext": "{\"v\":1,\"text\":\"Rs.1,499.00 debited from A/c XX0042 to SNAPMINT on 06-12-26. UPI Ref TEST000000000001\",\"sender\":\"TESTBK\",\"ts\":null,\"receivedAt\":\"2026-12-06T03:30:00.000Z\"}"
+    },
+    {
+      "id": "01JTEST00000000000000000002",
+      "ephPrivateJwk": {
+        "key_ops": [
+          "deriveBits"
+        ],
+        "ext": true,
+        "kty": "EC",
+        "x": "rlPsgJXeD-PoM22-YA4BHD07SKE1Z_UNx9QHxa9whyM",
+        "y": "QL1wviWbg4jkuAtDlErRRaPXZGfYFdJaMW5Zq3B0Zc8",
+        "crv": "P-256",
+        "d": "_F1gEwSbAWhuaTTBBd7a1fm1zf65ng0LnRPbkOel0Ls"
+      },
+      "eph": "BK5T7ICV3g_j6DNtvmAOARw9O0ihNWf1DcfUB8WvcIcjQL1wviWbg4jkuAtDlErRRaPXZGfYFdJaMW5Zq3B0Zc8",
+      "iv": "zNN3sACE0fFujGin",
+      "ct": "Vew49yjAr5n20f7EtVc59RcxVC_HsiPebj3XQMCZBDMlGFdGtn5MT0XqVZxlRFS-nMT1iVJ2Tn8GDoFoG4fqQ5u5QJehxp-KRXlfU2rob0sZPTaTLx973sNtMn6D11d10YIKARX91RvNNbR5YRnhYj4ezBBC47Y1cLwi6sUhLuvOapdRxB9pVIHj0ky3FuDzA66WUPav8U66RaqYT0u9wc8C-TBv7zYq_MDPK8b-I09jcr25ds_oMto",
+      "plaintext": "{\"v\":1,\"text\":\"INR 52,000.00 credited to a/c **0007 by NEFT SALARY TEST CORP. Avl Bal INR 61,234.50\",\"sender\":\"TESTBK\",\"ts\":null,\"receivedAt\":\"2026-12-06T03:30:00.000Z\"}"
+    },
+    {
+      "id": "01JTEST00000000000000000003",
+      "ephPrivateJwk": {
+        "key_ops": [
+          "deriveBits"
+        ],
+        "ext": true,
+        "kty": "EC",
+        "x": "iVSMfNU6fDTw-RrjeqmRacbFnGVaXIW6p8Cp-zq9SEA",
+        "y": "gRYUc_Gvs5FGujQvgFYiItWD2Sp00vaBLovt3MGZN74",
+        "crv": "P-256",
+        "d": "rhRoGCVn1qC8MnCoeoohp2eIdC1CSBd266csk5WRpd8"
+      },
+      "eph": "BIlUjHzVOnw08Pka43qpkWnGxZxlWlyFuqfAqfs6vUhAgRYUc_Gvs5FGujQvgFYiItWD2Sp00vaBLovt3MGZN74",
+      "iv": "11iSB5trsNIzOpRm",
+      "ct": "y4KVPWPW0qvSftIREIuopNLnN8QyuP0O3KeLM3zgIgs0QsIYR1BDUg7m4uTKZCONmYVqR-wWzDMLHfoSFzWtOh3vcikSKG8MgS7F621_FS_lUATAco29vU3CGp4Bvb_jloHgO_9B4N99LtanzNgD8qRzK47WvUg3Ym4Bcwy-4FxZI8Hb6yp8-OETBG-FjcHFBjW1ofM8A_dAoBHE",
+      "plaintext": "{\"v\":1,\"text\":\"ಖಾತೆ ₹250 debited (Kannada + emoji 🧾) test\",\"sender\":\"TESTBK\",\"ts\":null,\"receivedAt\":\"2026-12-06T03:30:00.000Z\"}"
+    }
+  ]
+}
