@@ -96,6 +96,32 @@ describe('pairing', () => {
     });
     expect(again.status).toBe(409);
   });
+  it('pairs again only with X-Replace-Device, dropping the old key, tokens and messages', async () => {
+    const first = await pairDevice();
+    expect((await ingest(first.ingestToken, { text: 'Rs 10 debited TEST' })).status).toBe(204);
+    const { pub } = await deviceKeys();
+    const res = await SELF.fetch(`${BASE}/v1/pair`, {
+      method: 'POST',
+      headers: { 'X-Pairing-Secret': SECRET, 'X-Replace-Device': '1' },
+      body: JSON.stringify({ pubkey: pub, pullTokenHash: await sha(PULL_TOKEN) }),
+    });
+    expect(res.status).toBe(200);
+    const { ingestToken } = (await res.json()) as { ingestToken: string };
+    expect(await pullItems()).toEqual([]);
+    expect((await ingest(first.ingestToken, { text: 'Rs 10 debited TEST' })).status).toBe(401);
+    expect((await ingest(ingestToken, { text: 'Rs 10 debited TEST' })).status).toBe(204);
+    expect(await env.DB.prepare('SELECT pubkey FROM device').all()).toMatchObject({ results: [{ pubkey: pub }] });
+  });
+  it('replacing still needs the right pairing secret', async () => {
+    await pairDevice();
+    const { pub } = await deviceKeys();
+    const res = await SELF.fetch(`${BASE}/v1/pair`, {
+      method: 'POST',
+      headers: { 'X-Pairing-Secret': 'wrong-secret-wrong-secret', 'X-Replace-Device': '1' },
+      body: JSON.stringify({ pubkey: pub, pullTokenHash: await sha('x') }),
+    });
+    expect(res.status).toBe(401);
+  });
   it('rejects a wrong pairing secret', async () => {
     const { pub } = await deviceKeys();
     const res = await SELF.fetch(`${BASE}/v1/pair`, {

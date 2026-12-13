@@ -42,8 +42,9 @@ export async function pairRelay(
   url: string,
   pairingSecret: string,
   fetchImpl: FetchLike = httpFetch,
+  opts: { replace?: boolean } = {},
 ): Promise<RelayState> {
-  const r = await pairWithRelay(fetchImpl, url, pairingSecret);
+  const r = await pairWithRelay(fetchImpl, url, pairingSecret, opts);
   const cfg: StoredConfig = { url: r.url, ingestToken: r.ingestToken, pairedAt: new Date().toISOString() };
   await setSecret(KEY_NAMES.relayPrivateKey, r.privateKeyHex);
   await setSecret(KEY_NAMES.relayPullToken, r.pullToken);

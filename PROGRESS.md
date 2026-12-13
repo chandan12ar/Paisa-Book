@@ -66,7 +66,7 @@ Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green
    - [ ] Match Text with the OTP pattern; If it matches → Stop This Shortcut (OTPs never leave the phone).
    - [ ] Get Contents of URL: POST to `<worker>/v1/ingest`, JSON body `text` = Shortcut Input, `ts` = Current Date; headers Authorization = your token (starts with Bearer), Content-Type = application/json.
    - [ ] Optional: second Match Text with the EMI pattern → Show Notification "EMI-type debit seen".
-   - [ ] 3 automations (Message contains "debited", "credited", "Rs") → Run Immediately, Notify When Run off → Run "Paisa Book Capture". First run: Always Allow the relay address.
+   - [ ] 4 automations (Message contains "debited", "credited", "Rs", "INR") → Run Immediately, Notify When Run off → Run "Paisa Book Capture". First run: Always Allow the relay address.
    - Quick tag (optional, add at the end of the same shortcut):
      - [ ] A. If Shortcut Input contains "credited" → Stop This Shortcut (money in is not asked about).
      - [ ] B. Choose from Menu "What was it?": Food, Daily Essentials, Travel, Fuel, Shopping, Bills, Health, Other, Skip. A Text action with the same word under each, Stop under Skip; then Set Variable Category = Menu Result.

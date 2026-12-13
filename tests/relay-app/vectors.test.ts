@@ -126,8 +126,23 @@ describe('relay client', () => {
       'Wrong pairing secret',
     );
     await expect(pairWithRelay(mk(409), 'https://r.example', 'a-long-pairing-secret')).rejects.toThrow(
-      'already paired',
+      'already paired with a phone',
     );
+    await expect(pairWithRelay(mk(409), 'https://r.example', 'a-long-pairing-secret')).rejects.toMatchObject({
+      kind: 'already_paired',
+    });
     await expect(pairWithRelay(mk(200), 'https://r.example', 'short')).rejects.toThrow('too short');
+  });
+
+  test('pairing again asks the relay to replace the old phone only when told to', async () => {
+    const seen: Record<string, string>[] = [];
+    const fetchImpl: FetchLike = async (_url, init) => {
+      seen.push(init!.headers!);
+      return { ok: true, status: 200, json: async () => ({ ingestToken: 't' }) };
+    };
+    await pairWithRelay(fetchImpl, 'https://r.example', 'a-long-pairing-secret');
+    await pairWithRelay(fetchImpl, 'https://r.example', 'a-long-pairing-secret', { replace: true });
+    expect(seen[0]!['X-Replace-Device']).toBeUndefined();
+    expect(seen[1]!['X-Replace-Device']).toBe('1');
   });
 });

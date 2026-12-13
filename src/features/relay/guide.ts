@@ -1,7 +1,7 @@
 /** In-app text for the Shortcut guide (CLAUDE.md §8.3). Kept as data so it's easy to review and test. */
 export const OTP_FILTER_REGEX = '(?i)\\b(otp|one[\\s-]?time password|verification code|do not share|cvv)\\b';
 export const EMI_HINT_REGEX = '(?i)\\b(nach|autopay|auto pay|mandate|emi)\\b';
-export const TRIGGER_WORDS = ['debited', 'credited', 'Rs'];
+export const TRIGGER_WORDS = ['debited', 'credited', 'Rs', 'INR'];
 
 export function shortcutSteps(
   url: string,
@@ -31,9 +31,8 @@ export function shortcutSteps(
       copy: { label: 'Copy EMI pattern', value: EMI_HINT_REGEX },
     },
     {
-      title: 'Create 3 automations',
-      detail:
-        'Automation → + → Message. "Message Contains" debited → Run Immediately, Notify When Run off → Run Shortcut "Paisa Book Capture" with Shortcut Input. Repeat for credited and Rs. Duplicates are fine.',
+      title: `Create ${TRIGGER_WORDS.length} automations`,
+      detail: `Automation → + → Message. "Message Contains" ${TRIGGER_WORDS[0]} → Run Immediately, Notify When Run off → Run Shortcut "Paisa Book Capture" with Shortcut Input. Repeat for ${TRIGGER_WORDS.slice(1).join(', ')} (card SMS often say INR). Duplicates are fine: Paisa Book keeps one copy.`,
     },
   ];
 }

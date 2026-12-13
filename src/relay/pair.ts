@@ -13,7 +13,12 @@ export interface PairResult {
   ingestToken: string;
 }
 
-export async function pairWithRelay(fetchImpl: FetchLike, rawUrl: string, pairingSecret: string): Promise<PairResult> {
+export async function pairWithRelay(
+  fetchImpl: FetchLike,
+  rawUrl: string,
+  pairingSecret: string,
+  opts: { replace?: boolean } = {},
+): Promise<PairResult> {
   const url = normaliseRelayUrl(rawUrl);
   if (pairingSecret.trim().length < 16) throw new RelayError('unauthorized', 'Pairing secret looks too short');
   const keys = generateDeviceKeyPair();
@@ -22,7 +27,11 @@ export async function pairWithRelay(fetchImpl: FetchLike, rawUrl: string, pairin
   try {
     res = await fetchImpl(`${url}/v1/pair`, {
       method: 'POST',
-      headers: { 'X-Pairing-Secret': pairingSecret.trim(), 'Content-Type': 'application/json' },
+      headers: {
+        'X-Pairing-Secret': pairingSecret.trim(),
+        'Content-Type': 'application/json',
+        ...(opts.replace ? { 'X-Replace-Device': '1' } : {}),
+      },
       body: JSON.stringify({ pubkey: keys.publicKeyB64, pullTokenHash: sha256HexOf(pullToken) }),
     });
   } catch {
@@ -30,7 +39,7 @@ export async function pairWithRelay(fetchImpl: FetchLike, rawUrl: string, pairin
   }
   if (res.status === 401) throw new RelayError('unauthorized', 'Wrong pairing secret.');
   if (res.status === 409)
-    throw new RelayError('server', 'This relay is already paired. Reset it from your laptop first.');
+    throw new RelayError('already_paired', 'This relay is already paired with a phone.');
   if (!res.ok) throw new RelayError('server', `Relay error ${res.status}`);
   const { ingestToken } = (await res.json()) as { ingestToken: string };
   return { url, ...keys, pullToken, ingestToken };

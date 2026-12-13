@@ -39,17 +39,28 @@ export default function AutoCapture() {
     showToast(`${label} copied`);
   }, []);
 
-  const pair = async () => {
+  const pair = async (replace = false) => {
     setBusy(true);
     setError(null);
     try {
-      const s = await pairRelay(url, secret);
+      const s = await pairRelay(url, secret, undefined, { replace });
       setSecret('');
       setState(s);
       setShowToken(true);
       showToast('Paired with your relay');
     } catch (e) {
-      setError(e instanceof RelayError ? e.message : 'Could not pair. Check the address and the secret.');
+      if (e instanceof RelayError && e.kind === 'already_paired' && !replace) {
+        Alert.alert(
+          'Relay already paired',
+          'Pair this phone instead? Messages still waiting on the relay for the old pairing are deleted, and your Shortcut needs the new token.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Pair this phone', style: 'destructive', onPress: () => void pair(true) },
+          ],
+        );
+      } else {
+        setError(e instanceof RelayError ? e.message : 'Could not pair. Check the address and the secret.');
+      }
     } finally {
       setBusy(false);
     }

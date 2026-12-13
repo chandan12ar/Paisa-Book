@@ -32,7 +32,7 @@ export interface SyncResult {
 
 export class RelayError extends Error {
   constructor(
-    public readonly kind: 'unauthorized' | 'network' | 'server' | 'bad_url',
+    public readonly kind: 'unauthorized' | 'network' | 'server' | 'bad_url' | 'already_paired',
     message: string,
   ) {
     super(message);

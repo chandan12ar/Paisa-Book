@@ -114,13 +114,19 @@ async function pair(req: Request, env: Env): Promise<Response> {
   } catch {
     return err('bad_request', 400);
   }
-  if (await device(env)) return err('conflict', 409);
+  // Pairing again (new phone, app reinstalled) needs the same secret plus an explicit X-Replace-Device: 1.
+  // The old key's ciphertext can't be read by the new key, so it goes too, and the old tokens stop working.
+  const replace = req.headers.get('X-Replace-Device') === '1';
+  if (!replace && (await device(env))) return err('conflict', 409);
   const ingestToken = randomToken(32);
-  await env.DB.prepare(
+  const insert = env.DB.prepare(
     'INSERT INTO device (id, pubkey, ingest_token_hash, pull_token_hash, paired_at) VALUES (?, ?, ?, ?, ?)',
-  )
-    .bind('me', body.pubkey, await sha256Hex(ingestToken), body.pullTokenHash, Date.now())
-    .run();
+  ).bind('me', body.pubkey, await sha256Hex(ingestToken), body.pullTokenHash, Date.now());
+  if (replace) {
+    await env.DB.batch([env.DB.prepare('DELETE FROM msg'), env.DB.prepare('DELETE FROM device'), insert]);
+  } else {
+    await insert.run();
+  }
   return json({ ingestToken });
 }
 
