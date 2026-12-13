@@ -15,11 +15,13 @@ export interface QueueRow {
   direction: 'debit' | 'credit';
   kind: string;
   taggedAt: string | null;
+  /** Set when the user tapped Skip: never asked again, but a late Shortcut answer still applies. */
+  quickTagSkippedAt?: string | null;
   deletedAt: string | null;
 }
 
 export function needsQuickTag(r: QueueRow, now: Date, windowHours = QUICK_TAG_WINDOW_HOURS): boolean {
-  if (r.deletedAt || r.taggedAt) return false;
+  if (r.deletedAt || r.taggedAt || r.quickTagSkippedAt) return false;
   if (r.direction !== 'debit' || r.kind !== 'expense') return false;
   if (!QUICK_TAG_SOURCES.includes(r.source)) return false;
   const created = Date.parse(r.createdAt);

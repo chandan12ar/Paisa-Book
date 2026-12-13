@@ -1,6 +1,7 @@
 import { and, desc, eq } from 'drizzle-orm';
 
 import { ulid } from '../../core/ids';
+import { parseCaptureTags, type CaptureTags } from '../../core/quicktag/tags';
 import { encryptNullable, readField } from '../../security/fieldcrypt';
 import { inboxMessages, type InboxMessage } from '../schema';
 import type { RepoCtx } from '../types';
@@ -17,6 +18,34 @@ export interface InboxLogInput {
   status: InboxStatus;
   reason?: string | null;
   txnId?: string | null;
+  /** The Shortcut's answers, kept (encrypted) only on a failed message so a retry still has them. */
+  tags?: CaptureTags | null;
+}
+
+function encodeTags(t: CaptureTags | null | undefined): string | null {
+  if (!t || !(t.category || t.forWhom || t.note)) return null;
+  return JSON.stringify({ category: t.category, forWhom: t.forWhom, note: t.note });
+}
+
+function decodeTags(raw: string | null): CaptureTags | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { category?: unknown; forWhom?: unknown; note?: unknown };
+    return v && typeof v === 'object' ? parseCaptureTags(v) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Decrypts a stored message's text and Shortcut answers. */
+export function readInboxTags(
+  ctx: RepoCtx,
+  r: Pick<InboxMessage, 'id' | 'textEnc' | 'tagsEnc'>,
+): { text: string | null; tags: CaptureTags | null } {
+  return {
+    text: readField(ctx.keys.dataKey, 'inbox_messages', 'textEnc', r.id, r.textEnc),
+    tags: decodeTags(readField(ctx.keys.dataKey, 'inbox_messages', 'tagsEnc', r.id, r.tagsEnc)),
+  };
 }
 
 export async function logInbox(ctx: RepoCtx, input: InboxLogInput): Promise<void> {
@@ -33,6 +62,7 @@ export async function logInbox(ctx: RepoCtx, input: InboxLogInput): Promise<void
       status: input.status,
       reason: input.reason ?? null,
       txnId: input.txnId ?? null,
+      tagsEnc: encryptNullable(ctx.keys.dataKey, 'inbox_messages', 'tagsEnc', id, encodeTags(input.tags)),
     })
     .onConflictDoNothing();
 }
@@ -62,6 +92,10 @@ export interface InboxView {
   receivedAt: string;
   sender: string | null;
   text: string | null;
+  /** How it arrived ('sms' for the relay, 'paste', 'file', ...). */
+  source: string;
+  /** Shortcut answers kept with a failed message, if any. */
+  tags: CaptureTags | null;
   status: InboxStatus;
   reason: string | null;
   txnId: string | null;
@@ -79,7 +113,8 @@ export async function listInbox(ctx: RepoCtx, status?: InboxStatus, limit = 200)
     id: r.id,
     receivedAt: r.receivedAt,
     sender: r.sender,
-    text: readField(ctx.keys.dataKey, 'inbox_messages', 'textEnc', r.id, r.textEnc),
+    ...readInboxTags(ctx, r),
+    source: r.source,
     status: r.status,
     reason: r.reason,
     txnId: r.txnId,
@@ -90,7 +125,7 @@ export async function listInbox(ctx: RepoCtx, status?: InboxStatus, limit = 200)
 export async function dismissInbox(ctx: RepoCtx, id: string): Promise<void> {
   await ctx.db
     .update(inboxMessages)
-    .set({ status: 'ignored', textEnc: null, reason: 'dismissed' })
+    .set({ status: 'ignored', textEnc: null, tagsEnc: null, reason: 'dismissed' })
     .where(eq(inboxMessages.id, id));
 }
 

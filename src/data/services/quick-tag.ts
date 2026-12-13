@@ -10,7 +10,7 @@ import { alignCategoryFor, forWhomFromCategoryName, type ForWhom } from '../../c
 import { QUICK_TAG_SOURCES, QUICK_TAG_WINDOW_HOURS, quickTagQueue } from '../../core/quicktag/queue';
 import { listCategories } from '../repos/categories';
 import { getMerchant, setMerchantCategory } from '../repos/merchants';
-import { getTxn, updateTxn, type TxnSource, type TxnView } from '../repos/transactions';
+import { getTxn, syncRefundsForWhom, updateTxn, type TxnSource, type TxnView } from '../repos/transactions';
 import { transactions } from '../schema';
 import { withTransaction } from '../tx';
 import type { RepoCtx } from '../types';
@@ -28,12 +28,14 @@ async function candidateRows(ctx: RepoCtx, now: Date) {
       direction: transactions.direction,
       kind: transactions.kind,
       taggedAt: transactions.taggedAt,
+      quickTagSkippedAt: transactions.quickTagSkippedAt,
       deletedAt: transactions.deletedAt,
     })
     .from(transactions)
     .where(
       and(
         isNull(transactions.taggedAt),
+        isNull(transactions.quickTagSkippedAt),
         isNull(transactions.deletedAt),
         gte(transactions.createdAt, since),
         inArray(transactions.source, QUICK_TAG_SOURCES as TxnSource[]),
@@ -121,6 +123,21 @@ export interface QuickTagAnswer {
 }
 
 /**
+ * After the user picked a category (Quick tag sheet or Shortcut): teach the category model and make it the
+ * payee's usual category (not for people, who get paid for all sorts of things). Runs inside the caller's
+ * open transaction; never opens one.
+ */
+export async function rememberCategoryChoice(ctx: RepoCtx, before: TxnView, after: TxnView): Promise<void> {
+  if (!after.categoryId || after.categoryId === before.categoryId) return;
+  await learnCategory(ctx, before, after);
+  // People (known, or guessed: filed under People) get paid for all sorts of things: don't remember those.
+  if (before.merchantId && before.categoryId !== PEOPLE_CATEGORY_ID) {
+    const m = await getMerchant(ctx, before.merchantId);
+    if (m && m.isPerson !== true) await setMerchantCategory(ctx, before.merchantId, after.categoryId);
+  }
+}
+
+/**
  * Saves the answers in one transaction. A changed category is confirmed, teaches the category model and
  * becomes the payee's usual category (not for people, who get paid for all sorts of things).
  */
@@ -137,24 +154,25 @@ export async function saveQuickTag(ctx: RepoCtx, id: string, answer: QuickTagAns
       taggedAt: new Date().toISOString(),
       ...(changed ? { categoryId: a.categoryId, reviewStatus: 'confirmed' as const, confidence: 100 } : {}),
     });
+    await syncRefundsForWhom(ctx, id, a.forWhom);
     if (!changed) return;
     const after = await getTxn(ctx, id);
-    if (after) await learnCategory(ctx, before, after);
-    // People (known, or guessed: filed under People) get paid for all sorts of things: don't remember those.
-    if (before.merchantId && before.categoryId !== PEOPLE_CATEGORY_ID) {
-      const m = await getMerchant(ctx, before.merchantId);
-      if (m && m.isPerson !== true) await setMerchantCategory(ctx, before.merchantId, a.categoryId);
-    }
+    if (after) await rememberCategoryChoice(ctx, before, after);
   });
 }
 
-/** Skip: stop asking about these entries (they stay untagged; edit them any time). */
+/**
+ * Skip: stop asking about these entries. They stay untagged (taggedAt null), so if the Shortcut's answer
+ * arrives later it still applies; the separate skipped mark keeps them out of the sheet's queue.
+ */
 export async function skipQuickTags(ctx: RepoCtx, ids: readonly string[]): Promise<void> {
   if (!ids.length) return;
   await withTransaction(ctx, async () => {
     await ctx.db
       .update(transactions)
-      .set({ taggedAt: new Date().toISOString() })
-      .where(and(inArray(transactions.id, [...ids]), isNull(transactions.taggedAt)));
+      .set({ quickTagSkippedAt: new Date().toISOString() })
+      .where(
+        and(inArray(transactions.id, [...ids]), isNull(transactions.taggedAt), isNull(transactions.quickTagSkippedAt)),
+      );
   });
 }

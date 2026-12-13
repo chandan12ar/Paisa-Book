@@ -10,7 +10,15 @@ import type { ForWhom } from '../../core/quicktag/for-whom';
 import { transactions } from '../schema';
 import { findOrCreateMerchant, getMerchant, setMerchantCategory } from '../repos/merchants';
 import { loadBayes, saveBayes } from '../repos/bayes-store';
-import { getTxn, insertTxn, softDeleteTxn, updateTxn, type TxnInput, type TxnView } from '../repos/transactions';
+import {
+  getTxn,
+  insertTxn,
+  softDeleteTxn,
+  syncRefundsForWhom,
+  updateTxn,
+  type TxnInput,
+  type TxnView,
+} from '../repos/transactions';
 import { withTransaction } from '../tx';
 import type { RepoCtx } from '../types';
 
@@ -91,6 +99,7 @@ export async function saveTxnForm(ctx: RepoCtx, values: TxnFormValues, id?: stri
     };
     if (id) {
       await updateTxn(ctx, id, fields);
+      if (values.forWhom !== undefined) await syncRefundsForWhom(ctx, id, values.forWhom);
       const after = await getTxn(ctx, id);
       if (after && before?.categoryId !== after.categoryId) await learn(ctx, before, after);
       return id;

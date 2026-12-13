@@ -5,7 +5,7 @@
  */
 import { View } from 'react-native';
 
-import { formatINR, formatINRCompact, spokenINR } from '../../core/money';
+import { formatINR, formatINRCompact, MASKED_AMOUNT, spokenINR } from '../../core/money';
 import { useUiStore } from '../../state/ui-store';
 import { Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
@@ -39,7 +39,7 @@ export function BarList({ items, max }: { items: BarItem[]; max?: number }) {
               {i.label}
             </Text>
             <Text variant="subhead" style={{ fontVariant: ['tabular-nums'] }}>
-              {privacy ? '₹••••' : formatINR(i.value)}
+              {privacy ? MASKED_AMOUNT : formatINR(i.value)}
             </Text>
           </View>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: t.colors.surface2, overflow: 'hidden' }}>

@@ -13,7 +13,7 @@ import { buildAdvice, type Advice } from '../../core/intelligence/advice';
 import { planToCsv } from '../../core/intelligence/csv';
 import type { MonthPlan } from '../../core/intelligence/plan';
 import type { RepayStrategy } from '../../core/intelligence/repay';
-import { formatINR, MASKED_AMOUNT } from '../../core/money';
+import { formatINR, MASKED_AMOUNT, spokenINR } from '../../core/money';
 import { appCtx } from '../../data/app-ctx';
 import { loadPlan, setPlanMoney, setRepayStrategy } from '../../data/services/intelligence';
 import { useData } from '../../hooks/useData';
@@ -21,9 +21,21 @@ import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { showToast } from '../../state/toast-store';
 import { useUiStore } from '../../state/ui-store';
-import { Amount, Button, Card, EmptyState, ProgressBar, SectionHeader, Segmented, Text } from '../../ui/components';
+import {
+  Amount,
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  ProgressBar,
+  SectionHeader,
+  Segmented,
+  Text,
+} from '../../ui/components';
 import { useTheme } from '../../ui/theme';
+import { AMOUNT_MAX_SCALE } from '../../ui/theme/type';
 import { ForWhomCard } from '../insights/ForWhomCard';
+import { SkeletonBlock, SkeletonCards } from '../insights/Skeleton';
 import { askAmount } from '../money/askAmount';
 
 const MONEY_SOURCE: Record<MonthPlan['money']['source'], string> = {
@@ -33,7 +45,23 @@ const MONEY_SOURCE: Record<MonthPlan['money']['source'], string> = {
   none: 'Not set',
 };
 
-function save(fn: () => Promise<unknown>, ok: string) {
+/** Amount formatters for one privacy setting: `fmt` for the screen, `spoken` for VoiceOver labels. */
+export interface Fmt {
+  fmt: (p: number) => string;
+  spoken: (p: number) => string;
+  /** Like `spoken`, but says "amount hidden" when it stands alone after a label. */
+  spokenAmount: (p: number) => string;
+}
+
+export function makeFmt(privacy: boolean): Fmt {
+  return {
+    fmt: (p) => (privacy ? MASKED_AMOUNT : formatINR(p)),
+    spoken: (p) => (privacy ? 'hidden' : spokenINR(p)),
+    spokenAmount: (p) => (privacy ? 'amount hidden' : spokenINR(p)),
+  };
+}
+
+function save(fn: () => Promise<unknown>, ok: string, onError?: () => void) {
   fn()
     .then(() => {
       notifyDataChanged();
@@ -41,6 +69,7 @@ function save(fn: () => Promise<unknown>, ok: string) {
     })
     .catch((e: unknown) => {
       safeLog('plan setting', String(e));
+      onError?.();
       showToast('That did not save. Try again.');
     });
 }
@@ -66,8 +95,9 @@ function exportPlan(plan: MonthPlan) {
         text: 'Export',
         onPress: () =>
           void (async () => {
-            const file = new File(Paths.cache, `kharcha-plan-${plan.month}.csv`);
+            let file: File | null = null;
             try {
+              file = new File(Paths.cache, `kharcha-plan-${plan.month}.csv`);
               if (file.exists) file.delete();
               file.create();
               file.write(
@@ -86,7 +116,7 @@ function exportPlan(plan: MonthPlan) {
               Alert.alert('Export did not finish', 'Try again.');
             } finally {
               try {
-                if (file.exists) file.delete();
+                if (file?.exists) file.delete();
               } catch {
                 /* already gone */
               }
@@ -97,32 +127,42 @@ function exportPlan(plan: MonthPlan) {
   );
 }
 
-/** One row of the working: label on the left, amount on the right, an optional grey line under it. */
+/** One row of the working: label on the left, amount on the right, an optional grey line under it.
+ * The whole row is one VoiceOver stop: "minus EMIs and loans, 8,000 rupees, note". */
 function Line({
   sign,
   label,
   paise,
   note,
+  spokenNote,
   strong,
   unknown,
+  spoken,
 }: {
   sign?: '−' | '=';
   label: string;
   paise: number;
   note?: string;
+  /** The note as read aloud (amounts spoken, not masked); defaults to `note`. */
+  spokenNote?: string;
   strong?: boolean;
   unknown?: boolean;
+  spoken: (p: number) => string;
 }) {
   const t = useTheme();
+  const signWord = sign === '−' ? 'minus ' : sign === '=' ? 'equals ' : '';
+  const heard = spokenNote ?? note;
   return (
-    <View style={{ minHeight: 36, justifyContent: 'center', gap: 2 }}>
+    <View
+      accessible
+      accessibilityLabel={`${signWord}${label}, ${unknown ? 'varies' : spoken(paise)}${heard ? `, ${heard}` : ''}`}
+      style={{ minHeight: 44, justifyContent: 'center', gap: 2, paddingVertical: 2 }}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
         <Text
           variant={strong ? 'headline' : 'subhead'}
           tone={sign === '−' ? 'secondary' : 'primary'}
           style={{ width: 14 }}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
         >
           {sign ?? ''}
         </Text>
@@ -152,14 +192,15 @@ const TONE: Record<Advice['tone'], { mark: string; label: string; color: 'warnin
   good: { mark: '✓', label: 'Going well', color: 'success' },
 };
 
-function AdviceCard({ a, fmt }: { a: Advice; fmt: (p: number) => string }) {
+/** `heard` is the same advice built with spoken amounts, so VoiceOver never reads a masked "₹••••". */
+function AdviceCard({ a, heard, f }: { a: Advice; heard: Advice; f: Fmt }) {
   const t = useTheme();
   const tone = TONE[a.tone];
   const color = { warning: t.colors.warning, accent: t.colors.primary, success: t.colors.success }[tone.color];
   return (
     <View
       accessible
-      accessibilityLabel={`${tone.label}. ${a.title}. ${a.body}${a.saving ? ` Could save ${fmt(a.saving)} a month.` : ''}`}
+      accessibilityLabel={`${tone.label}. ${heard.title}. ${heard.body}${a.saving ? ` Could save ${f.spoken(a.saving)} a month.` : ''}`}
       style={{
         flexDirection: 'row',
         gap: t.spacing.s3,
@@ -192,7 +233,7 @@ function AdviceCard({ a, fmt }: { a: Advice; fmt: (p: number) => string }) {
         </Text>
         {a.saving ? (
           <Text variant="footnote" tone="accent" style={{ fontWeight: '600' }}>
-            {`Could save ${fmt(a.saving)} a month`}
+            {`Could save ${f.fmt(a.saving)} a month`}
           </Text>
         ) : null}
       </View>
@@ -200,7 +241,101 @@ function AdviceCard({ a, fmt }: { a: Advice; fmt: (p: number) => string }) {
   );
 }
 
-function Hero({ plan }: { plan: MonthPlan }) {
+/** One of the three glance tiles under the hero amount. Wraps instead of truncating with large text. */
+function Tile({
+  label,
+  value,
+  valueTone = 'primary',
+  sub,
+  heard,
+}: {
+  label: string;
+  value: string;
+  valueTone?: 'primary' | 'success' | 'warning' | 'danger';
+  sub?: string;
+  heard: string;
+}) {
+  const t = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={heard}
+      style={{
+        flexGrow: 1,
+        flexBasis: 92,
+        minWidth: 92,
+        gap: 2,
+        backgroundColor: t.colors.surface2,
+        borderRadius: t.radius.r2,
+        paddingVertical: t.spacing.s2,
+        paddingHorizontal: t.spacing.s3,
+      }}
+    >
+      <Text
+        variant="caption"
+        tone={valueTone === 'danger' ? 'danger' : 'secondary'}
+        numberOfLines={2}
+        style={{ fontWeight: '600' }}
+      >
+        {label}
+      </Text>
+      <Text
+        variant="headline"
+        tone={valueTone}
+        numberOfLines={2}
+        maxFontSizeMultiplier={AMOUNT_MAX_SCALE}
+        style={{ fontVariant: ['tabular-nums'] }}
+      >
+        {value}
+      </Text>
+      {sub ? (
+        <Text variant="caption" tone="secondary" numberOfLines={2}>
+          {sub}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Saved, overspending and owed: his three questions, answered at a glance. */
+function HeroTiles({ plan, f }: { plan: MonthPlan; f: Fmt }) {
+  const t = useTheme();
+  const kept = plan.thisMonth.kept;
+  const top = plan.flags[0];
+  const r = plan.repay;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
+      {kept >= 0 ? (
+        <Tile label="Saved" value={f.fmt(kept)} valueTone="success" heard={`Saved this month, ${f.spoken(kept)}`} />
+      ) : (
+        <Tile label="Short" value={f.fmt(-kept)} valueTone="danger" heard={`Short this month, ${f.spoken(-kept)}`} />
+      )}
+      {top ? (
+        <Tile
+          label="Overspending"
+          value={`+${f.fmt(top.excess)}`}
+          valueTone="warning"
+          sub={top.name}
+          heard={`Overspending: ${top.name}, ${f.spoken(top.excess)} more than ${top.reason === 'above_usual' ? 'usual' : 'its limit'}`}
+        />
+      ) : (
+        <Tile label="Overspending" value="On track" valueTone="success" heard="Overspending: none, on track" />
+      )}
+      {r.owedTotal > 0 ? (
+        <Tile
+          label="Owed"
+          value={f.fmt(r.owedTotal)}
+          sub={r.thisMonth > 0 ? `pay ${f.fmt(r.thisMonth)} now` : 'nothing spare yet'}
+          heard={`Owed, ${f.spoken(r.owedTotal)}${r.thisMonth > 0 ? `, pay ${f.spoken(r.thisMonth)} now` : ', nothing spare to pay yet'}`}
+        />
+      ) : (
+        <Tile label="Owed" value="Nothing" valueTone="success" heard="Owed: nothing" />
+      )}
+    </View>
+  );
+}
+
+function Hero({ plan, f }: { plan: MonthPlan; f: Fmt }) {
   const t = useTheme();
   const owed = plan.repay.owedTotal;
   const people = plan.repay.lines.length;
@@ -217,6 +352,11 @@ function Hero({ plan }: { plan: MonthPlan }) {
     paise = -plan.free;
     tone = 'danger';
     line = 'Your commitments and usual spending need more than this month has. The advice below shows where to cut.';
+  } else if (owed > 0 && plan.repay.thisMonth === 0) {
+    label = 'Nothing spare to pay back yet';
+    paise = null;
+    line =
+      'After EMIs, bills and usual spending there is nothing left over for repayments. The advice below shows where to find some.';
   } else if (owed > 0) {
     label = 'You can pay back this month';
     paise = plan.repay.thisMonth;
@@ -225,7 +365,7 @@ function Hero({ plan }: { plan: MonthPlan }) {
         ? `That clears everything you owe to ${people === 1 ? '1 person' : `${people} people`}.`
         : plan.repay.monthsToClear
           ? `Paying this each month clears what you owe in about ${plan.repay.monthsToClear} months.`
-          : 'Nothing is spare for repayments yet.';
+          : 'The advice below shows how to clear it sooner.';
   } else {
     label = 'Free after everything';
     paise = plan.free;
@@ -237,18 +377,23 @@ function Hero({ plan }: { plan: MonthPlan }) {
   return (
     <Card style={{ gap: t.spacing.s3 }}>
       <View style={{ gap: 2 }}>
-        <Text variant="footnote" tone={tone === 'danger' ? 'danger' : 'secondary'} style={{ fontWeight: '600' }}>
-          {label}
-        </Text>
-        {paise != null ? (
-          <View accessible accessibilityLabel={label}>
-            <Amount paise={paise} variant="largeTitle" />
-          </View>
-        ) : null}
+        {/* Label and amount are one VoiceOver stop, so the amount is never read without what it is. */}
+        <View
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={paise != null ? `${label}, ${f.spokenAmount(paise)}` : label}
+          style={{ gap: 2 }}
+        >
+          <Text variant="subhead" tone={tone === 'danger' ? 'danger' : 'secondary'} style={{ fontWeight: '600' }}>
+            {label}
+          </Text>
+          {paise != null ? <Amount paise={paise} variant="largeTitle" /> : null}
+        </View>
         <Text variant="subhead" tone="secondary">
           {line}
         </Text>
       </View>
+      <HeroTiles plan={plan} f={f} />
       {plan.money.amount ? (
         <View style={{ gap: 4 }}>
           <ProgressBar
@@ -256,7 +401,7 @@ function Hero({ plan }: { plan: MonthPlan }) {
             color={plan.free != null && plan.free < 0 ? t.colors.danger : t.colors.primary}
             label={`${Math.round(used * 100)}% of this month's money is already spoken for`}
           />
-          <Text variant="caption" tone="tertiary">
+          <Text variant="caption" tone="tertiary" importantForAccessibility="no" accessibilityElementsHidden>
             {`${Math.round(used * 100)}% of this month's money is already spoken for`}
           </Text>
         </View>
@@ -274,19 +419,24 @@ function Hero({ plan }: { plan: MonthPlan }) {
   );
 }
 
-function Repayment({ plan, privacy }: { plan: MonthPlan; privacy: boolean }) {
+function Repayment({ plan, f }: { plan: MonthPlan; f: Fmt }) {
   const t = useTheme();
   const [strategy, setStrategy] = useState<RepayStrategy | null>(null);
   const r = plan.repay;
   if (r.owedTotal === 0) return null;
   const current = strategy ?? r.strategy;
-  const fmt = (p: number) => (privacy ? MASKED_AMOUNT : formatINR(p));
+  const who = r.lines.length === 1 ? '1 person' : `${r.lines.length} people`;
+  const intro = 'Overdue and due-this-month come first.';
   return (
     <>
       <SectionHeader title="Paying people back" />
       <Card style={{ gap: t.spacing.s3 }}>
-        <Text variant="subhead" tone="secondary">
-          {`You owe ${fmt(r.owedTotal)} to ${r.lines.length === 1 ? '1 person' : `${r.lines.length} people`}. Overdue and due-this-month come first.`}
+        <Text
+          variant="subhead"
+          tone="secondary"
+          accessibilityLabel={`You owe ${f.spoken(r.owedTotal)} to ${who}. ${intro}`}
+        >
+          {`You owe ${f.fmt(r.owedTotal)} to ${who}. ${intro}`}
         </Text>
         <Segmented<RepayStrategy>
           value={current}
@@ -300,6 +450,8 @@ function Repayment({ plan, privacy }: { plan: MonthPlan; privacy: boolean }) {
             save(
               () => setRepayStrategy(appCtx(), v),
               v === 'share' ? 'Everyone gets some each month' : 'Clearing people one by one',
+              // Did not save: show the saved choice again.
+              () => setStrategy(null),
             );
           }}
         />
@@ -307,7 +459,7 @@ function Repayment({ plan, privacy }: { plan: MonthPlan; privacy: boolean }) {
           <View
             key={l.id}
             accessible
-            accessibilityLabel={`${l.person}: pay ${fmt(l.pay)} this month, ${fmt(l.remaining)} owed${l.overdue ? ', overdue' : l.dueThisMonth ? ', due this month' : ''}${l.clears ? ', this clears it' : ''}`}
+            accessibilityLabel={`${l.person}: pay ${f.spoken(l.pay)} this month, ${f.spoken(l.remaining)} owed${l.overdue ? ', overdue' : l.dueThisMonth ? ', due this month' : ''}${l.clears ? ', this clears it' : ''}`}
             style={{ gap: 4, minHeight: 44, justifyContent: 'center' }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
@@ -319,7 +471,7 @@ function Repayment({ plan, privacy }: { plan: MonthPlan; privacy: boolean }) {
             <ProgressBar value={l.remaining ? l.pay / l.remaining : 0} label={`${l.person} share this month`} />
             <Text variant="caption" tone={l.overdue ? 'danger' : 'tertiary'}>
               {[
-                `${fmt(l.remaining)} owed`,
+                `${f.fmt(l.remaining)} owed`,
                 l.dueDate ? `${l.overdue ? 'was due' : 'due'} ${formatDateShort(l.dueDate)}` : null,
                 l.clears ? 'this clears it' : null,
               ]
@@ -333,11 +485,20 @@ function Repayment({ plan, privacy }: { plan: MonthPlan; privacy: boolean }) {
             <Text variant="footnote" tone="secondary" style={{ fontWeight: '600' }}>
               To clear it faster
             </Text>
-            {r.scenarios.map((s) => (
-              <Text key={s.months} variant="footnote" tone={s.fits ? 'secondary' : 'tertiary'}>
-                {`${s.fits ? '✓' : '✗'} In ${s.months} months: ${fmt(s.monthly)} a month${s.fits ? ', fits this month' : `, ${fmt(s.monthly - r.available)} more than spare`}`}
-              </Text>
-            ))}
+            {r.scenarios.map((s) => {
+              const say = (x: (p: number) => string) =>
+                `In ${s.months} months: ${x(s.monthly)} a month${s.fits ? ', fits this month' : `, ${x(s.monthly - r.available)} more than spare`}`;
+              return (
+                <Text
+                  key={s.months}
+                  variant="footnote"
+                  tone={s.fits ? 'secondary' : 'tertiary'}
+                  accessibilityLabel={say(f.spoken)}
+                >
+                  {`${s.fits ? '✓' : '✗'} ${say(f.fmt)}`}
+                </Text>
+              );
+            })}
           </View>
         ) : null}
         <Button kind="ghost" label="Record a repayment" onPress={() => router.push('/money')} />
@@ -346,19 +507,20 @@ function Repayment({ plan, privacy }: { plan: MonthPlan; privacy: boolean }) {
   );
 }
 
-function Working({ plan }: { plan: MonthPlan }) {
+function everydayNote(e: MonthPlan['everyday'], x: (p: number) => string): string {
+  if (e.source === 'average')
+    return e.need > e.usual
+      ? `This month's pace, above your usual ${x(e.usual)}`
+      : `Your usual month (last ${e.monthsUsed === 1 ? 'month' : `${e.monthsUsed} months`}), not counting EMIs or tracked bills`;
+  return e.source === 'budget' ? 'Your budget, until there is a month of history' : 'No history yet';
+}
+
+function Working({ plan, f }: { plan: MonthPlan; f: Fmt }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const c = plan.commitments;
   const e = plan.everyday;
-  const everydayNote =
-    e.source === 'average'
-      ? e.need > e.usual
-        ? `This month's pace, above your usual ${formatINR(e.usual)}`
-        : `Your usual month (last ${e.monthsUsed === 1 ? 'month' : `${e.monthsUsed} months`}), not counting EMIs or tracked bills`
-      : e.source === 'budget'
-        ? 'Your budget, until there is a month of history'
-        : 'No history yet';
+  const sp = f.spoken;
   return (
     <>
       <SectionHeader title="How this works out" />
@@ -368,15 +530,31 @@ function Working({ plan }: { plan: MonthPlan }) {
           paise={plan.money.amount ?? 0}
           note={MONEY_SOURCE[plan.money.source]}
           strong
+          spoken={sp}
         />
-        {c.emis ? <Line sign="−" label="EMIs and loans" paise={c.emis} /> : null}
-        {c.bills ? <Line sign="−" label="Bills and rent" paise={c.bills} /> : null}
-        {c.subscriptions ? <Line sign="−" label="Subscriptions" paise={c.subscriptions} /> : null}
-        {c.sips ? <Line sign="−" label="SIPs" paise={c.sips} /> : null}
-        {plan.savingsGoal ? <Line sign="−" label="Savings goal still to put aside" paise={plan.savingsGoal} /> : null}
-        <Line sign="−" label="Everyday spending" paise={e.need} note={everydayNote} />
+        {c.emis ? <Line sign="−" label="EMIs and loans" paise={c.emis} spoken={sp} /> : null}
+        {c.bills ? <Line sign="−" label="Bills and rent" paise={c.bills} spoken={sp} /> : null}
+        {c.subscriptions ? <Line sign="−" label="Subscriptions" paise={c.subscriptions} spoken={sp} /> : null}
+        {c.sips ? <Line sign="−" label="SIPs" paise={c.sips} spoken={sp} /> : null}
+        {plan.savingsGoal ? (
+          <Line sign="−" label="Savings goal still to put aside" paise={plan.savingsGoal} spoken={sp} />
+        ) : null}
+        <Line
+          sign="−"
+          label="Everyday spending"
+          paise={e.need}
+          note={everydayNote(e, f.fmt)}
+          spokenNote={everydayNote(e, sp)}
+          spoken={sp}
+        />
         {plan.cushion ? (
-          <Line sign="−" label="Cushion for surprises" paise={plan.cushion} note="5% of the month's money" />
+          <Line
+            sign="−"
+            label="Cushion for surprises"
+            paise={plan.cushion}
+            note="5% of the month's money"
+            spoken={sp}
+          />
         ) : null}
         <View style={{ height: 1, backgroundColor: t.colors.border, marginVertical: t.spacing.s2 }} />
         <Line
@@ -384,6 +562,7 @@ function Working({ plan }: { plan: MonthPlan }) {
           label={plan.free != null && plan.free < 0 ? 'Short' : 'Free to pay people back'}
           paise={Math.abs(plan.free ?? 0)}
           strong
+          spoken={sp}
         />
         {plan.free != null && plan.repay.owedTotal === 0 && plan.free > 0 ? (
           <Text variant="caption" tone="tertiary">
@@ -409,7 +588,12 @@ function Working({ plan }: { plan: MonthPlan }) {
                     label={l.name}
                     paise={l.amount ?? 0}
                     unknown={l.amount == null}
-                    note={`${l.paid ? 'Paid' : 'Due'} ${formatDateShort(l.dueDate)}`}
+                    note={
+                      l.counted
+                        ? `${l.paid ? 'Paid' : 'Due'} ${formatDateShort(l.dueDate)}`
+                        : `Paid ${formatDateShort(l.dueDate)}, already in everyday spending, so not added again`
+                    }
+                    spoken={sp}
                   />
                 ))
               : null}
@@ -420,21 +604,30 @@ function Working({ plan }: { plan: MonthPlan }) {
   );
 }
 
-function ThisMonth({ plan }: { plan: MonthPlan }) {
+function ThisMonth({ plan, f }: { plan: MonthPlan; f: Fmt }) {
   const t = useTheme();
   const e = plan.everyday;
   const m = plan.thisMonth;
+  const perDay = (x: (p: number) => string) =>
+    e.left > 0
+      ? `About ${x(e.perDayLeft)} a day for the next ${plan.daysLeft} days`
+      : 'Your usual everyday spending is used up for this month';
   return (
     <>
       <SectionHeader title="This month so far" />
       <Card style={{ gap: t.spacing.s3 }}>
-        <View style={{ flexDirection: 'row', gap: t.spacing.s3 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s3 }}>
           {[
             { label: 'Earned', v: m.earned, credit: true },
             { label: 'Spent', v: m.spent, credit: false },
-            { label: m.kept >= 0 ? 'Kept' : 'Short', v: Math.abs(m.kept), credit: m.kept >= 0 },
+            { label: m.kept >= 0 ? 'Saved' : 'Short', v: Math.abs(m.kept), credit: m.kept >= 0 },
           ].map((x) => (
-            <View key={x.label} style={{ flex: 1, gap: 2 }}>
+            <View
+              key={x.label}
+              accessible
+              accessibilityLabel={`${x.label}, ${f.spokenAmount(x.v)}`}
+              style={{ flexGrow: 1, flexBasis: 88, gap: 2 }}
+            >
               <Text variant="footnote" tone={x.label === 'Short' ? 'danger' : 'secondary'}>
                 {x.label}
               </Text>
@@ -444,12 +637,16 @@ function ThisMonth({ plan }: { plan: MonthPlan }) {
         </View>
         {m.emiPaid ? (
           <Text variant="footnote" tone="secondary">
-            {'EMIs paid this month are counted in Kept, not in Spent.'}
+            {'EMIs paid this month are counted in Saved, not in Spent.'}
           </Text>
         ) : null}
         {e.usual > 0 ? (
           <View style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.s2 }}>
+            <View
+              accessible
+              accessibilityLabel={`Everyday money left, ${f.spokenAmount(e.left)}`}
+              style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.s2 }}
+            >
               <Text variant="subhead" style={{ flex: 1 }}>
                 Everyday money left
               </Text>
@@ -460,15 +657,17 @@ function ThisMonth({ plan }: { plan: MonthPlan }) {
               color={e.soFar > e.usual ? t.colors.danger : t.colors.primary}
               label="Everyday spending used this month"
             />
-            <Text variant="caption" tone="tertiary">
-              {e.left > 0
-                ? `About ${formatINR(e.perDayLeft)} a day for the next ${plan.daysLeft} days`
-                : 'Your usual everyday spending is used up for this month'}
+            <Text variant="caption" tone="tertiary" accessibilityLabel={perDay(f.spoken)}>
+              {perDay(f.fmt)}
             </Text>
           </View>
         ) : null}
         {plan.lent.total > 0 ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.s2 }}>
+          <View
+            accessible
+            accessibilityLabel={`People owe you ${f.spoken(plan.lent.total)}`}
+            style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.spacing.s2 }}
+          >
             <Text variant="subhead" style={{ flex: 1 }}>
               People owe you
             </Text>
@@ -480,13 +679,50 @@ function ThisMonth({ plan }: { plan: MonthPlan }) {
   );
 }
 
+/** Grey blocks in the plan's shape, so the screen doesn't jump when the numbers arrive. */
+function PlanSkeleton() {
+  const t = useTheme();
+  return (
+    <SkeletonCards>
+      <Card style={{ gap: t.spacing.s3 }}>
+        <SkeletonBlock width="45%" height={18} />
+        <SkeletonBlock width="60%" height={40} />
+        <View style={{ flexDirection: 'row', gap: t.spacing.s2 }}>
+          <SkeletonBlock flex height={64} />
+          <SkeletonBlock flex height={64} />
+          <SkeletonBlock flex height={64} />
+        </View>
+        <SkeletonBlock height={50} />
+      </Card>
+      <Card style={{ gap: t.spacing.s2 }}>
+        <SkeletonBlock width="70%" height={18} />
+        <SkeletonBlock height={14} />
+        <SkeletonBlock width="85%" height={14} />
+      </Card>
+      <Card style={{ gap: t.spacing.s2 }}>
+        <SkeletonBlock width="55%" height={18} />
+        <SkeletonBlock height={14} />
+        <SkeletonBlock width="75%" height={14} />
+      </Card>
+    </SkeletonCards>
+  );
+}
+
 export function PlanView() {
   const t = useTheme();
   const privacy = useUiStore((s) => s.privacyMode);
   const today = todayIST();
-  const { data, error } = useData((ctx) => loadPlan(ctx, today), [today]);
-  if (error) return <EmptyState emoji="⚠️" title="Could not work out the plan" line={error} />;
-  if (!data) return null;
+  const { data, error, reload } = useData((ctx) => loadPlan(ctx, today), [today]);
+  if (error && !data)
+    return (
+      <EmptyState
+        emoji="⚠️"
+        title="Could not work out the plan"
+        line="Something went wrong reading your entries on this phone."
+        primary={{ label: 'Try again', onPress: reload }}
+      />
+    );
+  if (!data) return <PlanSkeleton />;
   const plan = data;
   const hasAnything =
     plan.money.source !== 'none' ||
@@ -503,25 +739,36 @@ export function PlanView() {
         secondary={{ label: 'Add salary and debts', onPress: () => router.push('/money') }}
       />
     );
-  const fmt = (p: number) => (privacy ? MASKED_AMOUNT : formatINR(p));
-  // Privacy mode: titles stay (they never hold amounts), bodies get masked amounts.
-  const advice = buildAdvice(plan, fmt);
+  const f = makeFmt(privacy);
+  // Privacy mode: titles stay (they never hold amounts), bodies get masked amounts on screen and "hidden"
+  // when read aloud. Both lists come from the same plan, so they line up one to one.
+  const advice = buildAdvice(plan, f.fmt);
+  const heard = buildAdvice(plan, f.spoken);
   return (
     <View style={{ gap: t.spacing.s4 }}>
-      <Hero plan={plan} />
+      {error ? (
+        <Banner
+          tone="warn"
+          title="Could not refresh the plan"
+          line="These figures may be out of date. Tap to try again."
+          onPress={reload}
+        />
+      ) : null}
+      <Hero plan={plan} f={f} />
       {advice.length ? (
         <>
           <SectionHeader title="What to do this month" />
           <View style={{ gap: t.spacing.s2 }}>
-            {advice.slice(0, 6).map((a) => (
-              <AdviceCard key={a.id} a={a} fmt={fmt} />
-            ))}
+            {advice.slice(0, 6).map((a, i) => {
+              const h = heard[i];
+              return <AdviceCard key={a.id} a={a} heard={h && h.id === a.id ? h : a} f={f} />;
+            })}
           </View>
         </>
       ) : null}
-      <Repayment plan={plan} privacy={privacy} />
-      {plan.money.amount != null ? <Working plan={plan} /> : null}
-      <ThisMonth plan={plan} />
+      <Repayment plan={plan} f={f} />
+      {plan.money.amount != null ? <Working plan={plan} f={f} /> : null}
+      <ThisMonth plan={plan} f={f} />
       <ForWhomCard shares={plan.forWhom.byWho} title="Who it was for this month" />
       <Button kind="secondary" label="Export this plan (CSV)" onPress={() => exportPlan(plan)} />
       <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>

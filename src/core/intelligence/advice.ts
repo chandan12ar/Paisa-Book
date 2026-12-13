@@ -127,7 +127,7 @@ export function buildAdvice(p: MonthPlan, fmt: (paise: number) => string): Advic
 
   for (const j of p.merchantJumps) {
     out.push({
-      id: `merchant_${j.name}`,
+      id: `merchant_${j.merchantId}`,
       tone: 'tip',
       title: `${j.name} is up on last month`,
       body: `${fmt(j.now)} this month against ${fmt(j.prev)} last month.`,

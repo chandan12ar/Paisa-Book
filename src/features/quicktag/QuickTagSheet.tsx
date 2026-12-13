@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, ScrollView, View } from 'react-native';
+import { AccessibilityInfo, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { dayLabel } from '../../core/format';
 import { categoryForChoice, choiceForCategory, quickTagChoices } from '../../core/quicktag/choices';
+import { spokenINR } from '../../core/money';
 import { FOR_WHOM, FOR_WHOM_LABELS, type ForWhom } from '../../core/quicktag/for-whom';
 import { appCtx } from '../../data/app-ctx';
 import { getTxn, type TxnView } from '../../data/repos/transactions';
@@ -10,6 +11,7 @@ import { quickTagSuggestion, recentCategoryIds, saveQuickTag, skipQuickTags } fr
 import { useCategories } from '../../hooks/useCategories';
 import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
+import { useUiStore } from '../../state/ui-store';
 import { Amount, Button, Chip, SectionHeader, Text, TextField } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
@@ -25,7 +27,8 @@ interface Loaded {
 
 /**
  * Quick tag: one captured payment at a time (newest first). Pick what it was and who it was for, add a
- * note if you like, then Save or Skip. Swiping the sheet down leaves the rest for later.
+ * note if you like, then Save or Skip (always in view at the bottom). "Later" or swiping the sheet down
+ * leaves the rest for later.
  */
 export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClose: () => void }) {
   const t = useTheme();
@@ -37,6 +40,7 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
   const [note, setNote] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
+  const privacy = useUiStore((s) => s.privacyMode);
   const id = ids[index];
   // Answers on screen belong to the payment just loaded; until the next one loads, show "Loading".
   const current = loaded && loaded.txn.id === id ? loaded : null;
@@ -58,18 +62,22 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
         if (!alive) return;
         setLoaded({ txn, ...sugg, recent });
         setCategoryId(sugg.categoryId);
-        setForWhom(sugg.forWhom);
+        // Nothing remembered for this payee: most payments are for yourself, so Save is one tap.
+        setForWhom(sugg.forWhom ?? 'self');
         setNote(txn.note ?? '');
         setShowAll(false);
       } catch (e) {
         safeLog('quick tag load failed', String(e));
-        if (alive) onClose();
+        if (!alive) return;
+        // One bad payment shouldn't end the run: say so and move on to the next (closes after the last).
+        Alert.alert('Could not open this payment', 'Kharcha will ask about it again later.');
+        setIndex((i) => i + 1);
       }
     })();
     return () => {
       alive = false;
     };
-  }, [id, onClose]);
+  }, [id]);
 
   useEffect(() => {
     if (!id && ids.length) onClose();
@@ -110,11 +118,17 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
 
   const skip = async (all: boolean) => {
     const skipIds = all ? ids.slice(index) : id ? [id] : [];
+    setBusy(true);
     try {
       await skipQuickTags(appCtx(), skipIds);
       notifyDataChanged();
     } catch (e) {
       safeLog('quick tag skip failed', String(e));
+      // Stay on this payment so the choice is still in his hands.
+      Alert.alert("Skip didn't save", 'It will ask again.');
+      return;
+    } finally {
+      setBusy(false);
     }
     if (all) onClose();
     else next();
@@ -122,16 +136,36 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
 
   const left = ids.length - index;
   const payee = current ? (current.txn.merchantName ?? current.txn.merchantRaw ?? 'A payment') : '';
+  const loadedId = current?.txn.id;
+
+  // VoiceOver: say which payment is up when the sheet moves on (the first one is read as the sheet opens).
+  useEffect(() => {
+    if (!loadedId || index === 0 || !current) return;
+    AccessibilityInfo.announceForAccessibility(
+      `Payment ${index + 1} of ${ids.length}, ${payee}, ${privacy ? 'amount hidden' : spokenINR(current.txn.amount)}`,
+    );
+    // Only when a new payment has loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedId]);
 
   return (
     <Modal visible={!!id} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: t.colors.bg }}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          accessibilityViewIsModal
-          contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s3, paddingBottom: t.spacing.s10 }}
+      <KeyboardAvoidingView
+        behavior="padding"
+        accessibilityViewIsModal
+        style={{ flex: 1, backgroundColor: t.colors.bg }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: t.spacing.s2,
+            paddingLeft: t.spacing.s4,
+            paddingRight: t.spacing.s2,
+            paddingTop: t.spacing.s3,
+          }}
         >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
             <Text variant="title2" accessibilityRole="header">
               Quick tag
             </Text>
@@ -141,7 +175,32 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
               </Text>
             ) : null}
           </View>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Later"
+            accessibilityHint="Closes Quick tag. It asks about these payments again later."
+            hitSlop={4}
+            style={({ pressed }) => ({
+              minHeight: 44,
+              minWidth: 44,
+              paddingHorizontal: t.spacing.s3,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Text variant="body" tone="accent" style={{ fontWeight: '600' }}>
+              Later
+            </Text>
+          </Pressable>
+        </View>
 
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: t.spacing.s4, gap: t.spacing.s3, paddingBottom: t.spacing.s6 }}
+        >
           {current ? (
             <>
               <View style={{ gap: t.spacing.s1 }}>
@@ -175,13 +234,16 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
               </View>
 
               <SectionHeader title="For whom?" />
-              <View
-                accessibilityRole="radiogroup"
-                accessibilityLabel="For whom"
-                style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}
-              >
+              {/* Not a radio group: a second tap clears the choice. */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
                 {FOR_WHOM.map((w) => (
-                  <Chip key={w} label={FOR_WHOM_LABELS[w]} selected={forWhom === w} onPress={() => pickWho(w)} />
+                  <Chip
+                    key={w}
+                    label={FOR_WHOM_LABELS[w]}
+                    selected={forWhom === w}
+                    onPress={() => pickWho(w)}
+                    accessibilityHint={forWhom === w ? 'Tap again to clear' : undefined}
+                  />
                 ))}
               </View>
               {current.fromMemory ? (
@@ -198,8 +260,6 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
                 maxLength={200}
               />
 
-              <Button label="Save" onPress={() => void save()} loading={busy} />
-              <Button label="Skip" kind="secondary" onPress={() => void skip(false)} disabled={busy} />
               {left > 1 ? (
                 <Button
                   label={`Skip all ${left}`}
@@ -214,6 +274,23 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
             <Text tone="secondary">Loading…</Text>
           )}
         </ScrollView>
+
+        {/* Always in view, above the keyboard: no scrolling to reach Save. */}
+        <View
+          testID="quicktag-footer"
+          style={{
+            gap: t.spacing.s2,
+            paddingHorizontal: t.spacing.s4,
+            paddingTop: t.spacing.s3,
+            paddingBottom: t.spacing.s6,
+            borderTopWidth: 1,
+            borderTopColor: t.colors.border,
+            backgroundColor: t.colors.bg,
+          }}
+        >
+          <Button label="Save" onPress={() => void save()} loading={busy} disabled={!current} />
+          <Button label="Skip" kind="secondary" onPress={() => void skip(false)} disabled={busy || !current} />
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

@@ -16,6 +16,7 @@ import {
 import { fromBase64, toBase64 } from '../../security/base64';
 import { withTransaction } from '../tx';
 import type { Keys, RepoCtx } from '../types';
+import { backfillQuickTagData } from './backfill';
 
 /** expo-sqlite returns row objects; the proxy driver used in tests returns arrays. Accept both. */
 function toObjects(rows: unknown[], cols: string[]): Row[] {
@@ -104,6 +105,10 @@ export async function applySnapshot(ctx: RepoCtx, raw: unknown): Promise<Keys> {
         );
       }
     }
+    // Quick tag data step. A backup from before Quick tag has no taggedAt on its entries: none of them were
+    // ever meant to be asked about, so they all count as handled (what migration 0001 did on upgrade).
+    const preQuickTag = snap.tables.transactions.some((r) => !('taggedAt' in r));
+    await backfillQuickTagData(ctx.db, { allUntagged: preQuickTag });
   });
   return keys;
 }

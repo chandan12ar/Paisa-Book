@@ -37,6 +37,8 @@ export interface PlanTxn {
   linked: boolean;
   /** Who it was for (Quick tag); null or missing = not tagged. */
   forWhom?: ForWhom | null;
+  /** For a refund matched to its payment: that payment's id (null or missing = not matched). */
+  refundOf?: string | null;
 }
 
 export interface PlanDue {
@@ -46,6 +48,13 @@ export interface PlanDue {
   dueDate: ISODate;
   amount: number | null;
   paid: boolean;
+  /**
+   * Paid and matched to a debit in the ledger (the instalment's paidTxnIds is not empty). That debit is
+   * linked, so it is kept out of everyday spending and the instalment counts as a commitment. A paid
+   * instalment with no matched debit (marked paid by hand, or its debit didn't match) is left out of the
+   * commitment totals instead: whatever debit paid it is already in everyday spending.
+   */
+  hasPaidTxn: boolean;
 }
 
 export interface PlanCategory {
@@ -66,6 +75,12 @@ export interface PlanInput {
   categories: readonly PlanCategory[];
   /** Money for the month you typed in, if any. */
   moneyOverride: number | null;
+  /**
+   * First day anything was tracked (earliest entry in the whole ledger). Months before it don't count as
+   * history, and its own month counts only if tracking started by day 5. Defaults to the earliest entry in
+   * `txns`.
+   */
+  trackingSince?: ISODate | null;
   /** Sum of income sources with an amount, if any. */
   incomeExpected: number | null;
   /** This month's spending budget, if any. */
@@ -84,6 +99,8 @@ export interface CommitLine {
   dueDate: ISODate;
   amount: number | null;
   paid: boolean;
+  /** False for a paid instalment with no matched debit: shown, but not in the totals (see PlanDue.hasPaidTxn). */
+  counted: boolean;
 }
 
 export interface CategoryFlag {
@@ -136,7 +153,7 @@ export interface MonthPlan {
   budget: { amount: number | null; projected: number; perDayLeft: number | null };
   flags: CategoryFlag[];
   smallFood: { count: number; total: number };
-  merchantJumps: { name: string; now: number; prev: number }[];
+  merchantJumps: { merchantId: string; name: string; now: number; prev: number }[];
   forWhom: {
     /** This month's spending by who it was for. */
     byWho: WhoShare[];
@@ -161,6 +178,8 @@ export const MIN_FLAG = 50_000; // ₹500
 export const SMALL_ORDER = 50_000; // ₹500
 export const SMALL_ORDER_COUNT = 6;
 const PACE_FROM_DAY = 7;
+/** The month tracking started counts as history only if it started by this day of the month. */
+export const FULL_MONTH_START_DAY = 5;
 
 const monthOf = (d: ISODate) => d.slice(0, 7);
 
@@ -169,15 +188,43 @@ function dim(month: string): number {
   return daysInMonth(y, m);
 }
 
-/** Everyday spend = spend not linked to a tracked EMI, bill or subscription, minus refunds. */
+const isEveryday = (t: PlanTxn) => t.spend && !t.linked && t.kind !== 'emi';
+
+/**
+ * Everyday spend = spend not linked to a tracked EMI, bill or subscription, minus refunds. A refund of a
+ * payment that is itself not everyday (linked to a tracked instalment, or an EMI) is not subtracted: that
+ * payment was never added here. A refund whose payment isn't known (not matched, or older than the loaded
+ * months) is subtracted, as most refunds are of everyday shopping.
+ */
 function everydayByMonth(txns: readonly PlanTxn[]): Map<string, number> {
+  const byId = new Map(txns.map((t) => [t.id, t]));
   const out = new Map<string, number>();
   for (const t of txns) {
     const m = monthOf(t.date);
-    if (t.direction === 'credit' && t.kind === 'refund') out.set(m, (out.get(m) ?? 0) - t.amount);
-    else if (t.spend && !t.linked && t.kind !== 'emi') out.set(m, (out.get(m) ?? 0) + t.amount);
+    if (t.direction === 'credit' && t.kind === 'refund') {
+      const orig = t.refundOf ? byId.get(t.refundOf) : undefined;
+      if (orig && (orig.linked || orig.kind === 'emi')) continue;
+      out.set(m, (out.get(m) ?? 0) - t.amount);
+    } else if (isEveryday(t)) out.set(m, (out.get(m) ?? 0) + t.amount);
   }
   return out;
+}
+
+/**
+ * The earlier months that give a fair "usual": fully tracked and with some spending in them. A month before
+ * tracking started doesn't count, nor does the month it started in unless that was by day 5 (a part month
+ * would pull "usual" down and make free money look bigger). A month holding only a salary credit has no
+ * spending to average.
+ */
+function historyMonths(txns: readonly PlanTxn[], prevMonths: readonly string[], since: ISODate | null): string[] {
+  if (!since) return [];
+  const startMonth = monthOf(since);
+  const startCounts = Number(since.slice(8, 10)) <= FULL_MONTH_START_DAY;
+  return prevMonths.filter(
+    (m) =>
+      (m > startMonth || (m === startMonth && startCounts)) &&
+      txns.some((t) => monthOf(t.date) === m && t.direction === 'debit' && t.spend),
+  );
 }
 
 function spendByCategory(txns: readonly PlanTxn[], month: string): Map<string, number> {
@@ -202,7 +249,12 @@ export function buildPlan(input: PlanInput): MonthPlan {
   const elapsed = Number(today.slice(8, 10));
   const daysLeft = days - elapsed + 1; // today counts as a day you can still spend
   const prevMonths = [1, 2, 3].map((n) => addMonths(month, -n));
-  const monthsWithData = prevMonths.filter((m) => input.txns.some((t) => monthOf(t.date) === m));
+  const earliest = input.txns.reduce<ISODate | null>((min, t) => (min == null || t.date < min ? t.date : min), null);
+  const since =
+    input.trackingSince != null && (earliest == null || input.trackingSince < earliest)
+      ? input.trackingSince
+      : earliest;
+  const monthsWithData = historyMonths(input.txns, prevMonths, since);
   const monthsUsed = monthsWithData.length;
 
   // This month so far.
@@ -236,13 +288,22 @@ export function buildPlan(input: PlanInput): MonthPlan {
     };
   else money = { amount: null, source: 'none' };
 
-  // Commitments due this month (paid or not: both come out of this month's money).
+  // Commitments due this month (paid or not: both come out of this month's money). A paid one with no
+  // matched debit is listed but not counted: the debit that paid it (if any) is in everyday spending, and
+  // counting it here too would take the same money out twice.
   const lines: CommitLine[] = input.dues
     .filter((d) => monthOf(d.dueDate) === month && d.type !== 'credit_card')
-    .map((d) => ({ name: d.name, type: d.type, dueDate: d.dueDate, amount: d.amount, paid: d.paid }))
+    .map((d) => ({
+      name: d.name,
+      type: d.type,
+      dueDate: d.dueDate,
+      amount: d.amount,
+      paid: d.paid,
+      counted: !d.paid || d.hasPaidTxn,
+    }))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const sumOf = (types: ObligationType[]) =>
-    lines.filter((l) => types.includes(l.type)).reduce((s, l) => s + (l.amount ?? 0), 0);
+    lines.filter((l) => l.counted && types.includes(l.type)).reduce((s, l) => s + (l.amount ?? 0), 0);
   const emis = sumOf(['emi']);
   const bills = sumOf(['bill', 'rent']);
   const subscriptions = sumOf(['subscription']);
@@ -299,7 +360,7 @@ export function buildPlan(input: PlanInput): MonthPlan {
       flags.push({ ...base, reason: 'over_limit', excess: amt - c.monthlyLimit });
     } else if (c.monthlyLimit != null && c.monthlyLimit > 0 && projected > c.monthlyLimit && elapsed >= PACE_FROM_DAY) {
       flags.push({ ...base, reason: 'pace_over_limit', excess: projected - c.monthlyLimit });
-    } else if (usualCat != null && projected >= usualCat * 1.25 && projected - usualCat >= MIN_FLAG) {
+    } else if (usualCat != null && usualCat > 0 && projected >= usualCat * 1.25 && projected - usualCat >= MIN_FLAG) {
       flags.push({ ...base, reason: 'above_usual', excess: projected - usualCat });
     }
   }
@@ -325,7 +386,7 @@ export function buildPlan(input: PlanInput): MonthPlan {
   const mNow = byMerchant(month);
   const mPrev = byMerchant(prevMonths[0]!);
   const merchantJumps = [...mNow.entries()]
-    .map(([id, x]) => ({ name: x.name, now: x.amt, prev: mPrev.get(id)?.amt ?? 0 }))
+    .map(([id, x]) => ({ merchantId: id, name: x.name, now: x.amt, prev: mPrev.get(id)?.amt ?? 0 }))
     .filter((x) => x.prev > 0 && x.now >= x.prev * 1.5 && x.now - x.prev >= 100_000)
     .sort((a, b) => b.now - b.prev - (a.now - a.prev))
     .slice(0, 3);
@@ -335,7 +396,7 @@ export function buildPlan(input: PlanInput): MonthPlan {
   for (const g of spendByCategoryWho(input.txns, month, input.categories)) {
     for (const w of g.byWho) {
       if (w.who === 'self' || w.who === 'untagged') continue;
-      const pct = Math.round((w.amount * 100) / g.total);
+      const pct = Math.min(100, Math.round((w.amount * 100) / g.total));
       if (w.amount >= WHO_NOTABLE_MIN && pct >= WHO_NOTABLE_PCT)
         notable.push({ category: g.label, who: w.who, amount: w.amount, categoryTotal: g.total, pct });
     }
@@ -357,7 +418,7 @@ export function buildPlan(input: PlanInput): MonthPlan {
       subscriptions,
       sips,
       total: commitTotal,
-      unknownAmounts: lines.filter((l) => l.amount == null).length,
+      unknownAmounts: lines.filter((l) => l.counted && l.amount == null).length,
       lines,
     },
     savingsGoal,

@@ -10,9 +10,18 @@ interface Props {
   emoji?: string;
   tone?: 'default' | 'warning' | 'danger' | 'success';
   accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
-export function Chip({ label, selected, onPress, emoji, tone = 'default', accessibilityLabel }: Props) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  emoji,
+  tone = 'default',
+  accessibilityLabel,
+  accessibilityHint,
+}: Props) {
   const t = useTheme();
   const toneColor = {
     default: t.colors.primary,
@@ -27,6 +36,7 @@ export function Chip({ label, selected, onPress, emoji, tone = 'default', access
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={onPress ? { selected: !!selected } : undefined}
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       hitSlop={6}
       style={({ pressed }) => ({
         flexDirection: 'row',

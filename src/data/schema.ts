@@ -91,8 +91,10 @@ export const transactions = sqliteTable(
     legacyId: text(),
     /** Who it was for (Quick tag), any category; null = not tagged. */
     forWhom: text({ enum: ['self', 'family', 'friends', 'other'] }),
-    /** When the user answered (or skipped) the Quick tag for this entry; null = never asked yet. */
+    /** When the user answered the Quick tag for this entry (or it was handled another way); null = not yet. */
     taggedAt: text(),
+    /** When the user tapped Skip on the Quick tag: not asked again, but a late Shortcut answer still applies. */
+    quickTagSkippedAt: text(),
     createdAt: ts(),
     updatedAt: ts(),
     deletedAt: text(),
@@ -220,6 +222,8 @@ export const inboxMessages = sqliteTable(
     status: text({ enum: ['parsed', 'ignored', 'unrecognised', 'error'] }).notNull(),
     reason: text(),
     txnId: text(),
+    /** enc: the Shortcut's answers (JSON) on a failed message, so a retry keeps them. */
+    tagsEnc: text(),
     createdAt: ts(),
   },
   (t) => [uniqueIndex('inbox_hash_idx').on(t.rawHash)],

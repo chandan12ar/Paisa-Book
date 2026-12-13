@@ -16,6 +16,7 @@ import { useCategories } from '../../hooks/useCategories';
 import { safeLog } from '../../security/privacy';
 import { notifyDataChanged } from '../../state/data-store';
 import { showToast } from '../../state/toast-store';
+import { useUiStore } from '../../state/ui-store';
 import { Banner, Button, Chip, Segmented, SectionHeader, Text, TextField } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 import { CategoryGrid } from './CategoryGrid';
@@ -109,7 +110,9 @@ export function TxnForm({ txn }: { txn?: TxnView | null }) {
             ? 'Added. This looks like a second EMI payment: check the EMIs tab'
             : isEdit
               ? 'Saved'
-              : `Added ${formatINR(values.amount)}`,
+              : useUiStore.getState().privacyMode
+                ? 'Added'
+                : `Added ${formatINR(values.amount)}`,
       );
       router.back();
     } catch (err) {
@@ -236,13 +239,16 @@ export function TxnForm({ txn }: { txn?: TxnView | null }) {
         {d.direction === 'debit' ? (
           <>
             <SectionHeader title="For whom" />
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel="For whom"
-              style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}
-            >
+            {/* Not a radio group: a second tap clears the choice. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s2 }}>
               {FOR_WHOM.map((w) => (
-                <Chip key={w} label={FOR_WHOM_LABELS[w]} selected={d.forWhom === w} onPress={() => pickWho(w)} />
+                <Chip
+                  key={w}
+                  label={FOR_WHOM_LABELS[w]}
+                  selected={d.forWhom === w}
+                  onPress={() => pickWho(w)}
+                  accessibilityHint={d.forWhom === w ? 'Tap again to clear' : undefined}
+                />
               ))}
             </View>
           </>

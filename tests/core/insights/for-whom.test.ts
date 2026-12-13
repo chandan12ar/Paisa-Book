@@ -1,5 +1,11 @@
 import { monthInsights, type InsightTxn } from '../../../src/core/insights/compute';
-import { anyTagged, spendByCategoryWho, spendByWho, type WhoRow } from '../../../src/core/insights/for-whom';
+import {
+  anyTagged,
+  spendByCategoryWho,
+  spendByWho,
+  whoBuckets,
+  type WhoRow,
+} from '../../../src/core/insights/for-whom';
 
 const row = (o: Partial<WhoRow>): WhoRow => ({
   date: '2026-12-05',
@@ -49,6 +55,21 @@ describe('for whom figures', () => {
     expect(g[0]!.byWho).toEqual([
       { who: 'self', amount: 300_00, count: 1 },
       { who: 'friends', amount: 1000_00, count: 1 },
+    ]);
+  });
+
+  it('a refund that drives a bucket below zero still lowers the totals (shown clamped)', () => {
+    // A 300 refund for friends whose payment was in November: the friends bucket is -300 this month.
+    const rs: WhoRow[] = [
+      row({ forWhom: 'self', amount: 1000_00 }),
+      row({ forWhom: 'friends', amount: 300_00, direction: 'credit', kind: 'refund' }),
+    ];
+    const b = whoBuckets(rs, '2026-12');
+    expect(b.shares).toEqual([{ who: 'self', amount: 1000_00, count: 1 }]); // display: no negative bar
+    expect(b.total).toBe(700_00); // the refund still comes off
+    const g = spendByCategoryWho(rs, '2026-12', cats);
+    expect(g).toEqual([
+      { key: 'food', label: 'Food', total: 700_00, byWho: [{ who: 'self', amount: 1000_00, count: 1 }] },
     ]);
   });
 

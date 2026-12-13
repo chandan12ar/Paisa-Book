@@ -123,6 +123,7 @@ describe('quick tag queue', () => {
       row({ id: 'manual', source: 'manual' }),
       row({ id: 'paste', source: 'paste' }),
       row({ id: 'tagged', taggedAt: '2026-12-13T09:59:50Z' }),
+      row({ id: 'skipped', quickTagSkippedAt: '2026-12-13T09:59:50Z' }),
       row({ id: 'deleted', deletedAt: '2026-12-13T09:59:50Z' }),
       row({ id: 'credit', direction: 'credit', kind: 'income' }),
       row({ id: 'transfer', kind: 'transfer' }),
@@ -182,5 +183,19 @@ describe('Shortcut guide for Quick tag', () => {
     expect(text).toMatch(/category = Category, forWhom = ForWhom, note = Note/);
     expect(steps.at(-1)!.copy!.value).toBe('https://relay.example.invalid/v1/ingest');
     expect(QUICK_TAG_NOTES.join(' ')).toMatch(/notification/i);
+  });
+
+  it('asks about debit SMS that also say who was credited (no "contains credited → stop")', () => {
+    const steps = quickTagSteps('https://relay.example.invalid');
+    const gate = steps[0]!;
+    expect(`${gate.title} ${gate.detail}`).not.toMatch(/contains credited/i);
+    for (const w of ['debited', 'spent', 'sent']) expect(gate.title).toContain(w);
+    expect(gate.detail).toMatch(/Otherwise add "Stop This Shortcut"/);
+    // What the gate checks, applied to real-shaped debit SMS (synthetic): each passes.
+    const passes = (sms: string) => /debited|spent|sent/i.test(sms);
+    expect(passes('ICICI Bank Acct XX0012 debited for Rs 450.00 on 13-Dec-26; TEST CAFE credited. UPI:TEST0001')).toBe(
+      true,
+    );
+    expect(passes('Rs.5,000.00 credited to A/c XX0042 by NEFT from TEST EMPLOYER')).toBe(false);
   });
 });

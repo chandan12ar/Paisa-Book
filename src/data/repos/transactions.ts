@@ -38,6 +38,8 @@ export interface TxnInput {
   legacyId?: string | null;
   forWhom?: ForWhom | null;
   taggedAt?: string | null;
+  /** Skipped on the Quick tag sheet (not asked again; a late Shortcut answer still applies). */
+  quickTagSkippedAt?: string | null;
 }
 
 export interface TxnView {
@@ -135,6 +137,7 @@ export async function insertTxn(ctx: RepoCtx, input: TxnInput, id: string = ulid
     legacyId: input.legacyId ?? null,
     forWhom: input.forWhom ?? null,
     taggedAt: input.taggedAt ?? null,
+    quickTagSkippedAt: input.quickTagSkippedAt ?? null,
   });
   return id;
 }
@@ -163,6 +166,7 @@ export async function updateTxn(
     'excludedFromSpend',
     'forWhom',
     'taggedAt',
+    'quickTagSkippedAt',
   ] as const) {
     if (patch[k] !== undefined) (set as Record<string, unknown>)[k] = patch[k];
   }
@@ -173,6 +177,24 @@ export async function updateTxn(
   if (patch.reference !== undefined) set.reference = enc(ctx, id, 'reference', patch.reference);
   if (patch.tags !== undefined) set.tags = JSON.stringify(normaliseTags(patch.tags));
   await ctx.db.update(transactions).set(set).where(eq(transactions.id, id));
+}
+
+/**
+ * Refunds matched to a payment follow its "for whom", so a refund comes off the same person in the
+ * "who it was for" figures. Call after the payment's "for whom" changes.
+ */
+export async function syncRefundsForWhom(ctx: RepoCtx, paymentId: string, forWhom: ForWhom | null): Promise<void> {
+  await ctx.db
+    .update(transactions)
+    .set({ forWhom, updatedAt: new Date().toISOString() })
+    .where(
+      and(
+        eq(transactions.linkedTxnId, paymentId),
+        eq(transactions.kind, 'refund'),
+        eq(transactions.direction, 'credit'),
+        isNull(transactions.deletedAt),
+      ),
+    );
 }
 
 /** Soft delete; the UI offers Undo, which calls restoreTxn. */

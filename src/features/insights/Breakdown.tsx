@@ -5,11 +5,12 @@ import { Pressable, View } from 'react-native';
 import { todayIST } from '../../core/dates';
 import { addMonths } from '../../core/emi/schedule';
 import { changePct, monthInsights, yearlyCost } from '../../core/insights/compute';
-import { formatINR } from '../../core/money';
+import { formatINR, spokenINR } from '../../core/money';
 import { listObligations } from '../../data/repos/obligations';
 import { countsAsSpend, listTxns } from '../../data/repos/transactions';
 import { BarList, Columns } from './charts';
 import { ForWhomCard } from './ForWhomCard';
+import { SkeletonBlock, SkeletonCards } from './Skeleton';
 import { useCategories } from '../../hooks/useCategories';
 import { useData } from '../../hooks/useData';
 import { useUiStore } from '../../state/ui-store';
@@ -27,7 +28,7 @@ export function Breakdown() {
   const [month, setMonth] = useState(thisMonth);
   const privacy = useUiStore((s) => s.privacyMode);
   const cats = useCategories(true);
-  const { data } = useData(
+  const { data, error, reload } = useData(
     async (ctx) => {
       const [txns, obligations] = await Promise.all([
         listTxns(ctx, { from: `${addMonths(month, -5)}-01`, to: `${month}-31` }),
@@ -81,7 +82,44 @@ export function Breakdown() {
     </View>
   );
 
-  if (!data) return switcher;
+  if (error && !data) {
+    return (
+      <>
+        {switcher}
+        <EmptyState
+          emoji="⚠️"
+          title="Could not load the breakdown"
+          line="Something went wrong reading your entries on this phone."
+          primary={{ label: 'Try again', onPress: reload }}
+        />
+      </>
+    );
+  }
+  if (!data) {
+    return (
+      <>
+        {switcher}
+        <SkeletonCards>
+          <Card style={{ gap: t.spacing.s2 }}>
+            <View style={{ flexDirection: 'row', gap: t.spacing.s3 }}>
+              <SkeletonBlock flex height={44} />
+              <SkeletonBlock flex height={44} />
+              <SkeletonBlock flex height={44} />
+            </View>
+          </Card>
+          <Card style={{ gap: t.spacing.s2 }}>
+            <SkeletonBlock width="40%" height={18} />
+            <SkeletonBlock height={120} />
+          </Card>
+          <Card style={{ gap: t.spacing.s2 }}>
+            <SkeletonBlock width="50%" height={18} />
+            <SkeletonBlock height={14} />
+            <SkeletonBlock width="80%" height={14} />
+          </Card>
+        </SkeletonCards>
+      </>
+    );
+  }
   const { ins, subs } = data;
   if (!data.any) {
     return (
@@ -90,7 +128,7 @@ export function Breakdown() {
         <EmptyState
           emoji="📊"
           title="Nothing to show yet"
-          line="Insights fill in as entries arrive. Paste a few bank messages to start."
+          line="This fills in as entries arrive. Paste a few bank messages to start."
           primary={{ label: 'Paste messages', onPress: () => router.push('/inbox') }}
         />
       </>
@@ -107,17 +145,22 @@ export function Breakdown() {
     <>
       {switcher}
       <Card>
-        <View style={{ flexDirection: 'row', gap: t.spacing.s3 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.s3 }}>
           {[
             { label: 'Earned', v: ins.earned, tone: 'credit' as const },
             { label: 'Spent', v: ins.spent, tone: 'neutral' as const },
             {
-              label: ins.kept >= 0 ? 'Kept' : 'Short',
+              label: ins.kept >= 0 ? 'Saved' : 'Short',
               v: Math.abs(ins.kept),
               tone: ins.kept >= 0 ? ('credit' as const) : ('neutral' as const),
             },
           ].map((x) => (
-            <View key={x.label} style={{ flex: 1, gap: 2 }}>
+            <View
+              key={x.label}
+              accessible
+              accessibilityLabel={`${x.label}, ${privacy ? 'amount hidden' : spokenINR(x.v)}`}
+              style={{ flexGrow: 1, flexBasis: 88, gap: 2 }}
+            >
               <Text variant="footnote" tone={x.label === 'Short' ? 'danger' : 'secondary'}>
                 {x.label}
               </Text>
@@ -158,7 +201,9 @@ export function Breakdown() {
             />
             {ins.byCategory.length > 8 ? (
               <Text variant="footnote" tone="tertiary">
-                {`${ins.byCategory.length - 8} more categories, ${privacy ? '' : formatINR(ins.byCategory.slice(8).reduce((s, c) => s + c.amount, 0))} together`}
+                {privacy
+                  ? `${ins.byCategory.length - 8} more categories`
+                  : `${ins.byCategory.length - 8} more categories, ${formatINR(ins.byCategory.slice(8).reduce((s, c) => s + c.amount, 0))} together`}
               </Text>
             ) : null}
           </Card>
@@ -191,8 +236,14 @@ export function Breakdown() {
               <View
                 key={p.key}
                 accessible
-                accessibilityLabel={`${p.name}: you paid ${privacy ? 'hidden' : formatINR(p.paid)}, got ${privacy ? 'hidden' : formatINR(p.received)}`}
-                style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center' }}
+                accessibilityLabel={`${p.name}: you paid ${privacy ? 'hidden' : spokenINR(p.paid)}, got ${privacy ? 'hidden' : spokenINR(p.received)}`}
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  minHeight: 44,
+                  alignItems: 'center',
+                  gap: t.spacing.s2,
+                }}
               >
                 <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
                   {p.name}
@@ -220,7 +271,13 @@ export function Breakdown() {
         <>
           <SectionHeader title="Subscriptions" />
           <Card>
-            <Text variant="footnote" tone="secondary">
+            <Text
+              variant="footnote"
+              tone="secondary"
+              accessibilityLabel={
+                privacy ? undefined : `${subs.length} subscriptions cost ${spokenINR(subsYear)} a year`
+              }
+            >
               {privacy
                 ? `${subs.length} subscriptions`
                 : `${subs.length} subscriptions cost ${formatINR(subsYear)} a year`}

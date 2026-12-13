@@ -25,7 +25,7 @@ export function planToCsv(p: MonthPlan, advice: readonly Advice[]): string {
       'Commitments',
       `${TYPE_LABEL[l.type] ?? l.type}: ${l.name}`,
       l.amount,
-      `due ${l.dueDate}${l.paid ? ', paid' : ''}`,
+      `due ${l.dueDate}${l.paid ? ', paid' : ''}${l.counted ? '' : ' (not counted: already in everyday spending)'}`,
     );
   add('Plan', 'Commitments total', p.commitments.total);
   add('Plan', 'Savings goal left', p.savingsGoal);

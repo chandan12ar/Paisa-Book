@@ -3,8 +3,13 @@ import { sql } from 'drizzle-orm';
 import { DEFAULT_CATEGORIES, SEED_RULES } from '../core/categorise/defaults';
 import type { Db } from './db';
 import { accounts, categories, categoryRules } from './schema';
+import { backfillQuickTagData } from './services/backfill';
+import type { AppDb } from './types';
 
-/** Idempotent first-launch seed: built-in categories, system rules and a Cash wallet. */
+/**
+ * Idempotent seed, run at every start after the migrations: built-in categories, system rules, a Cash wallet,
+ * and the Quick tag data step (fills "for whom" for food categories by name, marks old entries handled).
+ */
 export async function seed(db: Db): Promise<void> {
   await db
     .insert(categories)
@@ -29,4 +34,5 @@ export async function seed(db: Db): Promise<void> {
     .values({ id: 'acc_cash', name: 'Cash', bank: 'cash', type: 'cash', sortOrder: 999 })
     .onConflictDoNothing();
   await db.run(sql`SELECT 1`);
+  await backfillQuickTagData(db as unknown as AppDb);
 }

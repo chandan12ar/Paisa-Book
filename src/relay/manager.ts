@@ -96,6 +96,7 @@ export function syncRelay(ctx: RepoCtx, fetchImpl: FetchLike = httpFetch): Promi
     unrecognised: 0,
     errors: 0,
     unsaved: 0,
+    tagsUnattached: 0,
     outcomes: [],
     newTxnIds: [],
   };
@@ -118,8 +119,18 @@ export function syncRelay(ctx: RepoCtx, fetchImpl: FetchLike = httpFetch): Promi
         ]);
         // Could not even keep it for a retry: leave it on the relay so the next sync tries again.
         if (s.unsaved > 0) throw new Error('message could not be stored');
-        for (const k of ['added', 'merged', 'needsReview', 'duplicates', 'ignored', 'unrecognised', 'errors'] as const)
+        for (const k of [
+          'added',
+          'merged',
+          'needsReview',
+          'duplicates',
+          'ignored',
+          'unrecognised',
+          'errors',
+          'tagsUnattached',
+        ] as const)
           merged[k] += s[k];
+        merged.outcomes.push(...s.outcomes);
         merged.newTxnIds.push(...s.newTxnIds);
         if (s.added + s.merged + s.unrecognised + s.ignored > 0)
           await setSetting(ctx.db, SETTING_KEYS.relayLastMessage, msg.receivedAt || new Date().toISOString());

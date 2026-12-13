@@ -15,6 +15,13 @@
       "when": 1797148592107,
       "tag": "0001_quick_tag",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797149810651,
+      "tag": "0002_quick_tag_skip",
+      "breakpoints": true
     }
   ]
 }

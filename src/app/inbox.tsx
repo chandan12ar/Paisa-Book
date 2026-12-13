@@ -8,7 +8,7 @@ import { timeAgo } from '../core/format';
 import { splitMessages } from '../core/ingest/pipeline';
 import { appCtx } from '../data/app-ctx';
 import { dismissInbox, listInbox } from '../data/repos/inbox';
-import { ingestMessages, type IngestSummary } from '../data/services/ingest';
+import { ingestMessages, retryInboxMessage, type IngestSummary } from '../data/services/ingest';
 import { useData } from '../hooks/useData';
 import { safeLog } from '../security/privacy';
 import { notifyDataChanged } from '../state/data-store';
@@ -23,6 +23,10 @@ function summaryLine(s: IngestSummary): string {
   if (s.ignored) parts.push(`${s.ignored} skipped (OTP, offers, reminders)`);
   if (s.unrecognised) parts.push(`${s.unrecognised} not understood`);
   if (s.errors) parts.push(`${s.errors} failed`);
+  if (s.tagsUnattached)
+    parts.push(
+      `${s.tagsUnattached} Shortcut ${s.tagsUnattached === 1 ? 'answer' : 'answers'} had no entry to attach to`,
+    );
   return parts.join(' · ');
 }
 
@@ -34,10 +38,16 @@ export default function Inbox() {
   const { data: unrecognised } = useData((ctx) => listInbox(ctx, 'unrecognised', 50), []);
   const { data: failed } = useData((ctx) => listInbox(ctx, 'error', 50), []);
 
-  const retry = async (msgText: string, receivedAt: string) => {
+  // Retries with the message's own source and Shortcut answers, so a relayed SMS still gets its Quick tag.
+  const retry = async (inboxId: string) => {
     setBusy(true);
     try {
-      const s = await ingestMessages(appCtx(), [{ text: msgText, receivedAt, source: 'paste' }]);
+      const s = await retryInboxMessage(appCtx(), inboxId);
+      if (!s) {
+        notifyDataChanged();
+        Alert.alert('Nothing to retry', 'This message is no longer kept. You can add it by hand instead.');
+        return;
+      }
       setResult(s);
       notifyDataChanged();
       if (s.errors) Alert.alert('Still failing', 'This message could not be added. You can add it by hand instead.');
@@ -163,12 +173,7 @@ export default function Inbox() {
               <View style={{ flexDirection: 'row', gap: t.spacing.s2 }}>
                 <View style={{ flex: 1 }}>
                   {m.text ? (
-                    <Button
-                      label="Try again"
-                      kind="secondary"
-                      loading={busy}
-                      onPress={() => void retry(m.text ?? '', m.receivedAt)}
-                    />
+                    <Button label="Try again" kind="secondary" loading={busy} onPress={() => void retry(m.id)} />
                   ) : (
                     <Button label="Add by hand" kind="secondary" onPress={() => router.push('/txn/new')} />
                   )}

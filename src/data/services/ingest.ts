@@ -3,7 +3,7 @@
  * pending account, merchant upsert, categorise, insert or merge, transfer/refund links, balance, inbox log.
  * Errors on one message never stop the batch: it is logged as status "error" with a redacted reason.
  */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { AUTO_CONFIDENCE, categorise } from '../../core/categorise/categorise';
 import { EMI_CATEGORY_ID, INCOME_CATEGORY_ID, PEOPLE_CATEGORY_ID } from '../../core/categorise/defaults';
@@ -11,19 +11,26 @@ import type { BayesModel } from '../../core/categorise/bayes';
 import { addDays, todayIST } from '../../core/dates';
 import { rawHash } from '../../core/hash';
 import { isOtpMessage } from '../../core/ingest/classify';
-import { runPipeline, type AccountDecision, type PipelineInput, type PipelineResult } from '../../core/ingest/pipeline';
+import {
+  runPipeline,
+  type AccountDecision,
+  type PipelineInput,
+  type PipelineResult,
+  type Source,
+} from '../../core/ingest/pipeline';
 import { alignCategoryFor, resolveCategory } from '../../core/quicktag/for-whom';
 import type { CaptureTags } from '../../core/quicktag/tags';
-import { redact } from '../../security/privacy';
-import { transactions } from '../schema';
+import { redact, safeLog } from '../../security/privacy';
+import { inboxMessages, transactions } from '../schema';
 import { listAccounts, createPendingAccount, setBalance } from '../repos/accounts';
 import { listCategories, listRules } from '../repos/categories';
 import { loadBayes } from '../repos/bayes-store';
-import { clearInboxError, inboxHashes, inboxTxnIdForHash, logInbox } from '../repos/inbox';
+import { clearInboxError, inboxHashes, inboxTxnIdForHash, logInbox, readInboxTags } from '../repos/inbox';
 import { findOrCreateMerchant } from '../repos/merchants';
-import { getTxn, insertTxn, recentLedger, txnHashes, updateTxn } from '../repos/transactions';
+import { getTxn, insertTxn, recentLedger, syncRefundsForWhom, txnHashes, updateTxn } from '../repos/transactions';
 import { withTransaction } from '../tx';
 import type { RepoCtx } from '../types';
+import { rememberCategoryChoice } from './quick-tag';
 
 export type IngestStatus = PipelineResult['status'] | 'merged' | 'error';
 
@@ -31,6 +38,8 @@ export interface IngestOutcome {
   status: IngestStatus;
   txnId?: string;
   needsReview?: boolean;
+  /** Shortcut answers came with this message but there was no entry to put them on. */
+  tagsUnattached?: boolean;
   notes: string[];
 }
 
@@ -44,6 +53,8 @@ export interface IngestSummary {
   errors: number;
   /** Failed messages that could not even be kept for a retry (the caller must not drop them). */
   unsaved: number;
+  /** Shortcut answers that arrived for a message with no entry to attach them to (nothing was tagged). */
+  tagsUnattached: number;
   outcomes: IngestOutcome[];
   newTxnIds: string[];
 }
@@ -65,28 +76,97 @@ async function resolveAccountId(ctx: RepoCtx, d: AccountDecision): Promise<strin
   return null;
 }
 
+export const TAG_NOTES = {
+  tagged: 'Tagged from the Shortcut',
+  unattached: 'Shortcut answers had no entry to attach to',
+  alreadyTagged: 'Already tagged: later Shortcut answers are not used',
+  notSaved: "Shortcut answers couldn't be saved; Kharcha will ask about this payment instead",
+  unmatched: (name: string) =>
+    `No category called "${name}", so the category was left as it was and Kharcha will ask about it`,
+} as const;
+
+type TagResult = { status: 'applied' | 'already_tagged' | 'missing'; notes: string[] };
+
 /**
- * Applies what the user picked in the Shortcut to an entry that is already stored (the Shortcut can send the
- * same SMS a second time with the answers, so a slow answer never holds up the capture). Only the first
- * answer counts: once an entry is tagged, later answers are ignored. Category and "for whom" only apply to
- * money spent; a note never replaces one already there. Returns true when something changed.
+ * Runs `fn` inside a savepoint of the open transaction. If it throws, only its own changes are undone and
+ * null comes back: the Shortcut's answers are extra, so they must never cost the payment itself.
+ * (withTransaction is not re-entrant, so this uses a plain SQLite savepoint.)
  */
-async function applyTagsToExisting(ctx: RepoCtx, txnId: string, tags: CaptureTags): Promise<boolean> {
+async function inSavepoint<T>(ctx: RepoCtx, fn: () => Promise<T>): Promise<T | null> {
+  await ctx.db.run(sql`SAVEPOINT shortcut_tags`);
+  try {
+    const out = await fn();
+    await ctx.db.run(sql`RELEASE shortcut_tags`);
+    return out;
+  } catch (e) {
+    safeLog('shortcut answers not applied', String(e));
+    await ctx.db.run(sql`ROLLBACK TO shortcut_tags`);
+    await ctx.db.run(sql`RELEASE shortcut_tags`);
+    return null;
+  }
+}
+
+/**
+ * Applies what the user picked in the Shortcut to a stored entry: right after it is captured (`fresh`), or
+ * later when the Shortcut sends the same SMS again with the answers (so a slow answer never holds up the
+ * capture). Only the first answer counts: once an entry is tagged, later answers are ignored; an entry
+ * that was only skipped on the sheet still takes them. Category and "for whom" only apply to money spent;
+ * a note never replaces one already there.
+ *
+ * A chosen category works like choosing it on the Quick tag sheet: it is confirmed, teaches the category
+ * model and becomes the payee's usual category. A category name that matches none of the user's categories
+ * is not dropped silently: the entry is left untagged so the sheet asks, and a note says what was sent.
+ */
+async function applyTags(
+  ctx: RepoCtx,
+  txnId: string,
+  tags: CaptureTags,
+  fresh?: { otherReview: boolean },
+): Promise<TagResult> {
   const t = await getTxn(ctx, txnId);
-  if (!t || t.deletedAt || t.taggedAt) return false;
+  if (!t || t.deletedAt) return { status: 'missing', notes: [] };
+  if (t.taggedAt) return { status: 'already_tagged', notes: [TAG_NOTES.alreadyTagged] };
   const spent = t.direction === 'debit' && t.kind === 'expense';
   const cats = spent && (tags.category || tags.forWhom) ? await listCategories(ctx.db, { includeHidden: true }) : [];
   const picked = spent ? resolveCategory(tags.category, tags.forWhom, cats) : null;
+  const unmatched = spent && tags.category && !picked ? tags.category : null;
   const aligned = spent
     ? alignCategoryFor(picked ?? t.categoryId, tags.forWhom, cats)
     : { categoryId: t.categoryId, forWhom: null };
+  const changed = aligned.categoryId !== t.categoryId && aligned.categoryId != null;
+  const chosen = changed || picked != null;
+  // Just captured: the payment may still need a look for other reasons (new account, possible duplicate),
+  // so only the category's own doubt is cleared. Tagged later: same as answering the Quick tag sheet.
+  const review = fresh ? (fresh.otherReview ? ('needs_review' as const) : ('auto' as const)) : ('confirmed' as const);
   await updateTxn(ctx, txnId, {
-    ...(aligned.categoryId !== t.categoryId ? { categoryId: aligned.categoryId, confidence: 100 } : {}),
+    ...(changed ? { categoryId: aligned.categoryId } : {}),
+    ...(chosen ? { confidence: 100, reviewStatus: review } : {}),
     ...(spent && aligned.forWhom ? { forWhom: aligned.forWhom } : {}),
     ...(tags.note && !t.note ? { note: tags.note } : {}),
-    taggedAt: new Date().toISOString(),
+    // A category that matched nothing stays open, so the Quick tag sheet still asks about it.
+    ...(unmatched ? {} : { taggedAt: new Date().toISOString() }),
   });
-  return true;
+  if (changed) {
+    const after = await getTxn(ctx, txnId);
+    if (after) await rememberCategoryChoice(ctx, t, after);
+  }
+  if (spent && aligned.forWhom) await syncRefundsForWhom(ctx, txnId, aligned.forWhom);
+  return { status: 'applied', notes: unmatched ? [TAG_NOTES.unmatched(unmatched)] : [] };
+}
+
+/** applyTags inside a savepoint: a failure leaves the entry untagged (the sheet asks later) and says so. */
+async function applyTagsSafely(
+  ctx: RepoCtx,
+  txnId: string,
+  tags: CaptureTags,
+  fresh?: { otherReview: boolean },
+): Promise<TagResult> {
+  return (
+    (await inSavepoint(ctx, () => applyTags(ctx, txnId, tags, fresh))) ?? {
+      status: 'applied',
+      notes: [TAG_NOTES.notSaved],
+    }
+  );
 }
 
 async function existingTxnForHash(ctx: RepoCtx, hash: string): Promise<string | null> {
@@ -118,8 +198,11 @@ async function applyOne(
       // The same SMS again, this time carrying the Shortcut's answers: tag the entry it already made.
       if (input.tags) {
         const id = await existingTxnForHash(ctx, r.rawHash);
-        if (id && (await applyTagsToExisting(ctx, id, input.tags)))
-          return { status: 'duplicate', txnId: id, notes: ['Tagged from the Shortcut'] };
+        const res = id ? await applyTagsSafely(ctx, id, input.tags) : null;
+        if (!id || !res || res.status === 'missing')
+          return { status: 'duplicate', tagsUnattached: true, notes: [TAG_NOTES.unattached] };
+        if (res.status === 'already_tagged') return { status: 'duplicate', txnId: id, notes: res.notes };
+        return { status: 'duplicate', txnId: id, notes: res.notes.length ? res.notes : [TAG_NOTES.tagged] };
       }
       return { status: 'duplicate', notes: [] };
     }
@@ -177,14 +260,15 @@ async function applyOne(
         merchantRaw: existing.merchantRaw ?? d.merchantRaw,
       });
       if (r.balance && accountId) await setBalance(ctx, accountId, r.balance.paise, r.balance.at);
-      if (input.tags) await applyTagsToExisting(ctx, existing.id, input.tags);
+      const tagNotes = input.tags ? (await applyTagsSafely(ctx, existing.id, input.tags)).notes : [];
       await logInbox(ctx, { ...base, status: 'parsed', reason: 'merged', txnId: existing.id });
-      return { status: 'merged', txnId: existing.id, notes: ['Merged with an entry you already had'] };
+      return { status: 'merged', txnId: existing.id, notes: ['Merged with an entry you already had', ...tagNotes] };
     }
   }
 
   let categoryId: string | null;
   let confidence: number;
+  let refundForWhom: CaptureTags['forWhom'] = null;
   if (d.kind === 'income') {
     categoryId = INCOME_CATEGORY_ID;
     confidence = r.salaryLike ? 90 : 70;
@@ -194,6 +278,8 @@ async function applyOne(
   } else if (d.kind === 'refund' && r.refundOfId) {
     const orig = await getTxn(ctx, r.refundOfId);
     categoryId = orig?.categoryId ?? null;
+    // The refund comes off the person the payment was for (insights by "for whom").
+    refundForWhom = orig?.forWhom ?? null;
     confidence = 90;
   } else {
     const rules = await listRules(ctx.db);
@@ -217,25 +303,13 @@ async function applyOne(
     }
   }
 
-  // What the user picked in the Shortcut beats the automatic guess (money spent only).
-  const tags = input.tags ?? null;
-  let forWhom: CaptureTags['forWhom'] = null;
-  if (tags && d.kind === 'expense' && d.direction === 'debit' && (tags.category || tags.forWhom)) {
-    const cats = await listCategories(ctx.db, { includeHidden: true });
-    const picked = resolveCategory(tags.category, tags.forWhom, cats);
-    const aligned = alignCategoryFor(picked ?? categoryId, tags.forWhom, cats);
-    if (aligned.categoryId !== categoryId || picked) confidence = 100;
-    categoryId = aligned.categoryId;
-    forWhom = aligned.forWhom;
-  }
-
   const notes = [...r.notes];
-  const needsReview =
-    confidence < AUTO_CONFIDENCE ||
+  const otherReview =
     r.account.kind === 'pending' ||
     r.possibleDuplicateOfId != null ||
     (d.kind === 'refund' && !r.refundOfId) ||
     (newMerchant && d.isPersonGuess === true);
+  const needsReview = confidence < AUTO_CONFIDENCE || otherReview;
 
   const id = await insertTxn(ctx, {
     date: d.date,
@@ -255,9 +329,7 @@ async function applyOne(
     confidence,
     reviewStatus: needsReview ? 'needs_review' : 'auto',
     excludedFromSpend: d.kind === 'transfer' || d.kind === 'card_payment',
-    note: tags?.note ?? null,
-    forWhom,
-    taggedAt: tags ? new Date().toISOString() : null,
+    forWhom: refundForWhom,
   });
 
   if (r.transferWithId) {
@@ -268,6 +340,9 @@ async function applyOne(
   }
   if (r.balance && accountId) await setBalance(ctx, accountId, r.balance.paise, r.balance.at);
   await logInbox(ctx, { ...base, status: 'parsed', txnId: id });
+  // What the user picked in the Shortcut beats the automatic guess. Applied after the payment is stored and
+  // in its own savepoint: if it fails, the payment stays and the Quick tag sheet asks instead.
+  if (input.tags) notes.push(...(await applyTagsSafely(ctx, id, input.tags, { otherReview })).notes);
   for (const hook of afterInsertHooks) await hook(ctx, id);
 
   const after = await getTxn(ctx, id);
@@ -287,6 +362,7 @@ export async function ingestMessages(ctx: RepoCtx, inputs: PipelineInput[]): Pro
     unrecognised: 0,
     errors: 0,
     unsaved: 0,
+    tagsUnattached: 0,
     outcomes: [],
     newTxnIds: [],
   };
@@ -300,12 +376,15 @@ export async function ingestMessages(ctx: RepoCtx, inputs: PipelineInput[]): Pro
         return applyOne(ctx, input, seen, bayes);
       });
     } catch (e) {
-      // Keep the (encrypted) text so the message can be retried from the Inbox. OTPs are never kept.
+      // Keep the (encrypted) text and Shortcut answers so the message can be retried from the Inbox with
+      // everything it came with. OTPs are never kept (nor their answers, which can't be retried without text).
       try {
+        const keep = !isOtpMessage(input.text);
         await logInbox(ctx, {
           receivedAt: input.receivedAt,
           sender: input.sender ?? null,
-          text: isOtpMessage(input.text) ? null : input.text,
+          text: keep ? input.text : null,
+          tags: keep ? (input.tags ?? null) : null,
           rawHash: hash,
           source: input.source,
           status: 'error',
@@ -321,6 +400,7 @@ export async function ingestMessages(ctx: RepoCtx, inputs: PipelineInput[]): Pro
     }
     seen.add(rawHash(input.text));
     s.outcomes.push(o);
+    if (o.tagsUnattached) s.tagsUnattached++;
     if (o.status === 'transaction') {
       s.added++;
       if (o.txnId) s.newTxnIds.push(o.txnId);
@@ -331,4 +411,20 @@ export async function ingestMessages(ctx: RepoCtx, inputs: PipelineInput[]): Pro
     else s.ignored++;
   }
   return s;
+}
+
+const RETRY_SOURCES: readonly Source[] = ['sms', 'notification', 'paste', 'file'];
+
+/**
+ * Tries a failed Inbox message again with everything it first came with: its text, sender, time, source
+ * (so a relayed SMS is still a capture the Quick tag sheet asks about) and the Shortcut's answers.
+ * Returns null when the message is gone or its text was not kept.
+ */
+export async function retryInboxMessage(ctx: RepoCtx, inboxId: string): Promise<IngestSummary | null> {
+  const row = await ctx.db.select().from(inboxMessages).where(eq(inboxMessages.id, inboxId)).get();
+  if (!row || row.status !== 'error' || !row.textEnc) return null;
+  const { text, tags } = readInboxTags(ctx, row);
+  if (!text) return null;
+  const source = (RETRY_SOURCES as readonly string[]).includes(row.source) ? (row.source as Source) : 'paste';
+  return ingestMessages(ctx, [{ text, sender: row.sender, receivedAt: row.receivedAt, source, tags }]);
 }

@@ -1,51 +1,157 @@
 # Kharcha progress
 
-Built by Claude from `CLAUDE.md`. Each phase ends with `npm run check` green, a commit and a tag.
+Built by Claude from `CLAUDE.md`. Each milestone ends with `npm run check` green, an iOS smoke build, a commit and a tag.
 
-## Status
+## 1. Status
 
 | Phase | Status | Tag |
 |---|---|---|
 | 0 Scaffold | Done | v0.0.0 |
-| 1 Ledger + auto-capture | In progress | |
-| 2 EMIs & bills | Not started | |
-| 3 Smart categories | Not started | |
-| 4 Polish & insights | Not started | |
-| 5 Native build | Optional, needs paid Apple account | |
+| 1 Ledger + auto-capture | Done | v0.1.0 |
+| 2 EMIs & bills | Done | v0.2.0 |
+| 3 Smart categories | Done | v0.3.0 |
+| 4 Polish & insights | Done | v0.4.0 |
+| Review fixes | Done | v0.4.1 |
+| Intelligence dashboard + quick tag | Done | v0.5.0 |
+| 5 Native build | Optional, needs the paid Apple Developer account | |
 | 6 Release prep | Not started | |
 
-## Phase 0: what was built
+**Where the code is.** The repo is local only for now: creating it on GitHub was refused from here. A full copy with history and tags is in the project's files at `/mnt/project-files/expense-tracker/kharcha/`.
 
-- Expo SDK 58 app (Expo Router, TypeScript strict, React Compiler, typed routes), portrait, bundle id `in.chandan.kharcha`.
-- Native tabs: Home, Activity, EMIs, Insights, More. Theme tokens (dark/light, system default, switch in More), components (Text, Screen, Card, Amount, Button, ListRow, Banner, SectionHeader, EmptyState).
-- Drizzle schema for every table in CLAUDE.md §6, generated migration, migrations run at start, idempotent seed (19 categories, system rules, Cash wallet).
-- Security: Keychain keys (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`), field encryption (AES-256-GCM + AAD + blind index), app lock gate with relock timeout and app-switcher blur, privacy mode, redacting logger.
-- ESLint rules: no network APIs outside `src/relay` and `src/net`; `src/core` may not import React/Expo.
-- `relay/`: Cloudflare Worker + D1 with pair/ingest/pull/ack/health, OTP drop, limits, rate limits, TTL purge, 15 tests + shared ECIES vectors checked by both the Worker and the app.
-- App-side relay crypto, pairing and pull/ack client with tests (Phase 1 work started early).
+## 2. Needs you
 
-## Checks run
+1. **GitHub repo.** Either
+   - create an empty **private** repo named `kharcha` under `chandan12ar` (no README, no .gitignore, no licence), or
+   - connect GitHub for Claude at https://claude.ai/connect-github and install the Claude GitHub App at https://github.com/apps/claude/installations/select_target
+
+   and then we push. Or push it yourself from the copied folder (PowerShell, after creating the empty repo):
+   ```powershell
+   cd kharcha
+   git remote add origin https://github.com/chandan12ar/kharcha.git
+   git push -u origin main --tags
+   ```
+
+2. **Deploy the relay** (free Cloudflare account, no card). From the repo folder:
+   ```powershell
+   cd relay
+   npm install --legacy-peer-deps
+   npx wrangler login
+   npx wrangler d1 create kharcha-relay
+   # paste the printed database_id into relay/wrangler.toml (replace the 0000... placeholder)
+   npx wrangler d1 migrations apply kharcha-relay --remote
+   npx wrangler secret put PAIRING_SECRET
+   npx wrangler deploy
+   ```
+   - `secret put` asks for the pairing secret: any long random string. Make one in PowerShell:
+     ```powershell
+     $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+     ```
+     (or `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`). Keep it in your password manager.
+   - `deploy` prints `https://kharcha-relay.<you>.workers.dev`. Note it: you paste it, with the secret, into Kharcha → More → Auto-capture → Pair.
+   - `npm run db:migrate:remote` is the same as the migrations line.
+   - Your Cloudflare account is connected to Claude as a connector, so the D1 database could be created for you from there if you ask. Nothing has been created on your account.
+   - If you deployed before quick tag, run `npx wrangler deploy` again so the extra fields (category, for whom, note) are kept.
+
+3. **Run the app in Expo Go.** Install Expo Go from the App Store, then in the repo folder:
+   ```powershell
+   npm install
+   npx expo login          # free Expo account, once
+   npx expo start --tunnel
+   ```
+   Scan the QR with the iPhone Camera app. If PowerShell blocks `npx`, run once `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+4. **Build the iPhone Shortcut** (the in-app guide under More → Auto-capture has Copy buttons for every value):
+   - [ ] New shortcut "Kharcha Capture", Show in Share Sheet on, accepts Text.
+   - [ ] Match Text with the OTP pattern; If it matches → Stop This Shortcut (OTPs never leave the phone).
+   - [ ] Get Contents of URL: POST to `<worker>/v1/ingest`, JSON body `text` = Shortcut Input, `ts` = Current Date; headers Authorization = your token (starts with Bearer), Content-Type = application/json.
+   - [ ] Optional: second Match Text with the EMI pattern → Show Notification "EMI-type debit seen".
+   - [ ] 3 automations (Message contains "debited", "credited", "Rs") → Run Immediately, Notify When Run off → Run "Kharcha Capture". First run: Always Allow the relay address.
+   - Quick tag (optional, add at the end of the same shortcut):
+     - [ ] A. If Shortcut Input contains "credited" → Stop This Shortcut (money in is not asked about).
+     - [ ] B. Choose from Menu "What was it?": Food, Daily Essentials, Travel, Fuel, Shopping, Bills, Health, Other, Skip. A Text action with the same word under each, Stop under Skip; then Set Variable Category = Menu Result.
+     - [ ] C. Choose from Menu "For whom?": Self, Family, Friends, Other, Skip; same pattern; Set Variable ForWhom.
+     - [ ] D. Ask for Input "Note (optional)" (Text, empty is fine); Set Variable Note.
+     - [ ] E. Second Get Contents of URL: same address and headers, body `text`, `ts`, `category`, `forWhom`, `note`.
+   - iOS may not show the menus straight away: if a notification says the automation is running, tap it.
+   - Test it: from another phone text yourself "Rs.1 debited test", then tap Check now in the app. A ₹1 entry lands in review; delete it after.
+
+5. **Old data.** In the old manual app export the v15 backup JSON, then in Kharcha: More → Data and privacy → Import old data. It shows counts before anything is written.
+
+6. **Real SMS samples.** Send 3–5 real bank SMS (Union Bank, ICICI, others) with account numbers, references and names masked (e.g. `A/c XX1234` → `A/c XXXX`), so the parsers can be checked against real wording.
+
+7. **Phone settings.** Allow notifications when Kharcha asks. Set an iPhone passcode: the app lock relies on it.
+
+## 3. What's built
+
+- **Auto-capture & parsing.** Bank SMS reach the app through your own relay, encrypted to the phone's key and deleted after pickup. Classifier (spend, income, refund, balance-only, promo, OTP), 7 bank profiles, 148+ synthetic fixtures, dedupe, transfers, refunds. Paste or import a text file in Inbox when offline.
+- **Ledger.** Accounts, manual add/edit/split/undo, Activity with search, review queue, capture health card.
+- **EMIs, bills & subscriptions.** Obligations, schedule, debit matching, double-debit and missed alerts, money to keep per account, new-obligation suggestions, payoff, local notifications, weekly review.
+- **Smart categories.** Rules → merchant memory → on-device Bayes learner, bulk re-categorise, merchant nicknames, person vs shop.
+- **Money.** Budget with safe-to-spend and surplus-only rollover, category limits, payday, lent/borrowed with part payments and overdue, savings goals.
+- **Intelligence tab.**
+  - *Plan & advice:* "money for the month" waterfall (EMIs, bills, subscriptions, SIPs, savings goal, everyday spending, 5% cushion = free money), "you can pay back ₹X this month", repayment planner (Share it out / Smallest first, ₹100 steps, 3/6/12-month scenarios), rule-based advice with the numbers behind each tip, everyday money left.
+  - *Breakdown:* the old Insights (earned/spent/kept, 6-month trend, categories, top places, people, weekday, subscriptions, for whom).
+- **Quick tag.** For whom (Self, Family, Friends, Other) + note + category. Answered in the Shortcut right after paying, or in a sheet when the app opens (payments captured in the last 72 hours); an Activity tab badge counts untagged payments.
+- **Backup/restore.** Encrypted file (scrypt + XChaCha20-Poly1305), checked before any data is touched; weekly backup nudge.
+- **CSV exports.** Transactions and the monthly plan, formula-safe, ready for Google Sheets.
+- **Privacy & security.** Field encryption (AES-256-GCM) with Keychain keys, app lock, app-switcher blur, hide amounts, redacting logger, network only from `src/relay` and `src/net` (lint rule), delete all data.
+
+## 4. Checks run
 
 | Check | Result |
 |---|---|
-| `npm run check` (tsc, ESLint, fixtures:check, Jest core + UI) | green |
-| `relay`: `npm test` (Vitest in workerd via `@cloudflare/vitest-plugin`), `tsc` | green |
+| `npm run check` after Phase 3 | 317 passed |
+| `npm run check` after Phase 4 | 38 suites, 349 passed, 1 skipped |
+| `npm run check` after review fixes | 39 suites, 359 passed |
+| `npm run check` after intelligence | 41 suites, 375 passed |
+| `npm run check` after quick tag | 46 suites, 417 passed, 1 skipped |
+| `npm run check` after second-round fixes (v0.5.0) | 48 suites, 463 passed, 1 skipped; relay vitest 22/22; iOS export OK (5.9 MB) |
+| Relay `npm test` (Vitest in workerd) | 19/19 |
+| iOS `expo export` smoke build | OK after each milestone (~5.8 MB bundle) |
 
-## Deviations
+**Reviews.**
+- v0.4.0: three read-only reviewers (code review, silent-failure review, design + WCAG 2.1 AA review): 43 findings, fixed in v0.4.1.
+- Second-round review (v0.5.0): code review, silent-failure review and design + WCAG 2.1 AA review of the Intelligence and quick tag work, 37 findings in all (some overlapping). All fixed by two builders working in parallel, one on screens and one on data/relay. Main fixes: Shortcut answers can never fail a payment, skipped entries still take late answers, part months no longer lower "usual" spending, hand-marked bills aren't counted twice, no amounts leak in privacy mode or VoiceOver, the hero shows saved / overspending / owed at a glance, and the quick tag sheet has a fixed Save/Skip footer.
+
+**How we worked** (the "Superpowers" plugin is not installed here, so the same discipline by hand): plan first, tests first, code review, smoke builds, design/accessibility review.
+
+## 5. Deviations from CLAUDE.md
 
 - Routes are in `src/app/` (SDK 58 template default) instead of `app/`.
-- Contrast fixes so every text token passes WCAG AA 4.5:1: dark `text3` #8E8E93, light `success` #1B7A33, new `primaryFill` token for filled buttons (white on #6B5BFF dark / #5E4BFF light). Light `text2` is a solid colour, not 60% opacity.
-- ULID is a small in-house monotonic implementation (`src/core/ids.ts`) on top of `expo-crypto` random bytes, instead of the `ulid` package.
-- Relay tests use `@cloudflare/vitest-plugin` (`cloudflareTest`) because `@cloudflare/vitest-pool-workers` is deprecated for Vitest 4.
-- Relay `npm install` needs `--legacy-peer-deps` (npm peer-resolution bug with wrangler + vitest 4).
-- Packages were installed with `EXPO_OFFLINE=1 npx expo install` in the build sandbox; versions match SDK 58.
-- Schema extras beyond §6: `accounts.pending`, `transactions.merchantRaw` (encrypted), `legacyId` on transactions/lends/goals, `inbox_messages.source`, `merchants.keyIndex` (blind index for lookups).
+- Contrast fixes so every text token passes WCAG AA 4.5:1 (dark `text3` #8E8E93, light `success` #1B7A33, `primaryFill` token for filled buttons, solid light `text2`).
+- ULID is a small in-house monotonic implementation (`src/core/ids.ts`) instead of the `ulid` package.
+- Relay tests use `@cloudflare/vitest-plugin`; relay `npm install` needs `--legacy-peer-deps`.
+- Packages installed with `EXPO_OFFLINE=1 npx expo install` in the build sandbox; versions match SDK 58.
+- Schema extras: `accounts.pending`, encrypted `transactions.merchantRaw`, `legacyId` on transactions/lends/goals, `inbox_messages.source`, `merchants.keyIndex`.
+- Classifier: balance-only class, Hindi verbs, promo exception, OTP refinement, `nach` payMethod for autopay, extra reference patterns, Bayes used early, `cat_income` category.
+- Review queue uses buttons instead of swipe gestures.
+- Seed rule ids are content-based.
+- Notifications are rebuilt each time the app comes to the foreground.
+- No donut charts: single-hue bars with text values.
+- Backup includes the device keys; inbox and alerts are left out.
+- Home shows a setup checklist instead of onboarding screens, and limit alerts as banners.
+- EMIs are left out of spending by default, with a switch "Count EMIs as spending".
+- Insights tab became Intelligence (Plan & advice + Breakdown).
+- Quick tag answers travel in a second relay POST, so a skipped menu can never lose a payment.
 
-## Known issues
+## 6. Known issues / not verified
 
-- Not yet run on a physical iPhone (needs you, below).
+- [ ] Nothing has run on a real iPhone yet.
+- [ ] v15 import shapes not checked against your real export.
+- [ ] scrypt (backup) speed on the phone unknown.
+- [ ] A write outside a transaction on the single DB connection can join an open transaction (mitigated: multi-write UI actions are wrapped).
+- [ ] Home and weekly totals don't subtract refunds (Intelligence does).
+- [ ] Fab placement under native tabs unverified.
+- [ ] Review quick chips have no undo.
+- [ ] UPI mandate registration SMS not detected.
+- [ ] OTP filter is broad (may drop some harmless messages).
+- [ ] Quick-tag Shortcut second POST and the notification tap untested on device.
 
-## Needs you
+## 7. Connecting Claude later (design, not built)
 
-1. **GitHub repo.** Creating `chandan12ar/kharcha` from here was refused (no GitHub write access for this app). Either create an empty **private** repo named `kharcha` on github.com (no README, no .gitignore), or connect GitHub for Claude, then the code is pushed. Until then the full repo with history is in the shared project folder.
-2. **Run it on your iPhone**: Install Expo Go, then on your laptop `npm install`, `npx expo login`, `npx expo start --tunnel`, scan the QR.
+- **Opt-in only, off by default.** A switch "Send monthly summary to Claude" in settings.
+- **What leaves the phone:** redacted aggregates only: category totals and plan figures. No names, no account numbers, no raw SMS.
+- **Key:** your own Anthropic API key, stored in the Keychain. Network calls only from `src/net/` (the lint rule already enforces this).
+- **What comes back:** advice text, or a spreadsheet layout for the month.
+- **Today, without it:** export transactions as CSV (More → Data and privacy) and the plan from the Intelligence tab (Export plan), open them in Google Sheets or give them to Claude yourself.
+- CLAUDE.md Phase 6 already lists opt-in cloud AI, so this fits the plan.

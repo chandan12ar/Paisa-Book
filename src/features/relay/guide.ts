@@ -67,8 +67,11 @@ export function quickTagSteps(
 ): { title: string; detail: string; copy?: { label: string; value: string } }[] {
   return [
     {
-      title: 'Add "If" → Shortcut Input contains credited',
-      detail: 'Inside it add "Stop This Shortcut". Then End If. Money coming in is not asked about.',
+      // Not "contains credited → stop": many debit SMS also say who was credited ("…debited for Rs 450;
+      // SWIGGY credited."), so that check would stop the questions for ordinary payments.
+      title: 'Add "If" → Any of: Shortcut Input contains debited / spent / sent',
+      detail:
+        'Tap the condition and choose "Any of the following are true", then add three: contains debited, contains spent, contains sent. Leave the If part empty. Under Otherwise add "Stop This Shortcut". Then End If. This asks only about money going out, even when the SMS also names who was credited.',
     },
     {
       title: 'Add "Choose from Menu": What was it?',

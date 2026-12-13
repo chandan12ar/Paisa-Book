@@ -84,8 +84,24 @@ function chandanExample(over: Partial<PlanInput> = {}): PlanInput {
       tx({ date: '2026-12-06', amount: R(2400) }),
     ],
     dues: [
-      { obligationId: 'o1', name: 'Bike loan', type: 'emi', dueDate: '2026-12-05', amount: R(5000), paid: true },
-      { obligationId: 'o2', name: 'Phone EMI', type: 'emi', dueDate: '2026-12-20', amount: R(3000), paid: false },
+      {
+        obligationId: 'o1',
+        name: 'Bike loan',
+        type: 'emi',
+        dueDate: '2026-12-05',
+        amount: R(5000),
+        paid: true,
+        hasPaidTxn: true,
+      },
+      {
+        obligationId: 'o2',
+        name: 'Phone EMI',
+        type: 'emi',
+        dueDate: '2026-12-20',
+        amount: R(3000),
+        paid: false,
+        hasPaidTxn: false,
+      },
       {
         obligationId: 'o3',
         name: 'Claude Pro',
@@ -93,6 +109,7 @@ function chandanExample(over: Partial<PlanInput> = {}): PlanInput {
         dueDate: '2026-12-15',
         amount: R(2000),
         paid: false,
+        hasPaidTxn: false,
       },
       {
         obligationId: 'o4',
@@ -101,8 +118,17 @@ function chandanExample(over: Partial<PlanInput> = {}): PlanInput {
         dueDate: '2026-12-18',
         amount: R(9000),
         paid: false,
+        hasPaidTxn: false,
       },
-      { obligationId: 'o1', name: 'Bike loan', type: 'emi', dueDate: '2027-01-05', amount: R(5000), paid: false },
+      {
+        obligationId: 'o1',
+        name: 'Bike loan',
+        type: 'emi',
+        dueDate: '2027-01-05',
+        amount: R(5000),
+        paid: false,
+        hasPaidTxn: false,
+      },
     ],
     borrowed: [
       debt({ id: 'ravi', person: 'Ravi', remaining: R(25000) }),
@@ -296,6 +322,103 @@ describe('intelligence: month plan', () => {
     expect(csv).toContain('2026-12,Repay,Ravi,3400,owed 25000\r\n');
     expect(csv).toContain('2026-12,Commitments,Subscription: Claude Pro,2000,due 2026-12-15');
     expect(csv).toContain('2026-12,This month,Kept,-7400,');
+  });
+});
+
+describe('intelligence: review fixes', () => {
+  it('leaves a part month out of "usual" (tracking started mid-month)', () => {
+    // Tracking started on 18 September: September is a part month, so only October and November count.
+    const input = chandanExample();
+    input.txns = input.txns.map((t) => (t.date.startsWith('2026-09') ? { ...t, date: '2026-09-18' } : t));
+    const p = buildPlan(input);
+    // Counting September would not change this example's average, but a light part month would pull it
+    // down: keep only one 2,000 debit there and "usual" still comes from the two full months.
+    input.txns = input.txns.filter((t) => !t.date.startsWith('2026-09') || t.amount === R(2000));
+    expect(buildPlan(input).everyday).toMatchObject({ usual: R(18000), monthsUsed: 2 });
+    expect(p.everyday).toMatchObject({ usual: R(18000), monthsUsed: 2 });
+  });
+
+  it('counts the first month when tracking started by day 5, and never months before it', () => {
+    const input = chandanExample();
+    input.txns = input.txns.map((t) => (t.date.startsWith('2026-09') ? { ...t, date: '2026-09-05' } : t));
+    expect(buildPlan(input).everyday.monthsUsed).toBe(3);
+    // Tracking started on 20 October: September has nothing and October is a part month.
+    const late = chandanExample();
+    late.txns = late.txns.filter((t) => !t.date.startsWith('2026-09'));
+    late.txns = late.txns.map((t) => (t.date.startsWith('2026-10') ? { ...t, date: '2026-10-20' } : t));
+    expect(buildPlan(late).everyday.monthsUsed).toBe(1);
+    // The whole ledger goes back further than the months loaded: October is then a full month.
+    expect(buildPlan({ ...late, trackingSince: '2026-08-01' }).everyday.monthsUsed).toBe(2);
+  });
+
+  it('a month with only a salary credit is not history', () => {
+    const input = chandanExample();
+    input.txns = input.txns.filter((t) => !t.date.startsWith('2026-11') || t.kind === 'income');
+    const p = buildPlan(input);
+    expect(p.everyday).toMatchObject({ usual: R(18000), monthsUsed: 2 });
+  });
+
+  it('leaves a paid instalment with no matched debit out of the commitment totals', () => {
+    const input = chandanExample();
+    input.dues = input.dues.map((d) => (d.name === 'Bike loan' ? { ...d, hasPaidTxn: false } : d));
+    const p = buildPlan(input);
+    // Bike loan 5,000 was marked paid by hand: its debit is in everyday spending, so it isn't counted twice.
+    expect(p.commitments).toMatchObject({ emis: R(3000), total: R(5000) });
+    expect(p.commitments.lines.find((l) => l.name === 'Bike loan')).toMatchObject({ paid: true, counted: false });
+    expect(p.free).toBe(R(35000 - 5000 - 18000 - 1700));
+    expect(planToCsv(p, [])).toContain('not counted: already in everyday spending');
+    // Unpaid ones always count, whatever hasPaidTxn says.
+    expect(p.commitments.lines.find((l) => l.name === 'Phone EMI')).toMatchObject({ paid: false, counted: true });
+  });
+
+  it('never flags "above your usual ₹0"', () => {
+    const input = chandanExample();
+    // Shopping: nothing in earlier months (usual 0), 1,000 this month, no limit.
+    input.categories = cats.map((c) => (c.id === 'cat_shopping' ? { ...c, monthlyLimit: null } : c));
+    input.txns = [...input.txns, tx({ date: '2026-12-10', amount: R(1000), categoryId: 'cat_shopping' })];
+    const p = buildPlan(input);
+    expect(p.flags.find((f) => f.categoryId === 'cat_shopping')).toBeUndefined();
+  });
+
+  it('only subtracts refunds of everyday payments from everyday spending', () => {
+    const input = chandanExample();
+    const sub = tx({ id: 'sub_dec', date: '2026-12-05', amount: R(2000), categoryId: 'cat_ai_subs', linked: true });
+    input.txns = [
+      ...input.txns,
+      sub,
+      tx({
+        date: '2026-12-07',
+        amount: R(2000),
+        direction: 'credit',
+        kind: 'refund',
+        spend: false,
+        refundOf: 'sub_dec',
+      }),
+      tx({ date: '2026-12-08', amount: R(400), direction: 'credit', kind: 'refund', spend: false, refundOf: null }),
+    ];
+    // 7,400 everyday; the subscription refund doesn't come off it (the subscription was never in it),
+    // the unmatched 400 refund does.
+    expect(buildPlan(input).everyday.soFar).toBe(R(7000));
+  });
+
+  it('keys merchant advice by payee id, so two payees with the same name stay apart', () => {
+    const input = chandanExample();
+    for (const [id, d] of [
+      ['m_a', '12'],
+      ['m_b', '13'],
+    ] as const) {
+      input.txns = [
+        ...input.txns,
+        tx({ date: `2026-11-${d}`, amount: R(1000), merchantId: id, merchantName: 'Cafe' }),
+        tx({ date: `2026-12-${d}`, amount: R(3000), merchantId: id, merchantName: 'Cafe' }),
+      ];
+    }
+    const p = buildPlan(input);
+    expect(p.merchantJumps.map((j) => j.merchantId).sort()).toEqual(['m_a', 'm_b']);
+    const ids = buildAdvice(p, fmt)
+      .filter((a) => a.id.startsWith('merchant_'))
+      .map((a) => a.id);
+    expect(ids.sort()).toEqual(['merchant_m_a', 'merchant_m_b']);
   });
 });
 

@@ -1,5 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 
+import { getTxn } from '../../src/data/repos/transactions';
+import { quickTagSuggestion } from '../../src/data/services/quick-tag';
 import { QuickTagSheet } from '../../src/features/quicktag/QuickTagSheet';
 import { useUiStore } from '../../src/state/ui-store';
 
@@ -130,5 +133,73 @@ describe('Quick tag sheet', () => {
     expect(screen.queryByRole('button', { name: /Skip all/ })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  test('Save and Skip sit in a fixed footer; Later closes the sheet', async () => {
+    const onClose = jest.fn();
+    await render(<QuickTagSheet ids={['t1', 't2']} onClose={onClose} />);
+    await screen.findByText('Test Cafe');
+    const footer = within(screen.getByTestId('quicktag-footer'));
+    expect(footer.getByRole('button', { name: 'Save' })).toBeTruthy();
+    expect(footer.getByRole('button', { name: 'Skip' })).toBeTruthy();
+    const later = screen.getByRole('button', { name: 'Later' });
+    expect((later.props.style as { minHeight?: number }).minHeight).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(later);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockSkip).not.toHaveBeenCalled();
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  test('when Skip fails it says so and stays on the payment', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockSkip.mockRejectedValueOnce(new Error('disk'));
+    const onClose = jest.fn();
+    await render(<QuickTagSheet ids={['t1', 't2']} onClose={onClose} />);
+    await screen.findByText('Test Cafe');
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip' }));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith("Skip didn't save", 'It will ask again.'));
+    expect(screen.getByText('Test Cafe')).toBeTruthy();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  test('a payment that fails to load is reported and the next one opens', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest.mocked(getTxn).mockRejectedValueOnce(new Error('disk'));
+    const onClose = jest.fn();
+    await render(<QuickTagSheet ids={['t1', 't2']} onClose={onClose} />);
+    expect(await screen.findByText('Test Cabs')).toBeTruthy();
+    expect(alert).toHaveBeenCalledWith('Could not open this payment', expect.any(String));
+    expect(onClose).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  test('picks Self when nothing is remembered for the payee', async () => {
+    jest
+      .mocked(quickTagSuggestion)
+      .mockResolvedValueOnce({ categoryId: 'cat_travel', forWhom: null, fromMemory: false });
+    await render(<QuickTagSheet ids={['t1']} onClose={jest.fn()} />);
+    await screen.findByText('Test Cafe');
+    const self = screen.getByRole('button', { name: 'Self' });
+    expect(self.props.accessibilityState).toMatchObject({ selected: true });
+    expect(self.props.accessibilityHint).toBe('Tap again to clear');
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mockSave).toHaveBeenCalledWith({}, 't1', { categoryId: 'cat_travel', forWhom: 'self', note: '' }),
+    );
+  });
+
+  test('announces the next payment to VoiceOver', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    await render(<QuickTagSheet ids={['t1', 't2']} onClose={jest.fn()} />);
+    await screen.findByText('Test Cafe');
+    expect(announce).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('Test Cabs');
+    await waitFor(() => expect(announce).toHaveBeenCalledWith('Payment 2 of 2, Test Cabs, 99 rupees'));
+    announce.mockRestore();
   });
 });

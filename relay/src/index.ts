@@ -12,7 +12,8 @@ export interface Env {
 }
 
 export const LIMITS = {
-  maxBodyBytes: 4096,
+  /** Room for a full SMS plus the Quick tag answers (UTF-8, e.g. Hindi text); each field keeps its own cap. */
+  maxBodyBytes: 8192,
   maxTextChars: 1000,
   maxSenderChars: 64,
   maxCategoryChars: 40,
@@ -154,6 +155,8 @@ async function ingest(req: Request, env: Env): Promise<Response> {
     const v = optionalText(body[key], max);
     if (v) tags[key] = v;
   }
+  // Someone may type a PIN or OTP into the note box: never keep a note that looks like one.
+  if (tags.note && typeof body.note === 'string' && SENSITIVE_RE.test(body.note)) delete tags.note;
   const id = ulid(now);
   const sealed = await seal(
     await importDevicePublicKey(dev.pubkey),

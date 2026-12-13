@@ -1,20 +1,47 @@
 /** Loads everything the Intelligence plan needs from the ledger and hands it to the pure engine. */
+import { isNull, min } from 'drizzle-orm';
+
 import { baseBudget } from '../../core/budget/wallet';
 import { endOfMonth } from '../../core/budget/safe-to-spend';
 import type { ISODate } from '../../core/dates';
 import { addMonths } from '../../core/emi/schedule';
 import { buildPlan, type MonthPlan } from '../../core/intelligence/plan';
 import type { Debt, RepayStrategy } from '../../core/intelligence/repay';
+import { safeLog } from '../../security/privacy';
 import { listCategories } from '../repos/categories';
 import { listBudgets, listGoals, listIncomeSources, listLends } from '../repos/money';
 import { listInstalments, listObligations } from '../repos/obligations';
-import { getJson, setJson, SETTING_KEYS } from '../repos/settings';
+import { getJson, getSetting, setJson, SETTING_KEYS } from '../repos/settings';
 import { countsAsSpend, listTxns } from '../repos/transactions';
+import { transactions } from '../schema';
 import type { RepoCtx } from '../types';
 
+/** A saved value that is there but can't be used (unreadable JSON or the wrong shape): logged, then ignored. */
+async function readSetting<T>(ctx: RepoCtx, key: string, fallback: T, ok: (v: unknown) => boolean): Promise<T> {
+  const raw = await getSetting(ctx.db, key);
+  if (raw == null) return fallback;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch (e) {
+    safeLog(`plan setting ${key} is unreadable, using the default`, String(e));
+    return fallback;
+  }
+  if (!ok(v)) {
+    safeLog(`plan setting ${key} has an unexpected value, using the default`);
+    return fallback;
+  }
+  return v as T;
+}
+
 export async function getPlanMoney(ctx: RepoCtx): Promise<number | null> {
-  const v = await getJson<number | null>(ctx.db, SETTING_KEYS.planMoney, null);
-  return typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
+  // null is what "cleared" saves; anything else must be a positive whole number of paise.
+  return readSetting<number | null>(
+    ctx,
+    SETTING_KEYS.planMoney,
+    null,
+    (v) => v === null || (typeof v === 'number' && Number.isInteger(v) && v > 0),
+  );
 }
 
 export async function setPlanMoney(ctx: RepoCtx, paise: number | null): Promise<void> {
@@ -22,8 +49,17 @@ export async function setPlanMoney(ctx: RepoCtx, paise: number | null): Promise<
 }
 
 export async function getRepayStrategy(ctx: RepoCtx): Promise<RepayStrategy> {
-  const v = await getJson<string>(ctx.db, SETTING_KEYS.repayStrategy, 'share');
-  return v === 'smallest' ? 'smallest' : 'share';
+  return readSetting<RepayStrategy>(ctx, SETTING_KEYS.repayStrategy, 'share', (v) => v === 'share' || v === 'smallest');
+}
+
+/** First day anything was tracked (earliest entry still in the ledger), or null for an empty ledger. */
+async function trackingSince(ctx: RepoCtx): Promise<ISODate | null> {
+  const r = await ctx.db
+    .select({ d: min(transactions.date) })
+    .from(transactions)
+    .where(isNull(transactions.deletedAt))
+    .get();
+  return r?.d ?? null;
 }
 
 export async function setRepayStrategy(ctx: RepoCtx, s: RepayStrategy): Promise<void> {
@@ -32,7 +68,7 @@ export async function setRepayStrategy(ctx: RepoCtx, s: RepayStrategy): Promise<
 
 export async function loadPlan(ctx: RepoCtx, today: ISODate): Promise<MonthPlan> {
   const month = today.slice(0, 7);
-  const [txns, obligations, insts, lends, cats, sources, budgets, goals, savingsGoal, moneyOverride, strategy] =
+  const [txns, obligations, insts, lends, cats, sources, budgets, goals, savingsGoal, moneyOverride, strategy, since] =
     await Promise.all([
       listTxns(ctx, { from: `${addMonths(month, -3)}-01`, to: today }),
       listObligations(ctx),
@@ -45,6 +81,7 @@ export async function loadPlan(ctx: RepoCtx, today: ISODate): Promise<MonthPlan>
       getJson<number>(ctx.db, SETTING_KEYS.monthlySavingsGoal, 0),
       getPlanMoney(ctx),
       getRepayStrategy(ctx),
+      trackingSince(ctx),
     ]);
   const active = new Map(obligations.filter((o) => o.active).map((o) => [o.id, o]));
   const toDebt = (l: (typeof lends)[number]): Debt => ({
@@ -76,6 +113,7 @@ export async function loadPlan(ctx: RepoCtx, today: ISODate): Promise<MonthPlan>
       spend: countsAsSpend(t),
       linked: t.emiInstalmentId != null,
       forWhom: t.forWhom,
+      refundOf: t.kind === 'refund' ? t.linkedTxnId : null,
     })),
     dues: insts
       .filter((i) => active.has(i.obligationId) && i.status !== 'skipped')
@@ -88,6 +126,9 @@ export async function loadPlan(ctx: RepoCtx, today: ISODate): Promise<MonthPlan>
           dueDate: i.dueDate,
           amount: i.amount ?? o.amount,
           paid: i.status === 'paid' || i.status === 'double_debited',
+          // Paid with a matched debit: counted as a commitment. Paid by hand (no matched debit): left out of
+          // the commitment totals, because the debit that paid it is already in everyday spending.
+          hasPaidTxn: i.paidTxnIds.length > 0,
         };
       }),
     borrowed: open.filter((l) => l.direction === 'in').map(toDebt),
@@ -107,5 +148,6 @@ export async function loadPlan(ctx: RepoCtx, today: ISODate): Promise<MonthPlan>
     ),
     savingsGoalLeft: Math.max(0, savingsGoal - saved),
     strategy,
+    trackingSince: since,
   });
 }

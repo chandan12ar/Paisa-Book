@@ -173,6 +173,42 @@ describe('ingest → pull → ack', () => {
     expect(msg).not.toHaveProperty('note');
   });
 
+  it('accepts a full-size SMS with every Quick tag field (body up to 8 KB), still capping each field', async () => {
+    const { kp, ingestToken } = await pairDevice();
+    // Devanagari text is 3 bytes a character: 1,000 characters plus answers is well over the old 4 KB limit.
+    const text = `Rs.640 debited TEST ${'क'.repeat(LIMITS.maxTextChars - 20)}`;
+    const body = JSON.stringify({ text, category: 'Food', forWhom: 'Family', note: 'ध'.repeat(500) });
+    expect(new TextEncoder().encode(body).byteLength).toBeGreaterThan(4096);
+    expect(new TextEncoder().encode(body).byteLength).toBeLessThanOrEqual(LIMITS.maxBodyBytes);
+    expect((await ingest(ingestToken, body)).status).toBe(204);
+    const msg = (await open(kp.privateKey, (await pullItems())[0]!)) as Record<string, unknown>;
+    expect(msg).toMatchObject({ category: 'Food', forWhom: 'Family' });
+    expect(String(msg.note)).toHaveLength(LIMITS.maxNoteChars);
+  });
+
+  it('rejects a body over the limit', async () => {
+    const { ingestToken } = await pairDevice();
+    const body = JSON.stringify({ text: 'Rs.1 debited test', note: 'x'.repeat(LIMITS.maxBodyBytes) });
+    expect((await ingest(ingestToken, body)).status).toBe(400);
+    expect(await pullItems()).toHaveLength(0);
+  });
+
+  it('keeps the payment but drops a note that looks like a PIN or OTP', async () => {
+    const { kp, ingestToken } = await pairDevice();
+    for (const note of ['my PIN is 0000', 'OTP 123456', 'cvv 000']) {
+      expect((await ingest(ingestToken, { text: `Rs.10 debited test ${note.length}`, category: 'Food', note })).status).toBe(204);
+    }
+    const items = await pullItems();
+    expect(items).toHaveLength(3);
+    for (const it of items) {
+      const msg = (await open(kp.privateKey, it)) as Record<string, unknown>;
+      expect(msg).toMatchObject({ category: 'Food' });
+      expect(msg).not.toHaveProperty('note');
+    }
+    const dump = JSON.stringify((await env.DB.prepare('SELECT * FROM msg').all()).results);
+    expect(dump).not.toContain('123456');
+  });
+
   it('pull pages by id cursor in arrival order', async () => {
     const { ingestToken } = await pairDevice();
     for (let i = 0; i < 3; i++) await ingest(ingestToken, { text: `Rs.${i + 1} debited test` });
@@ -206,7 +242,7 @@ describe('ingest → pull → ack', () => {
     expect((await ingest(ingestToken, { text: '' })).status).toBe(400);
     expect((await ingest(ingestToken, { text: 'x'.repeat(LIMITS.maxTextChars + 1) })).status).toBe(400);
     expect((await ingest(ingestToken, 'not json')).status).toBe(400);
-    expect((await ingest(ingestToken, { text: 'a', pad: 'x'.repeat(5000) })).status).toBe(400);
+    expect((await ingest(ingestToken, { text: 'a', pad: 'x'.repeat(LIMITS.maxBodyBytes) })).status).toBe(400);
     expect((await ingest(ingestToken, { nope: 1 })).status).toBe(400);
   });
 
