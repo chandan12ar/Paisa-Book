@@ -234,3 +234,27 @@ Why: the owner found the app text-heavy, not fitting the screen, and deleting an
 - **Public repo clean-up:** fresh installs get neutral names for the place and family categories (ids unchanged, so
   existing installs keep their names and entries; tested in `tests/core/data/category-upgrade.test.ts`). Docs and
   fixtures use neutral sample data. Older commits still hold the earlier text.
+
+## Fixes, gold and purple, reminders, daily saving (v0.10.0, 13 Dec 2026)
+
+- **iPhone freeze fixed:** the web app used the browser's own `alert`/`confirm`/`prompt` for Alert on web. In the
+  iPhone home-screen app those block the page, which stopped tab taps, left the heat map half painted and broke the
+  budget prompt. Alerts and prompts now show an in-app dialog (`src/state/dialog-store.ts`,
+  `src/ui/components/DialogHost.tsx`, installed by `src/ui/install-web-dialogs.ts`): Enter presses the main button,
+  Escape cancels, a prefilled amount is selected so typing replaces it.
+- **Theme:** purple and gold (`src/ui/theme/colors.ts`: `gold`, `goldSoft`, `hero`, `heat` ramp), a gradient hero
+  budget card, coloured tile accents, gold Add button, purple-to-gold heat map, Where it went bars with a gold tick
+  for last month. Fonts: Sora for headings and Inter for text, bundled with the app (`src/ui/theme/fonts.ts`; text
+  uses the system font until they load).
+- **Logo:** an original coin mark (round gold coin, a big "1", rupee sign, leaf sprigs; not a copy of any real coin,
+  no emblem) in `assets/brand/coin.svg` and `coin-plain.svg`. The PNG icons in `public/icons/` and
+  `assets/images/` are rendered from those.
+- **EMI reminders:** a Dashboard card for any EMI or bill that is overdue or due within 7 days: amount, date, days
+  left and the account it debits from (`src/core/habits/reminders.ts`, `src/features/home/DueReminderCard.tsx`).
+- **Daily saving:** "Save a little every day" card with a one-tap "Saved ₹100 today", the last 7 days, streak, best
+  streak, month total and a changeable daily target (`src/core/habits/daily-save.ts`, setting `daily_save`, which
+  backups include).
+- **Browser end-to-end test** (not in the repo, run against the built web app in Chromium at 393 × 852, touch,
+  light and dark, empty and with sample data): every tab twice, scroll each tab to the bottom, budget set, change,
+  bad amount and Escape, daily saving and undo, add an EMI and see the reminder, add an entry, delete it, undo,
+  fast tab switching with the CPU slowed 4×, idle CPU, and a hard fail on any native browser pop-up.

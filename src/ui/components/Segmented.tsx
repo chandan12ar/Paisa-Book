@@ -36,15 +36,21 @@ export function Segmented<T extends string>({ value, options, onChange, accessib
             style={{
               flex: 1,
               minHeight: 44,
+              paddingHorizontal: 6,
+              paddingVertical: 4,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: t.radius.r1 + 2,
-              backgroundColor: on ? t.colors.surface : 'transparent',
+              backgroundColor: on ? t.colors.primarySoft : 'transparent',
               borderWidth: on ? 1 : 0,
-              borderColor: t.colors.fieldBorder,
+              borderColor: on ? t.colors.primary : t.colors.fieldBorder,
             }}
           >
-            <Text variant="subhead" style={{ fontWeight: on ? '600' : '400' }} tone={on ? 'primary' : 'secondary'}>
+            <Text
+              variant="subhead"
+              style={{ fontWeight: on ? '600' : '400', textAlign: 'center' }}
+              tone={on ? 'primary' : 'secondary'}
+            >
               {o.label}
             </Text>
           </Pressable>

@@ -12,8 +12,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Paisa Book" />
     <meta name="format-detection" content="telephone=no" />
-    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0A0A0D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F6F3FC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B0814" media="(prefers-color-scheme: dark)" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
@@ -25,7 +25,7 @@
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
         -webkit-text-size-adjust: 100%;
-        background: #f2f2f7;
+        background: #f6f3fc;
       }
       html,
       body {
@@ -37,7 +37,7 @@
       @media (prefers-color-scheme: dark) {
         html,
         body {
-          background: #0a0a0d;
+          background: #0b0814;
         }
       }
       /* Keep the app clear of the iPhone status bar and notch (viewport-fit=cover). The home indicator inset is
@@ -87,6 +87,14 @@
   </head>
   <body>
     <noscript>Paisa Book needs JavaScript.</noscript>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown while the app starts (React replaces it): the coin on purple. -->
+      <div
+        style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:linear-gradient(135deg,#3b0f80,#6d28d9 55%,#9d2fc2);color:#fff;font:600 17px -apple-system,system-ui,sans-serif"
+      >
+        <img src="/icons/icon-512.png" width="112" height="112" alt="" style="border-radius:26px" />
+        <span>Paisa Book</span>
+      </div>
+    </div>
   </body>
 </html>

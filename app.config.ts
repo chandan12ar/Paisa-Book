@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   scheme: 'paisabook',
   userInterfaceStyle: 'automatic',
   ios: {
-    icon: './assets/expo.icon',
+    icon: './assets/images/icon.png',
     bundleIdentifier: 'in.chandan.paisabook',
     supportsTablet: false,
     infoPlist: {
@@ -33,7 +33,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    ['expo-splash-screen', { backgroundColor: '#000000', image: './assets/images/splash-icon.png', imageWidth: 76 }],
+    ['expo-splash-screen', { backgroundColor: '#3B0F80', image: './assets/images/splash-icon.png', imageWidth: 160 }],
     'expo-sqlite',
     'expo-secure-store',
     ['expo-local-authentication', { faceIDPermission: 'Paisa Book uses Face ID to keep your money data private.' }],

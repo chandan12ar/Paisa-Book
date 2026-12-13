@@ -60,13 +60,15 @@ function PillTabBar({ state, emitter, navigateToTab }: TabBarProps) {
             height: 52,
             borderRadius: 26,
             marginRight: 2,
-            backgroundColor: t.colors.primaryFill,
+            backgroundColor: t.colors.gold,
+            borderWidth: 2,
+            borderColor: t.scheme === 'dark' ? '#FFE08A' : '#F7D27A',
             alignItems: 'center',
             justifyContent: 'center',
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Ionicons name="add" size={30} color="#FFFFFF" />
+          <Ionicons name="add" size={30} color={t.colors.onGold} />
         </Pressable>
         {state.routes.map((route, index) => {
           const meta = TABS[route.name];
@@ -86,7 +88,16 @@ function PillTabBar({ state, emitter, navigateToTab }: TabBarProps) {
               accessibilityState={{ selected: focused }}
               accessibilityLabel={badge ? `${meta.label}, ${badge} to tag` : meta.label}
               testID={`tab-${route.name}`}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 52, gap: 2 }}
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: 52,
+                gap: 2,
+                marginHorizontal: 2,
+                borderRadius: 26,
+                backgroundColor: focused ? t.colors.primarySoft : 'transparent',
+              }}
             >
               <View>
                 <Ionicons name={focused ? meta.active : meta.idle} size={22} color={color} />

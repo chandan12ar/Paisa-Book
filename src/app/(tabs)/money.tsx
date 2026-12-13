@@ -254,18 +254,21 @@ export default function Money() {
       <StatRow>
         <StatTile
           label="You'll get"
+          accent={t.colors.gold}
           value={money(ov.youGet)}
           tone="warning"
           accessibilityLabel={`You'll get ${spoken(ov.youGet)}`}
         />
         <StatTile
           label="You owe"
+          accent={t.colors.primary}
           value={money(ov.youOwe)}
           tone="accent"
           accessibilityLabel={`You owe ${spoken(ov.youOwe)}`}
         />
         <StatTile
           label="Overdue"
+          accent={t.colors.danger}
           value={money(ov.overdue)}
           sub={ov.overdueCount ? `${ov.overdueCount} late` : undefined}
           tone="danger"

@@ -46,4 +46,6 @@ export const SETTING_KEYS = {
   categorySetVersion: 'category_set_version',
   /** Category merges (JSON [from, to][]) still to apply to the learned model; applied when it next loads. */
   categoryMergesPending: 'category_merges_pending',
+  /** The daily saving habit (src/core/habits/daily-save.ts). */
+  dailySave: 'daily_save',
 } as const;

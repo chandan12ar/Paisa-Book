@@ -1,19 +1,17 @@
-/** Puts the browser-dialog stand-ins in place of Alert.alert and Alert.prompt (web app only; see index.web.js). */
+/**
+ * Web app only (see index.web.js): Alert.alert and Alert.prompt open in-app dialogs (DialogHost) instead of
+ * the browser's blocking pop-ups, which can freeze the iPhone home-screen app.
+ */
 import { Alert } from 'react-native';
 
-import { webAlert, webPrompt, type BrowserDialogs, type DialogButton } from './web-dialogs';
+import { alertRequest, promptRequest, useDialogStore, type DialogButton } from '../state/dialog-store';
 
 export function installWebDialogs(): void {
   if (typeof window === 'undefined') return;
-  const d: BrowserDialogs = {
-    alert: (t) => window.alert(t),
-    confirm: (t) => window.confirm(t),
-    prompt: (t, v) => window.prompt(t, v),
-  };
   const A = Alert as unknown as {
     alert: (title: string, message?: string, buttons?: DialogButton[]) => void;
-    prompt: (...args: Parameters<typeof webPrompt> extends [unknown, ...infer R] ? R : never) => void;
+    prompt: (...args: Parameters<typeof promptRequest>) => void;
   };
-  A.alert = (title, message, buttons) => webAlert(d, title, message, buttons);
-  A.prompt = (...args) => webPrompt(d, ...args);
+  A.alert = (title, message, buttons) => useDialogStore.getState().push(alertRequest(title, message, buttons));
+  A.prompt = (...args) => useDialogStore.getState().push(promptRequest(...args));
 }

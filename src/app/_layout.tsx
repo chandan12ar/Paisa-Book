@@ -3,7 +3,8 @@ import { getRandomValues } from 'expo-crypto';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useFonts } from 'expo-font';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -19,8 +20,10 @@ import { AppLifecycle } from '../features/app/AppLifecycle';
 import { AutoUpdate } from '../features/app/AutoUpdate';
 import { QuickTagHost } from '../features/quicktag/QuickTagHost';
 import { registerDataHooks } from '../data/services/hooks';
-import { Text, ToastHost } from '../ui/components';
+import { DialogHost, Text, ToastHost } from '../ui/components';
+import { useFontsStore } from '../state/fonts-ready';
 import { useTheme } from '../ui/theme';
+import { FONT_FILES } from '../ui/theme/fonts';
 import { WebSafeArea } from '../ui/WebSafeArea';
 import { getJson, setJson, SETTING_KEYS } from '../data/repos/settings';
 import type { AppDb } from '../data/types';
@@ -32,6 +35,25 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const t = useTheme();
+  const navTheme = useMemo(() => {
+    const baseTheme = t.scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...baseTheme,
+      colors: {
+        ...baseTheme.colors,
+        primary: t.colors.primary,
+        background: t.colors.bg,
+        card: t.colors.bg,
+        text: t.colors.text,
+        border: t.colors.border,
+        notification: t.colors.gold,
+      },
+    };
+  }, [t]);
+  const [fontsLoaded] = useFonts(FONT_FILES);
+  useEffect(() => {
+    if (fontsLoaded) useFontsStore.getState().setReady(true);
+  }, [fontsLoaded]);
   const { success, error } = useMigrations(db, migrations);
   const [ready, setReady] = useState(false);
   const [startError, setStartError] = useState(false);
@@ -79,7 +101,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <WebSafeArea>
-        <ThemeProvider value={t.scheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={navTheme}>
           <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
           <LockGate enabled={lockEnabled}>
             <Stack screenOptions={{ headerShown: false }}>
@@ -128,6 +150,7 @@ export default function RootLayout() {
             <AutoUpdate />
             <QuickTagHost />
             <ToastHost />
+            <DialogHost />
           </LockGate>
         </ThemeProvider>
       </WebSafeArea>

@@ -15,6 +15,7 @@ export function StatTile({
   onPress,
   accessibilityLabel,
   style,
+  accent,
 }: {
   label: string;
   value: string;
@@ -23,6 +24,8 @@ export function StatTile({
   onPress?: () => void;
   accessibilityLabel?: string;
   style?: ViewStyle;
+  /** A colour stripe along the top of the tile. */
+  accent?: string;
 }) {
   const t = useTheme();
   const body = (
@@ -39,6 +42,7 @@ export function StatTile({
           paddingVertical: t.spacing.s3,
           gap: t.spacing.s1,
         },
+        accent ? { borderTopWidth: 3, borderTopColor: accent } : null,
         style,
       ]}
     >

@@ -25,7 +25,7 @@ export function ChangeBars({
 }) {
   const t = useTheme();
   const privacy = useUiStore((s) => s.privacyMode);
-  const max = rows.reduce((m, r) => Math.max(m, r.now), 0);
+  const max = rows.reduce((m, r) => Math.max(m, r.now, r.prev), 0);
   if (!rows.length) return null;
   return (
     <View
@@ -40,9 +40,12 @@ export function ChangeBars({
     >
       <Eyebrow
         right={
-          <Text variant="caption" tone="tertiary">
-            {`vs ${prevName}`}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ width: 2, height: 10, borderRadius: 1, backgroundColor: t.colors.gold }} />
+            <Text variant="caption" tone="tertiary">
+              {prevName}
+            </Text>
+          </View>
         }
       >
         Where it went
@@ -85,15 +88,30 @@ export function ChangeBars({
                 </Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing.s2 }}>
-                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: t.colors.surface3 }}>
+                <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: t.colors.surface3 }}>
                   <View
                     style={{
                       width: `${max > 0 ? Math.max(3, (r.now / max) * 100) : 0}%`,
-                      height: 6,
-                      borderRadius: 3,
+                      height: 8,
+                      borderRadius: 4,
                       backgroundColor: color,
                     }}
                   />
+                  {r.prev > 0 && max > 0 ? (
+                    // Last month's amount, as a thin gold tick on the same scale.
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: `${Math.min(100, (r.prev / max) * 100)}%`,
+                        top: -3,
+                        width: 2,
+                        height: 14,
+                        marginLeft: -1,
+                        borderRadius: 1,
+                        backgroundColor: t.colors.gold,
+                      }}
+                    />
+                  ) : null}
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', minWidth: 48, justifyContent: 'flex-end' }}>
                   {up || down ? <Icon name={up ? 'arrow-up' : 'arrow-down'} size={11} color={pctColor} /> : null}

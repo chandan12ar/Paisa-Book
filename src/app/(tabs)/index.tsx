@@ -5,17 +5,21 @@ import { Platform, Pressable, RefreshControl, View } from 'react-native';
 import { budgetPace, categoryChanges, defaultGroups, monthInsightCards, type DashTxn } from '../../core/dashboard';
 import { monthLabel, monthOf, todayIST } from '../../core/dates';
 import { addMonths } from '../../core/emi/schedule';
+import { dueReminders } from '../../core/habits/reminders';
 import { dayLabel, timeAgo } from '../../core/format';
 import { formatINR, MASKED_AMOUNT, spokenINR } from '../../core/money';
 import { appCtx } from '../../data/app-ctx';
 import { setBudget } from '../../data/repos/money';
 import { countNeedsReview, countsAsSpend, listTxns, type TxnView } from '../../data/repos/transactions';
+import { loadDailySave } from '../../data/services/daily-save';
 import { homeMoney, monthWallet } from '../../data/services/home';
 import { historyTitle } from '../../features/activity/historyLabels';
 import { BudgetCard } from '../../features/dashboard/BudgetCard';
 import { ChangeBars } from '../../features/dashboard/ChangeBars';
 import { HeatCalendar } from '../../features/dashboard/HeatCalendar';
 import { InsightGrid } from '../../features/dashboard/InsightGrid';
+import { DailySaveCard } from '../../features/home/DailySaveCard';
+import { DueReminderCard } from '../../features/home/DueReminderCard';
 import { HomeSkeleton } from '../../features/home/HomeSkeleton';
 import { PrivacyToggle } from '../../features/home/PrivacyToggle';
 import { RelayPill, type RelayStatus } from '../../features/home/RelayPill';
@@ -70,13 +74,14 @@ export default function Dashboard() {
   // App-wide state: review count, auto-capture health and this month's money (budget, dues, safe to spend).
   const app = useData(
     async (ctx) => {
-      const [review, relay, health, home] = await Promise.all([
+      const [review, relay, health, home, dailySave] = await Promise.all([
         countNeedsReview(ctx),
         loadRelayState(),
         relayHealth(ctx),
         homeMoney(ctx, today),
+        loadDailySave(ctx),
       ]);
-      return { review, relay, health, home };
+      return { review, relay, health, home, dailySave };
     },
     [today],
   );
@@ -205,7 +210,15 @@ export default function Dashboard() {
     : 0;
   const dayDate = day != null ? `${month}-${String(day).padStart(2, '0')}` : null;
   const dayTxns = md && dayDate ? md.txns.filter((x) => x.date === dayDate && !x.deletedAt) : [];
-  const upcoming = a && isCurrent ? upcomingDues(a.home.dueThisMonth, a.home.next7, 3) : [];
+  // Overdue or due within a week: the reminder card at the top. The rest of the month's dues list below it.
+  const reminders = a && isCurrent ? dueReminders([...a.home.dueThisMonth, ...a.home.next7], today, 7) : [];
+  const reminded = new Set(reminders.slice(0, 3).map((r) => r.id));
+  const upcoming =
+    a && isCurrent
+      ? upcomingDues(a.home.dueThisMonth, a.home.next7, 6)
+          .filter((d) => !reminded.has(d.id))
+          .slice(0, 3)
+      : [];
   const sts = a?.home.sts;
 
   return (
@@ -236,6 +249,14 @@ export default function Dashboard() {
             ) : null}
             {relayStatus ? <RelayPill {...relayStatus} onPress={() => router.push('/relay')} /> : null}
 
+            {reminders.length ? (
+              <DueReminderCard
+                items={reminders}
+                accounts={accounts.byId}
+                onOpen={(id) => router.push({ pathname: '/emi/[id]', params: { id } })}
+              />
+            ) : null}
+
             <BudgetCard
               total={md.wallet.total}
               spent={md.wallet.total != null ? md.wallet.spent : md.view.spent}
@@ -251,6 +272,7 @@ export default function Dashboard() {
             <StatRow>
               <StatTile
                 label="Spent"
+                accent={t.colors.primary}
                 value={money(md.view.spent)}
                 sub={
                   md.view.delta
@@ -262,16 +284,20 @@ export default function Dashboard() {
               />
               <StatTile
                 label="Per day"
+                accent={t.colors.gold}
                 value={money(Math.round(md.view.average / 100) * 100)}
                 sub={`${md.view.daysElapsed} days`}
               />
               <StatTile
                 label="Entries"
+                accent={t.colors.series[2]}
                 value={String(md.view.count)}
                 sub={md.view.received > 0 ? `+${money(md.view.received)} in` : undefined}
                 onPress={() => router.push('/activity')}
               />
             </StatRow>
+
+            {isCurrent ? <DailySaveCard data={a.dailySave} /> : null}
 
             {isCurrent && sts?.status === 'ok' ? (
               <Pressable

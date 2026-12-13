@@ -18,3 +18,5 @@ export { Ring } from './Ring';
 export { MonthPicker, MonthSwitcher } from './MonthSwitcher';
 export { Eyebrow } from './Eyebrow';
 export { StatRow, StatTile } from './StatTile';
+export { Gradient } from './Gradient';
+export { DialogHost } from './DialogHost';

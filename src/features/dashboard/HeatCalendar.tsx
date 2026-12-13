@@ -8,11 +8,10 @@ import { Eyebrow, Text } from '../../ui/components';
 import { useTheme } from '../../ui/theme';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const ALPHA: Record<HeatLevel, string> = { 0: '00', 1: '2E', 2: '5C', 3: '9E', 4: 'E6' };
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /**
- * Daily spending as a calendar: each day shaded by how much went out (one hue, light to dark), the amount
+ * Daily spending as a calendar: each day coloured by how much went out (a gold-to-purple ramp), the amount
  * written on busier days, today outlined. Tapping a day selects it; the screen shows that day's entries.
  */
 export function HeatCalendar({
@@ -34,7 +33,8 @@ export function HeatCalendar({
   const privacy = useUiStore((s) => s.privacyMode);
   const weeks = useMemo(() => calendarWeeks(month), [month]);
   const levels = useMemo(() => heatLevels(daily), [daily]);
-  const base = t.colors.primary;
+  const heat = t.colors.heat;
+  const onHeat = t.colors.onHeat;
 
   return (
     <View
@@ -47,7 +47,7 @@ export function HeatCalendar({
         gap: t.spacing.s2,
       }}
     >
-      <Eyebrow right={<Legend base={base} />}>Daily spending</Eyebrow>
+      <Eyebrow right={<Legend />}>Daily spending</Eyebrow>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {WEEKDAYS.map((d, i) => (
           <Text key={i} variant="caption" tone="tertiary" style={{ flex: 1, textAlign: 'center', fontSize: 11 }}>
@@ -64,7 +64,6 @@ export function HeatCalendar({
             const future = todayDay != null && day > todayDay;
             const isToday = todayDay === day;
             const isSel = selected === day;
-            const dark = level >= 3;
             const showAmount = !privacy && level >= 2;
             return (
               <Pressable
@@ -81,9 +80,9 @@ export function HeatCalendar({
                   flex: 1,
                   aspectRatio: 1,
                   borderRadius: 8,
-                  backgroundColor: level > 0 ? `${base}${ALPHA[level]}` : t.colors.surface2,
+                  backgroundColor: heat[level],
                   borderWidth: isSel || isToday ? 2 : 0,
-                  borderColor: isSel ? t.colors.text : base,
+                  borderColor: isSel ? t.colors.text : t.colors.gold,
                   alignItems: 'center',
                   justifyContent: 'center',
                   opacity: future ? 0.4 : 1,
@@ -95,7 +94,7 @@ export function HeatCalendar({
                     fontSize: 11,
                     lineHeight: 13,
                     fontWeight: isToday ? '700' : '500',
-                    color: dark ? '#FFFFFF' : t.colors.text2,
+                    color: onHeat[level],
                   }}
                 >
                   {day}
@@ -109,7 +108,7 @@ export function HeatCalendar({
                       fontSize: 8,
                       lineHeight: 10,
                       fontWeight: '600',
-                      color: dark ? '#FFFFFF' : t.colors.text,
+                      color: onHeat[level],
                       fontVariant: ['tabular-nums'],
                     }}
                   >
@@ -125,13 +124,13 @@ export function HeatCalendar({
   );
 }
 
-function Legend({ base }: { base: string }) {
+function Legend() {
   const t = useTheme();
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
       accessible
-      accessibilityLabel="Lighter is less, darker is more"
+      accessibilityLabel="From less, in gold, to more, in purple"
     >
       <Text variant="caption" tone="tertiary" style={{ fontSize: 10 }}>
         Less
@@ -143,7 +142,7 @@ function Legend({ base }: { base: string }) {
             width: 10,
             height: 10,
             borderRadius: 3,
-            backgroundColor: l ? `${base}${ALPHA[l]}` : t.colors.surface2,
+            backgroundColor: t.colors.heat[l],
           }}
         />
       ))}

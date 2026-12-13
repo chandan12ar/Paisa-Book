@@ -76,6 +76,11 @@ jest.mock('../../src/data/services/home', () => ({
     rollover: false,
   })),
 }));
+jest.mock('../../src/data/services/daily-save', () => ({
+  loadDailySave: jest.fn(async () => ({ target: 100_00, days: { '2026-12-11': 100_00, '2026-12-12': 50_00 } })),
+  saveForDay: jest.fn(async () => undefined),
+  setDailyTarget: jest.fn(async () => undefined),
+}));
 jest.mock('../../src/relay/manager', () => ({
   loadRelayState: jest.fn(async () => ({ paired: true, url: null, ingestToken: null, pairedAt: null })),
   relayHealth: jest.fn(async () => ({ lastSync: null, lastMessage: null, lastError: null })),
@@ -130,8 +135,22 @@ describe('Dashboard, month by month', () => {
     expect(screen.getByLabelText('Food, 1,000 rupees, 0 percent less than November')).toBeTruthy();
     expect(screen.getByLabelText('Travel, 500 rupees, nothing in November')).toBeTruthy();
     expect(screen.getByLabelText(/^Biggest expense, ₹1,000/)).toBeTruthy();
-    expect(screen.getByText('Bike loan')).toBeTruthy();
+    // The EMI due in 7 days is the reminder at the top, with the days left (and not repeated in Coming up).
+    expect(screen.getByText('Pay ₹3,000 for Bike loan')).toBeTruthy();
+    expect(screen.getByText('7 days left')).toBeTruthy();
+    expect(screen.queryByText('Bike loan')).toBeNull();
     expect(screen.queryByTestId('home-skeleton')).toBeNull();
+  });
+
+  test('the daily saving card shows the streak and saves today with one tap', async () => {
+    await render(<Dashboard />);
+    await screen.findByText('Save a little every day');
+    // Saved on the 11th and 12th: a 2-day streak, still open today.
+    expect(screen.getByLabelText('2 day streak')).toBeTruthy();
+    expect(screen.getByText('₹150 this month')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('daily-save-button'));
+    const { saveForDay } = jest.requireMock('../../src/data/services/daily-save') as { saveForDay: jest.Mock };
+    expect(saveForDay).toHaveBeenCalledWith(expect.anything(), '2026-12-13', 100_00, '2026-12-13');
   });
 
   test('tapping a day lists its entries', async () => {
