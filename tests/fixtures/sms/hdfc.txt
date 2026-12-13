@@ -1,0 +1,48 @@
+# sender: AD-HDFCBK
+Sent Rs.120.00 From HDFC Bank A/C *0012 To SWIGGY On 05/12/26 Ref TEST567890 Not You? Call the bank
+# expect: {"class":"debit","amount":12000,"last4":"0012","merchant":"SWIGGY","ref":"TEST567890","date":"2026-12-05","channel":"upi","bank":"hdfc"}
+---
+Money Received - INR 500.00 in HDFC Bank A/c xx0012 on 05-12-26 from VPA ravi@okaxis (UPI TEST123499)
+# expect: {"class":"credit","amount":50000,"last4":"0012","merchant":"ravi@okaxis","vpa":"ravi@okaxis","ref":"TEST123499","channel":"upi"}
+---
+Spent Rs.1299 On HDFC Bank Card 0045 At AMAZON On 2026-12-05:10:21:33
+# expect: {"class":"debit","amount":129900,"card":"0045","merchant":"AMAZON","date":"2026-12-05","time":"10:21","channel":"card"}
+---
+Update! INR 2,340.00 debited from HDFC Bank XX0012 on 05-DEC-26. Info: ACH D- BAJAJ FINANCE LTD-TEST998877. Avl bal:INR 10,000.00
+# expect: {"class":"debit","amount":234000,"last4":"0012","merchant":"BAJAJ FINANCE LTD","ref":"TEST998877","channel":"nach","bal":1000000,"date":"2026-12-05"}
+---
+Rs.499.00 debited from a/c **0012 on 05-12-26 to VPA netflix@hdfcbank(UPI Ref No TEST123401).
+# expect: {"class":"debit","amount":49900,"last4":"0012","merchant":"netflix@hdfcbank","ref":"TEST123401","channel":"upi"}
+---
+HDFC Bank: Rs. 2,000.00 withdrawn at ATM HDFC0001 on 01-12-26 from A/c XX0012. Avl Bal: Rs. 8,000.00
+# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM HDFC0001","channel":"atm","bal":800000}
+---
+Update! INR 65,000.00 deposited in HDFC Bank A/c XX0012 on 01-DEC-26 for NEFT Cr-ACME TECH PVT LTD-SALARY DEC. Avl bal INR 73,000.00
+# expect: {"class":"credit","amount":6500000,"last4":"0012","merchant":"ACME TECH PVT LTD","channel":"neft","bal":7300000}
+---
+OTP is 552910 for txn of INR 4,500.00 at MYNTRA on HDFC Bank card ending 0045. Valid till 10:30. Do not share OTP for security reasons.
+# expect: {"class":"otp"}
+---
+HDFC Bank: Pre-approved loan of Rs 3 lakh is ready for you! Limited period offer. Apply now.
+# expect: {"class":"promo"}
+---
+Payment Reminder: Your HDFC Bank Credit Card XX0045 bill of Rs 8,900.00 is due on 18-Dec-26.
+# expect: {"class":"reminder"}
+---
+Your transaction of Rs.1,050.00 at UBER via HDFC Bank Card XX0045 was declined due to insufficient limit.
+# expect: {"class":"failed"}
+---
+Rs.420.00 credited to HDFC Bank A/c XX0012 on 03-12-26 towards refund for ZOMATO order. UPI TEST661234
+# expect: {"class":"refund","amount":42000,"last4":"0012","merchant":"ZOMATO order","ref":"TEST661234"}
+---
+Rs.85.00 debited from A/c XX0012 on 06-12-26. Info: UPI/P2M/TEST440011/CHAI POINT/Payment. Avl bal: Rs.7,915.00
+# expect: {"class":"debit","amount":8500,"last4":"0012","merchant":"CHAI POINT","ref":"TEST440011","channel":"upi","bal":791500}
+---
+HDFC Bank A/c XX0012 balance as on 06-DEC-26: Rs.7,915.00
+# expect: {"class":"balance","last4":"0012","bal":791500}
+---
+HDFC Bank A/c XX0012 se Rs.150.00 kat gaye 06-12-26 ko. Info: UPI/P2A/TEST909001/RAMU/UPI
+# expect: {"class":"debit","amount":15000,"last4":"0012","merchant":"RAMU","ref":"TEST909001","channel":"upi"}
+---
+Spent Rs.12,450.75 On HDFC Bank Card 0045 At RELIANCE DIGITAL On 2026-12-04:19:02:11
+# expect: {"class":"debit","amount":1245075,"card":"0045","merchant":"RELIANCE DIGITAL","date":"2026-12-04","time":"19:02"}

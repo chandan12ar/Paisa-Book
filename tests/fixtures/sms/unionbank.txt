@@ -1,0 +1,48 @@
+# sender: VM-UNIONB
+A/c *0012 Debited for Rs:250.00 on 05-12-2026 10:21:33 by Mob Bk ref no TEST123456 Avl Bal Rs:12,345.67.If not you, Call the bank -Union Bank of India
+# expect: {"class":"debit","amount":25000,"last4":"0012","merchant":null,"ref":"TEST123456","bal":1234567,"date":"2026-12-05","time":"10:21","channel":"netbanking","bank":"unionbank"}
+---
+Your a/c XXXXX0012 is debited for Rs.499.00 on 05-12-26 and credited to a/c XXXXX0045 (UPI Ref no TEST1234567) -Union Bank of India
+# expect: {"class":"debit","amount":49900,"last4":"0012","merchant":"A/c ••0045","ref":"TEST1234567","date":"2026-12-05","channel":"upi"}
+---
+A/c *0012 Credited for Rs:5,000.00 on 04-12-2026 18:02:11 by RAVI KUMAR ref no TEST555111 Avl Bal Rs:17,345.67 -Union Bank of India
+# expect: {"class":"credit","amount":500000,"last4":"0012","merchant":"RAVI KUMAR","ref":"TEST555111","bal":1734567,"date":"2026-12-04","time":"18:02"}
+---
+A/c *0012 Debited for Rs:1,499.00 on 03-12-2026 07:05:00 by NACH SNAPMINT FINANCIAL ref no TEST880011 Avl Bal Rs:9,846.67 -Union Bank of India
+# expect: {"class":"debit","amount":149900,"last4":"0012","merchant":"NACH SNAPMINT FINANCIAL","ref":"TEST880011","channel":"nach","date":"2026-12-03"}
+---
+Rs.120.00 debited from A/c XX0012 on 05-Dec-26 to VPA swiggy@axisbank (UPI Ref No TEST4455667). Not you? Call the bank -Union Bank of India
+# expect: {"class":"debit","amount":12000,"last4":"0012","merchant":"swiggy@axisbank","vpa":"swiggy@axisbank","ref":"TEST4455667","channel":"upi","date":"2026-12-05"}
+---
+Your A/c XX0012 is credited with Rs.2,000.00 on 05-12-26 by UPI from priya@oksbi (UPI Ref no TEST7788990) -Union Bank of India
+# expect: {"class":"credit","amount":200000,"last4":"0012","merchant":"priya@oksbi","vpa":"priya@oksbi","ref":"TEST7788990","channel":"upi"}
+---
+482913 is your OTP for transaction of Rs.1,200.00 on Union Bank card. Do not share it with anyone.
+# expect: {"class":"otp"}
+---
+Get a pre-approved personal loan up to Rs.5,00,000 from Union Bank of India. Apply now!
+# expect: {"class":"promo"}
+---
+Your loan EMI of Rs.3,200 is due on 10-12-2026. Please keep sufficient balance in A/c *0012. -Union Bank of India
+# expect: {"class":"reminder"}
+---
+Your transaction of Rs.750.00 from A/c *0012 has failed. Amount, if debited, will be reversed. -Union Bank of India
+# expect: {"class":"failed"}
+---
+A/c *0012 Credited for Rs:349.00 on 02-12-2026 11:00:00 by REFUND FROM AMAZON ref no TEST909090 Avl Bal Rs:10,195.67 -Union Bank of India
+# expect: {"class":"refund","amount":34900,"merchant":"REFUND FROM AMAZON","ref":"TEST909090","date":"2026-12-02"}
+---
+A/c *0012 Debited for Rs:2,000.00 on 01-12-2026 19:45:10 by ATM WDL MYSURU ref no TEST303030 Avl Bal Rs:8,195.67 -Union Bank of India
+# expect: {"class":"debit","amount":200000,"merchant":"ATM WDL MYSURU","channel":"atm","bal":819567}
+---
+Available balance in your A/c *0012 is Rs.8,195.67 as on 06-12-2026. -Union Bank of India
+# expect: {"class":"balance","last4":"0012","bal":819567}
+---
+A/c *0012 Credited for Rs:65,000.00 on 01-12-2026 09:12:40 by NEFT ACME TECH PVT LTD SALARY ref no TEST777000 Avl Bal Rs:73,195.67 -Union Bank of India
+# expect: {"class":"credit","amount":6500000,"merchant":"NEFT ACME TECH PVT LTD SALARY","channel":"neft","date":"2026-12-01"}
+---
+Aapke A/c *0012 se Rs:180.00 debit hue 05-12-2026 ko, UPI ref TEST246810. -Union Bank of India
+# expect: {"class":"debit","amount":18000,"last4":"0012","merchant":null,"ref":"TEST246810","channel":"upi","date":"2026-12-05"}
+---
+A/c   *0012  Debited  for  Rs:  95.50  on 06-12-2026 08:01:02 by Mob Bk ref no TEST112233 Avl Bal Rs:8,100.17 -Union Bank of India
+# expect: {"class":"debit","amount":9550,"last4":"0012","ref":"TEST112233","bal":810017,"date":"2026-12-06","time":"08:01"}

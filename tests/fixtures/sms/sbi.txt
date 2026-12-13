@@ -1,0 +1,48 @@
+# sender: JD-SBIUPI
+Dear UPI user A/C X0012 debited by 250.0 on date 05Dec26 trf to SWIGGY Refno TEST12345. If not u? call the bank -SBI
+# expect: {"class":"debit","amount":25000,"last4":"0012","merchant":"SWIGGY","ref":"TEST12345","date":"2026-12-05","channel":"upi","bank":"sbi"}
+---
+Dear SBI User, your A/c X0012-credited by Rs.5000 on 04Dec26 transfer from RAVI KUMAR Ref No TEST123412 -SBI
+# expect: {"class":"credit","amount":500000,"last4":"0012","merchant":"RAVI KUMAR","ref":"TEST123412","date":"2026-12-04"}
+---
+Your A/C XXXXX0012 has a debit by NACH of Rs 2,340.00 on 05/12/26. Avl Bal Rs 7,660.00. -SBI
+# expect: {"class":"debit","amount":234000,"last4":"0012","merchant":null,"channel":"nach","bal":766000}
+---
+Dear Customer, Rs.2000 withdrawn at SBI ATM S1NB000123 from A/cX0012 on 01Dec26 Transaction Number TEST4321. Available Balance Rs.5660.  -SBI
+# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"SBI ATM S1NB000123","ref":"TEST4321","bal":566000,"channel":"atm"}
+---
+Rs.1,299.00 spent on your SBI Credit Card ending 0045 at AMAZON on 05/12/26. Trxn. Limit available Rs.44,000.00
+# expect: {"class":"debit","amount":129900,"card":"0045","merchant":"AMAZON","channel":"card"}
+---
+OTP for your SBI transaction of Rs 799 at SWIGGY is 112233. Do not share. -SBI
+# expect: {"class":"otp"}
+---
+SBI: Win exciting prizes! Use your SBI Debit Card and get cashback upto Rs 500. T&C apply.
+# expect: {"class":"promo"}
+---
+Your SBI Card bill of Rs 4,500 is due on 15-12-2026. Pay now to avoid late fee.
+# expect: {"class":"reminder"}
+---
+Dear UPI user, your transaction of Rs 450 to zomato@icici is unsuccessful. -SBI
+# expect: {"class":"failed"}
+---
+Dear SBI User, your A/c X0012-credited by Rs.349 on 02Dec26 transfer from AMAZON REFUND Ref No TEST909091 -SBI
+# expect: {"class":"refund","amount":34900,"merchant":"AMAZON REFUND","ref":"TEST909091"}
+---
+Dear Customer, your A/c X0012 is credited by Rs.65,000.00 on 01Dec26 by NEFT from ACME TECH PVT LTD. -SBI
+# expect: {"class":"credit","amount":6500000,"last4":"0012","merchant":"ACME TECH PVT LTD","channel":"neft","date":"2026-12-01"}
+---
+Dear Customer, Avl Bal in A/c X0012 is Rs.7,660.00 as on 06Dec26. -SBI
+# expect: {"class":"balance","last4":"0012","bal":766000}
+---
+Priya Grahak, aapke A/c X0012 se Rs.200 kat gaye 06Dec26 trf to RAJU Refno TEST775533 -SBI
+# expect: {"class":"debit","amount":20000,"last4":"0012","merchant":"RAJU","ref":"TEST775533","date":"2026-12-06"}
+---
+Your a/c no. XXXXXXXX0012 is debited for Rs.5,000.00 on 03-12-2026 and a/c XXXXXXXX0077 credited (IMPS Ref no TEST246802). -SBI
+# expect: {"class":"debit","amount":500000,"last4":"0012","merchant":null,"ref":"TEST246802","channel":"imps"}
+---
+Dear SBI UPI User, ur A/cX0012 credited by Rs500 on 05Dec26 by (Ref no TEST135791)
+# expect: {"class":"credit","amount":50000,"last4":"0012","merchant":null,"ref":"TEST135791","channel":"upi"}
+---
+Rs.75.00 paid to ramu.tea@ybl from A/c X0012 on 06Dec26. UPI Ref TEST808080 -SBI
+# expect: {"class":"debit","amount":7500,"last4":"0012","merchant":"ramu.tea@ybl","vpa":"ramu.tea@ybl","ref":"TEST808080","channel":"upi"}

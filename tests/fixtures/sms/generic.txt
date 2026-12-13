@@ -1,0 +1,119 @@
+Dear Customer, Rs.450.00 debited from your Canara Bank A/c XX0021 on 05-12-2026 to VPA dmart@ybl. UPI Ref TEST200001. -Canara Bank
+# expect: {"class":"debit","amount":45000,"last4":"0021","merchant":"dmart@ybl","ref":"TEST200001","channel":"upi","date":"2026-12-05"}
+---
+Your Bank of Baroda A/c XX0022 is credited with INR 1,500.00 on 05-12-2026 by UPI from suresh@okhdfcbank (Ref TEST200002).
+# expect: {"class":"credit","amount":150000,"last4":"0022","merchant":"suresh@okhdfcbank","ref":"TEST200002","channel":"upi"}
+---
+PNB: A/c XX0023 debited INR 2,340.00 on 05-12-26 by NACH towards BAJAJ FINANCE LTD. Bal INR 8,000.00
+# expect: {"class":"debit","amount":234000,"last4":"0023","merchant":"BAJAJ FINANCE LTD","channel":"nach"}
+---
+IDFC FIRST Bank: Your A/C XX0024 has been debited by INR 640.00 for POS purchase at MORE RETAIL on 04-DEC-2026. Avl Bal INR 9,360.00
+# expect: {"class":"debit","amount":64000,"last4":"0024","merchant":"MORE RETAIL","channel":"pos","bal":936000,"date":"2026-12-04"}
+---
+Federal Bank: Rs 1,000.00 withdrawn from A/c XX0025 at ATM on 03-12-2026. Avl bal Rs 4,000.00
+# expect: {"class":"debit","amount":100000,"last4":"0025","merchant":"ATM","channel":"atm","bal":400000}
+---
+Rs. 85 sent to tea.point@paytm from Paytm Payments Bank a/c 0026 on 06 Dec 2026. UPI Ref: TEST200006
+# expect: {"class":"debit","amount":8500,"last4":"0026","merchant":"tea.point@paytm","ref":"TEST200006","date":"2026-12-06"}
+---
+You have received Rs. 2,500 in your Paytm Payments Bank a/c 0026 from Anil via UPI on 05-12-2026. Ref TEST200007
+# expect: {"class":"credit","amount":250000,"last4":"0026","merchant":"Anil","ref":"TEST200007"}
+---
+Amazon Pay: You paid ₹349 to Amazon.in using Amazon Pay balance.
+# expect: {"class":"debit","amount":34900,"merchant":"Amazon.in"}
+---
+Dear Customer, INR 12,000.00 has been credited to your A/c XX0027 by IMPS from VIKRAM RAO. IMPS Ref No TEST200009. -IndusInd Bank
+# expect: {"class":"credit","amount":1200000,"last4":"0027","merchant":"VIKRAM RAO","ref":"TEST200009","channel":"imps"}
+---
+Your salary of Rs.65,000.00 has been credited to A/c XX0028 on 01-12-2026 by NEFT from ACME TECH PVT LTD. -Yes Bank
+# expect: {"class":"credit","amount":6500000,"last4":"0028","merchant":"ACME TECH PVT LTD","channel":"neft"}
+---
+Your one-time password is 845120 for login. Do not share with anyone.
+# expect: {"class":"otp"}
+---
+Use verification code 1234 to verify your mobile number.
+# expect: {"class":"otp"}
+---
+Never share your card CVV or PIN with anyone. Bank never asks for it.
+# expect: {"class":"otp"}
+---
+Rs.300.00 debited from A/c XX0029 on 05-12-2026 to VPA blinkit@hdfcbank. UPI Ref TEST200014. Never share OTP/PIN with anyone.
+# expect: {"class":"debit","amount":30000,"last4":"0029","merchant":"blinkit@hdfcbank","ref":"TEST200014"}
+---
+Pre-approved credit card offer just for you! Apply now and get Rs 500 cashback.
+# expect: {"class":"promo"}
+---
+Rs.199.00 debited from A/c XX0029 to netflix@icici on 05-12-2026. Get 5% cashback upto Rs.100 on your next recharge!
+# expect: {"class":"debit","amount":19900,"merchant":"netflix@icici"}
+---
+Your loan EMI of Rs 2,340 will be debited on 05-01-2027 from A/c XX0023. Maintain sufficient balance.
+# expect: {"class":"reminder"}
+---
+Credit card statement generated: total amount due Rs 9,999.00, due date 20-12-2026.
+# expect: {"class":"reminder"}
+---
+UPI transaction of Rs 1,200.00 to swiggy@icici has been declined by your bank.
+# expect: {"class":"failed"}
+---
+Rs. 500 reversed due to failed transaction to A/c XX0021
+# expect: {"class":"failed"}
+---
+Refund of Rs.799.00 from FLIPKART credited to your A/c XX0021 on 04-12-2026. Ref TEST200021
+# expect: {"class":"refund","amount":79900,"last4":"0021","merchant":"FLIPKART","ref":"TEST200021"}
+---
+Cashback of Rs 25.00 credited to your Paytm wallet
+# expect: {"class":"refund","amount":2500}
+---
+Avl Bal in A/c XX0021 is Rs 5,432.10 as of 06-12-2026 10:00.
+# expect: {"class":"balance","last4":"0021","bal":543210}
+---
+Your account XX0022 balance is INR 15,000.00 on 06-12-2026
+# expect: {"class":"balance","last4":"0022","bal":1500000}
+---
+Your KYC is updated successfully. Thank you for banking with us.
+# expect: {"class":"unrecognised"}
+---
+Dear Customer, your cheque book has been dispatched.
+# expect: {"class":"unrecognised"}
+---
+Rs   1,250.00   debited   from   A/c   XX0021   on   05-12-2026   at   DMART   MYSURU
+# expect: {"class":"debit","amount":125000,"last4":"0021","merchant":"DMART MYSURU"}
+---
+INR 50000 credited to A/c XX0021 on 03-12-2026 from KIRAN RENT SHARE
+# expect: {"class":"credit","amount":5000000,"last4":"0021","merchant":"KIRAN RENT SHARE","date":"2026-12-03"}
+---
+Rs.1,25,000.00 credited to your A/c XX0022 on 02-12-2026 by RTGS from SUNRISE TRADERS. UTR TEST200029
+# expect: {"class":"credit","amount":12500000,"merchant":"SUNRISE TRADERS","ref":"TEST200029","channel":"rtgs"}
+---
+Transaction alert: INR 2,499.00 spent on your Credit Card ending 0046 at MYNTRA on 05-12-2026 21:10:05.
+# expect: {"class":"debit","amount":249900,"card":"0046","merchant":"MYNTRA","time":"21:10","channel":"card"}
+---
+Aapke khate XX0021 se Rs 300 kat gaye 05-12-2026 ko, UPI Ref TEST200031
+# expect: {"class":"debit","amount":30000,"last4":null,"ref":"TEST200031","date":"2026-12-05"}
+---
+Aapke A/c XX0021 mein Rs 1000 jama hue 05-12-2026 ko. Ref TEST200032
+# expect: {"class":"credit","amount":100000,"last4":"0021","merchant":null,"ref":"TEST200032"}
+---
+ECS/NACH debit of Rs.5,000.00 for HDFC MUTUAL FUND SIP from A/c XX0022 on 05-12-2026.
+# expect: {"class":"debit","amount":500000,"last4":"0022","merchant":"HDFC MUTUAL FUND SIP","channel":"nach"}
+---
+Rs 20.00 paid via UPI Lite to coffee.day@icici on 06-12-2026
+# expect: {"class":"debit","amount":2000,"merchant":"coffee.day@icici","channel":"upi"}
+---
+IMPS: Rs 3,000.00 transferred to ANIL KUMAR A/c XX0099 from A/c XX0021 on 04-12-2026. Ref TEST200035
+# expect: {"class":"debit","amount":300000,"last4":"0021","merchant":"ANIL KUMAR","ref":"TEST200035","channel":"imps"}
+---
+Rs.560.00 spent at RELIANCE FRESH on 05-12-2026 07:45 PM using card XX0047
+# expect: {"class":"debit","amount":56000,"card":"0047","merchant":"RELIANCE FRESH","time":"19:45"}
+---
+Received Rs.150 from Ravi via Google Pay
+# expect: {"class":"credit","amount":15000,"merchant":"Ravi"}
+---
+You paid ₹250.00 to Nandini Parlour via Google Pay
+# expect: {"class":"debit","amount":25000,"merchant":"Nandini Parlour"}
+---
+Payment of Rs 12,450.00 received towards your Credit Card XX0046. Thank you.
+# expect: {"class":"credit","amount":1245000,"card":"0046"}
+---
+Rs 12,450.00 debited from A/c XX0021 on 05-12-2026 towards Credit Card bill payment via BillDesk. Ref TEST200040
+# expect: {"class":"debit","amount":1245000,"last4":"0021","merchant":"Credit Card bill payment","ref":"TEST200040"}

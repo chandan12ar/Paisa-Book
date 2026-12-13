@@ -1,0 +1,45 @@
+# sender: PHONEPE
+Paid ₹250 to Swiggy
+# expect: {"class":"debit","amount":25000,"merchant":"Swiggy","channel":"upi","date":"2026-12-06","time":"10:00","bank":"phonepe"}
+---
+Received ₹500 from Ravi Kumar
+# expect: {"class":"credit","amount":50000,"merchant":"Ravi Kumar","channel":"upi"}
+---
+₹1,499 paid to Snapmint via AutoPay
+# expect: {"class":"debit","amount":149900,"merchant":"Snapmint","channel":"upi_autopay"}
+---
+Money sent ₹100 to Amma
+# expect: {"class":"debit","amount":10000,"merchant":"Amma"}
+---
+Paid ₹45.50 to Ramu Tea Stall
+# expect: {"class":"debit","amount":4550,"merchant":"Ramu Tea Stall"}
+---
+Paid ₹1,299 to Amazon using HDFC Bank ••0012
+# expect: {"class":"debit","amount":129900,"merchant":"Amazon"}
+---
+Received ₹2,000 from Priya S on PhonePe
+# expect: {"class":"credit","amount":200000,"merchant":"Priya S"}
+---
+₹199 paid to Spotify via AutoPay. Next payment on 05 Jan
+# expect: {"class":"debit","amount":19900,"merchant":"Spotify","channel":"upi_autopay","date":"2026-12-06"}
+---
+Your OTP for PhonePe login is 456123. Do not share.
+# expect: {"class":"otp"}
+---
+Get ₹100 cashback upto on your first bill payment on PhonePe! Offer ends soon.
+# expect: {"class":"promo"}
+---
+Payment of ₹350 to Zomato failed. Money will be refunded if debited.
+# expect: {"class":"failed"}
+---
+Refund of ₹350 from Zomato credited to your account
+# expect: {"class":"refund","amount":35000,"merchant":"Zomato"}
+---
+Electricity bill of ₹1,240 for CESC is due on 10 Dec 2026. Pay now on PhonePe
+# expect: {"class":"reminder"}
+---
+Paid ₹2,340 to Bajaj Finance via AutoPay
+# expect: {"class":"debit","amount":234000,"merchant":"Bajaj Finance","channel":"upi_autopay"}
+---
+Money sent ₹5,000 to Meena Sharma
+# expect: {"class":"debit","amount":500000,"merchant":"Meena Sharma"}

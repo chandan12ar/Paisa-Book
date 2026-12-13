@@ -1,0 +1,48 @@
+# sender: VM-ICICIB
+ICICI Bank Acct XX012 debited for Rs 250.00 on 05-Dec-26; SWIGGY credited. UPI:TEST98765. Call the bank for dispute.
+# expect: {"class":"debit","amount":25000,"last4":"0012","merchant":"SWIGGY","ref":"TEST98765","channel":"upi","date":"2026-12-05","bank":"icici"}
+---
+Dear Customer, Acct XX012 is credited with Rs 5,000.00 on 04-Dec-26 from RAVI KUMAR. UPI:TEST123456-ICICI Bank.
+# expect: {"class":"credit","amount":500000,"last4":"0012","merchant":"RAVI KUMAR","ref":"TEST123456","channel":"upi","date":"2026-12-04"}
+---
+INR 1,299.00 spent using ICICI Bank Card XX0045 on 05-Dec-26 on AMAZON. Avl Limit: INR 45,000.00.
+# expect: {"class":"debit","amount":129900,"card":"0045","last4":null,"merchant":"AMAZON","bal":4500000,"channel":"card","date":"2026-12-05"}
+---
+ICICI Bank Acct XX012 debited for Rs 1,499.00 on 03-Dec-26; SNAPMINT credited. UPI:TEST44556677. UPI AutoPay mandate.
+# expect: {"class":"debit","amount":149900,"merchant":"SNAPMINT","ref":"TEST44556677","channel":"upi_autopay"}
+---
+ICICI Bank Account XX012 debited with Rs 2,340.00 on 05-Dec-26 towards NACH-BAJAJ FINANCE LTD. Avl Bal Rs 7,660.00.
+# expect: {"class":"debit","amount":234000,"last4":"0012","merchant":"NACH-BAJAJ FINANCE LTD","bal":766000,"channel":"nach"}
+---
+Rs 2,000.00 withdrawn from ICICI Bank Acct XX012 at ATM on 01-Dec-26. Avl Bal Rs 5,660.00.
+# expect: {"class":"debit","amount":200000,"last4":"0012","merchant":"ATM","channel":"atm","bal":566000,"date":"2026-12-01"}
+---
+Dear Customer, your ICICI Bank Acct XX012 has been credited with INR 65,000.00 on 01-Dec-26 by NEFT from ACME TECH PVT LTD. Ref TEST7000001.
+# expect: {"class":"credit","amount":6500000,"merchant":"ACME TECH PVT LTD","ref":"TEST7000001","channel":"neft"}
+---
+Dear Customer, 739201 is the OTP for your transaction of INR 999.00 at FLIPKART on ICICI Bank Card XX0045. OTPs are SECRET. DO NOT share.
+# expect: {"class":"otp"}
+---
+Congratulations! You are eligible for an ICICI Bank credit card with cashback upto 5%. Apply now.
+# expect: {"class":"promo"}
+---
+ICICI Bank Credit Card XX0045 statement generated. Total due Rs 12,450.00; minimum due Rs 625.00. Due date 20-Dec-26.
+# expect: {"class":"reminder"}
+---
+Your UPI transaction of Rs 300.00 from ICICI Bank Acct XX012 to zomato@hdfcbank failed. Any amount debited will be refunded.
+# expect: {"class":"failed"}
+---
+Dear Customer, Acct XX012 is credited with Rs 349.00 on 02-Dec-26 as refund from AMAZON. UPI:TEST3344556-ICICI Bank.
+# expect: {"class":"refund","amount":34900,"merchant":"AMAZON","ref":"TEST3344556"}
+---
+INR 640.00 spent using ICICI Bank Card XX0045 on 06-Dec-26 on MORE SUPERMARKET MYSURU. Avl Limit: INR 44,360.00.
+# expect: {"class":"debit","amount":64000,"card":"0045","merchant":"MORE SUPERMARKET MYSURU","channel":"card"}
+---
+ICICI Bank Acct XX012: Available balance is Rs 5,660.00 as of 06-Dec-26.
+# expect: {"class":"balance","last4":"0012","bal":566000}
+---
+ICICI Bank Acct XX012 se Rs 60.00 debit hua 06-Dec-26 ko; CHAIWALA credited. UPI:TEST8899001.
+# expect: {"class":"debit","amount":6000,"last4":"0012","merchant":"CHAIWALA","ref":"TEST8899001","date":"2026-12-06"}
+---
+ICICI Bank Acct XX012 debited for Rs 10,000.00 on 04-Dec-26; MEENA S credited. IMPS:TEST5566778.
+# expect: {"class":"debit","amount":1000000,"merchant":"MEENA S","ref":"TEST5566778","channel":"imps"}

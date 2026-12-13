@@ -1,0 +1,45 @@
+# sender: VK-KOTAKB
+Sent Rs.250.00 from Kotak Bank AC X0012 to swiggy@icici on 05-12-26.UPI Ref TEST123460. Not you, report it to the bank
+# expect: {"class":"debit","amount":25000,"last4":"0012","merchant":"swiggy@icici","vpa":"swiggy@icici","ref":"TEST123460","date":"2026-12-05","channel":"upi","bank":"kotak"}
+---
+Received Rs.500.00 in your Kotak Bank AC X0012 from ravi@okaxis on 04-12-26.UPI Ref:TEST123461.
+# expect: {"class":"credit","amount":50000,"last4":"0012","merchant":"ravi@okaxis","ref":"TEST123461","date":"2026-12-04"}
+---
+Rs.1,499.00 debited from Kotak Bank AC X0012 towards NACH SNAPMINT FINANCIAL on 03-12-26. Ref TEST880013.
+# expect: {"class":"debit","amount":149900,"last4":"0012","merchant":"NACH SNAPMINT FINANCIAL","ref":"TEST880013","channel":"nach"}
+---
+Rs.2,000.00 withdrawn from Kotak Bank AC X0012 at ATM MYSURU on 01-12-26. Avl bal Rs.5,000.00
+# expect: {"class":"debit","amount":200000,"merchant":"ATM MYSURU","channel":"atm","bal":500000}
+---
+Rs.65,000.00 credited to Kotak Bank AC X0012 on 01-12-26 by NEFT from ACME TECH PVT LTD. Ref TEST700003
+# expect: {"class":"credit","amount":6500000,"last4":"0012","merchant":"ACME TECH PVT LTD","ref":"TEST700003","channel":"neft"}
+---
+Rs.899.00 spent on Kotak Bank Debit Card XX0045 at ZOMATO on 05-12-26. Avl bal Rs.4,101.00
+# expect: {"class":"debit","amount":89900,"card":"0045","merchant":"ZOMATO","channel":"card","bal":410100}
+---
+One Time Password for your Kotak transaction of Rs.2,500.00 at MYNTRA is 663399. Never share it.
+# expect: {"class":"otp"}
+---
+Kotak811: Open a fixed deposit and win exciting rewards! Limited period offer.
+# expect: {"class":"promo"}
+---
+Your Kotak Credit Card XX0045 payment of Rs.6,200 is due on 19-12-26.
+# expect: {"class":"reminder"}
+---
+Transaction of Rs.300.00 from Kotak Bank AC X0012 to zomato@hdfcbank failed. Amount debited, if any, will be reversed.
+# expect: {"class":"failed"}
+---
+Received Rs.349.00 in your Kotak Bank AC X0012 from amazon.refunds@icici on 02-12-26 as refund.UPI Ref:TEST909093.
+# expect: {"class":"refund","amount":34900,"merchant":"amazon.refunds@icici","ref":"TEST909093"}
+---
+Kotak Bank AC X0012 available balance is Rs.4,101.00 as on 06-12-26.
+# expect: {"class":"balance","last4":"0012","bal":410100}
+---
+Sent Rs.10,000.00 from Kotak Bank AC X0012 to MEENA S via IMPS on 04-12-26. Ref TEST556678.
+# expect: {"class":"debit","amount":1000000,"last4":"0012","merchant":"MEENA S","ref":"TEST556678","channel":"imps"}
+---
+Aapke Kotak Bank AC X0012 se Rs.40.00 bheje gaye chai.wala@ybl ko on 06-12-26. UPI Ref TEST334455
+# expect: {"class":"debit","amount":4000,"last4":"0012","merchant":"chai.wala@ybl","ref":"TEST334455"}
+---
+Rs.1,234.56 spent on Kotak Bank Credit Card XX0045 at DECATHLON MYSURU on 04-12-26.
+# expect: {"class":"debit","amount":123456,"card":"0045","merchant":"DECATHLON MYSURU","date":"2026-12-04"}

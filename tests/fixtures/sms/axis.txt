@@ -1,0 +1,87 @@
+# sender: BX-AXISBK
+INR 250.00 debited
+A/c no. XX0012
+05-12-26, 10:21:33
+UPI/P2M/TEST123450/SWIGGY
+Not you? SMS BLOCKUPI to the bank - Axis Bank
+# expect: {"class":"debit","amount":25000,"last4":"0012","merchant":"SWIGGY","ref":"TEST123450","channel":"upi","date":"2026-12-05","time":"10:21","bank":"axis"}
+---
+INR 5,000.00 credited
+A/c no. XX0012
+04-12-26, 18:02:11 IST
+UPI/P2A/TEST123451/RAVI KUMAR
+- Axis Bank
+# expect: {"class":"credit","amount":500000,"last4":"0012","merchant":"RAVI KUMAR","ref":"TEST123451","date":"2026-12-04","time":"18:02"}
+---
+INR 1,499.00 debited
+A/c no. XX0012
+03-12-26, 07:05:00
+NACH-DR-SNAPMINT FIN-TEST880012
+- Axis Bank
+# expect: {"class":"debit","amount":149900,"merchant":"SNAPMINT FIN","ref":"TEST880012","channel":"nach"}
+---
+Spent
+Card no. XX0045
+INR 899.00
+05-12-26 20:15:44
+SWIGGY INSTAMART
+Avl Lmt INR 40,101.00
+Not you? - Axis Bank
+# expect: {"class":"debit","amount":89900,"card":"0045","merchant":"SWIGGY INSTAMART","bal":4010100,"channel":"card","time":"20:15"}
+---
+INR 2,000.00 debited
+A/c no. XX0012
+01-12-26, 19:45:10
+ATM-WDL/MYSURU/TEST551122
+- Axis Bank
+# expect: {"class":"debit","amount":200000,"last4":"0012","channel":"atm","date":"2026-12-01"}
+---
+INR 65,000.00 credited
+A/c no. XX0012
+01-12-26, 09:12:40 IST
+NEFT/ACME TECH PVT LTD/TEST700002
+- Axis Bank
+# expect: {"class":"credit","amount":6500000,"merchant":"ACME TECH PVT LTD","ref":"TEST700002","channel":"neft"}
+---
+Your Axis Bank OTP is 908172 for a payment of INR 1,999.00 at AJIO. Do not share it with anyone.
+# expect: {"class":"otp"}
+---
+Axis Bank: Get flat 10% cashback upto Rs 1000 on Flipkart with your Axis Card. Offer valid till 31 Dec.
+# expect: {"class":"promo"}
+---
+Axis Bank Credit Card XX0045: Minimum amount due Rs 2,000.00, total due Rs 18,750.00. Payment due date 22-12-26.
+# expect: {"class":"reminder"}
+---
+Your transaction of INR 640.00 on Axis Bank Card XX0045 at DMART could not be processed.
+# expect: {"class":"failed"}
+---
+INR 349.00 credited
+A/c no. XX0012
+02-12-26, 11:00:00
+REFUND/AMAZON/TEST909092
+- Axis Bank
+# expect: {"class":"refund","amount":34900,"merchant":"AMAZON","ref":"TEST909092"}
+---
+Axis Bank: Avl Bal in A/c no. XX0012 is INR 12,345.00 on 06-12-26.
+# expect: {"class":"balance","last4":"0012","bal":1234500}
+---
+INR 10,000.00 debited
+A/c no. XX0012
+04-12-26, 13:30:00
+IMPS/MEENA S/TEST556677
+- Axis Bank
+# expect: {"class":"debit","amount":1000000,"merchant":"MEENA S","ref":"TEST556677","channel":"imps"}
+---
+INR 199.00 debited
+A/c no. XX0012
+05-12-26, 06:00:01
+UPI/DR/TEST246813/SPOTIFY/AutoPay
+- Axis Bank
+# expect: {"class":"debit","amount":19900,"merchant":"SPOTIFY","ref":"TEST246813","channel":"upi_autopay"}
+---
+INR 47.50 debited
+A/c no. XX0012
+06-12-26, 08:45:12
+UPI/P2M/TEST112299/NANDINI MILK
+- Axis Bank
+# expect: {"class":"debit","amount":4750,"merchant":"NANDINI MILK","ref":"TEST112299","time":"08:45"}
