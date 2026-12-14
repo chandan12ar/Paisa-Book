@@ -1,3 +1,4 @@
+import '../features/diag/install';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { getRandomValues } from 'expo-crypto';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';

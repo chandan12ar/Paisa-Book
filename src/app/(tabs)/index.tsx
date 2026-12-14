@@ -18,6 +18,7 @@ import { BudgetCard } from '../../features/dashboard/BudgetCard';
 import { ChangeBars } from '../../features/dashboard/ChangeBars';
 import { HeatCalendar } from '../../features/dashboard/HeatCalendar';
 import { InsightGrid } from '../../features/dashboard/InsightGrid';
+import { HealthCard } from '../../features/diag/HealthCard';
 import { DailySaveCard } from '../../features/home/DailySaveCard';
 import { DueReminderCard } from '../../features/home/DueReminderCard';
 import { HomeSkeleton } from '../../features/home/HomeSkeleton';
@@ -229,6 +230,8 @@ export default function Dashboard() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.colors.text2} />}
       >
         <MonthSwitcher />
+
+        <HealthCard />
 
         {a && a.review > 0 ? (
           <Banner
