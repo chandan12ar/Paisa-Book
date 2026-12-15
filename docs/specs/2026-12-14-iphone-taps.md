@@ -1,7 +1,16 @@
 # Spec: taps ignored in the iPhone home-screen app (14 Dec 2026)
 
-Status: **step 1 shipped (Health check build), waiting for the phone readings.** No fix is guessed in this
-build. The fix is chosen from what the phone measures.
+Status: **step 2 shipped (15 Dec).** The phone reading never came (the home-screen app disappeared), so all
+three fixes went in together:
+
+- H1: removed the JS height stretch; the page is the height iOS gives (public/index.html).
+- H2: the web database runs in the page (sql.js, saved to IndexedDB: src/data/db.web.ts). Blocking cross-thread
+  calls on Dashboard open went from 174 to 0, and the iOS 26 OPFS lock (WebKit 301520) can no longer apply.
+- H3: every route has an error screen with Try again (src/ui/ScreenError.tsx).
+
+Checked in Chromium at iPhone size: four full E2E runs (light/dark, empty/with data) pass, Quick tag then every
+tab, data survives a full restart. WebKit itself can't run in the build environment; his phone is the WebKit test.
+The Health check card stays on the Dashboard for this test round and is removed once the phone confirms.
 
 ## 1. What is broken
 
