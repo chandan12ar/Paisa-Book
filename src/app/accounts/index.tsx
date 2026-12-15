@@ -99,3 +99,5 @@ export default function Accounts() {
     </ScrollView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

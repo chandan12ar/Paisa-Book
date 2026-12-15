@@ -15,3 +15,5 @@ export default function EditTxn() {
   if (!data || data.deletedAt) return <EmptyState icon="search" title="Not found" line="This entry was deleted." />;
   return <TxnForm key={data.id} txn={data} />;
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

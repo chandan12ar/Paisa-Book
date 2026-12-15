@@ -393,3 +393,5 @@ export default function EmiDetail() {
     </>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

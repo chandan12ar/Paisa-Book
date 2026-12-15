@@ -85,3 +85,5 @@ export default function NewGoal() {
     </KeyboardAvoidingView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

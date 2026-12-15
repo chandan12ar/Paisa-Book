@@ -23,6 +23,8 @@ export const LIMITS = {
   maxNoteChars: 200,
   perMinute: 30,
   perDay: 500,
+  /** Pairing attempts per hour (right or wrong secret), so the pairing secret can't be guessed by brute force. */
+  pairPerHour: 10,
   ttlMs: 7 * 24 * 60 * 60 * 1000,
   pullMax: 100,
   ackMax: 200,
@@ -110,6 +112,10 @@ export async function cleanup(env: Env, now = Date.now()): Promise<void> {
 }
 
 async function pair(req: Request, env: Env): Promise<Response> {
+  const now = Date.now();
+  const hour = Math.floor(now / 3_600_000);
+  if ((await hit(env, `pair:hour:${hour}`, (hour + 1) * 3_600_000, now)) > LIMITS.pairPerHour)
+    return err('rate_limited', 429);
   const secret = req.headers.get('X-Pairing-Secret') ?? '';
   const okSecret =
     env.PAIRING_SECRET && env.PAIRING_SECRET.length >= 16 ? await safeEqual(secret, env.PAIRING_SECRET) : false;

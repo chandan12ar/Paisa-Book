@@ -351,3 +351,5 @@ export default function EditEmi() {
     </KeyboardAvoidingView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

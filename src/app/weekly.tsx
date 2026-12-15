@@ -140,3 +140,5 @@ export default function Weekly() {
     </Screen>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../ui/ScreenError';

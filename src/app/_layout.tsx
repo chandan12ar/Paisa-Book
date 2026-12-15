@@ -1,5 +1,4 @@
 import '../features/diag/install';
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { getRandomValues } from 'expo-crypto';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -11,7 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { setRandomSource } from '../core/ids';
 import { db } from '../data/db';
-import migrations from '../data/migrations/migrations';
+import { useDatabase } from '../data/startup';
 import { spendPolicy } from '../data/repos/transactions';
 import { seed } from '../data/seed';
 import { LockGate } from '../features/lock/LockGate';
@@ -55,7 +54,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsLoaded) useFontsStore.getState().setReady(true);
   }, [fontsLoaded]);
-  const { success, error } = useMigrations(db, migrations);
+  const { success, error } = useDatabase();
   const [ready, setReady] = useState(false);
   const [startError, setStartError] = useState(false);
   const lockEnabled = useUiStore((s) => s.lockEnabled);
@@ -158,3 +157,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../ui/ScreenError';

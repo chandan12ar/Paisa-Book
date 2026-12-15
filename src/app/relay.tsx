@@ -374,3 +374,5 @@ export default function AutoCapture() {
     </ScrollView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../ui/ScreenError';

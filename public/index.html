@@ -21,7 +21,6 @@
       html,
       body {
         height: 100%;
-        height: var(--app-h, 100%);
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
         -webkit-text-size-adjust: 100%;
@@ -40,6 +39,8 @@
           background: #0b0814;
         }
       }
+      /* The page is exactly the size iOS gives it (100%). An earlier build stretched it to the full screen height
+         in JS, which put the tab bar outside the area iOS takes taps in (docs/specs/2026-12-14-iphone-taps.md). */
       /* Keep the app clear of the iPhone status bar and notch (viewport-fit=cover). The home indicator inset is
          handed to the screens in JS (src/ui/WebSafeArea.web.tsx) so the tab bar reaches the bottom edge. */
       #root {
@@ -61,38 +62,28 @@
         outline: none;
       }
     </style>
-    <script>
-      // Home-screen app on iPhone: with the translucent status bar, 100% height comes up short by the status
-      // bar's height, leaving an empty band at the bottom. There the app fills the whole screen, so use that.
-      (function () {
-        var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-        function size() {
-          var h = window.innerHeight;
-          if (standalone && window.screen) {
-            var portrait = window.innerHeight >= window.innerWidth;
-            var full = portrait
-              ? Math.max(screen.height, screen.width)
-              : Math.min(screen.height, screen.width);
-            if (full > h && full - h < 120) h = full;
-          }
-          document.documentElement.style.setProperty('--app-h', h + 'px');
-        }
-        size();
-        addEventListener('resize', size);
-        addEventListener('orientationchange', function () {
-          setTimeout(size, 300);
-        });
-      })();
-    </script>
   </head>
   <body>
     <noscript>Paisa Book needs JavaScript.</noscript>
     <div id="root">
       <!-- Shown while the app starts (React replaces it): the coin on purple. -->
       <div
-        style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;background:linear-gradient(135deg,#3b0f80,#6d28d9 55%,#9d2fc2);color:#fff;font:600 17px -apple-system,system-ui,sans-serif"
+        style="
+          flex: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-direction: column;
+          gap: 18px;
+          background: linear-gradient(135deg, #3b0f80, #6d28d9 55%, #9d2fc2);
+          color: #fff;
+          font:
+            600 17px -apple-system,
+            system-ui,
+            sans-serif;
+        "
       >
-        <img src="/icons/icon-512.png" width="112" height="112" alt="" style="border-radius:26px" />
+        <img src="/icons/icon-512.png" width="112" height="112" alt="" style="border-radius: 26px" />
         <span>Paisa Book</span>
       </div>
     </div>

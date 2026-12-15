@@ -130,6 +130,24 @@ describe('pairing', () => {
     });
     expect(res.status).toBe(401);
   });
+  it('limits pairing attempts per hour, so the secret cannot be guessed', async () => {
+    const { pub } = await deviceKeys();
+    const attempt = () =>
+      SELF.fetch(`${BASE}/v1/pair`, {
+        method: 'POST',
+        headers: { 'X-Pairing-Secret': 'wrong-secret-wrong-secret' },
+        body: JSON.stringify({ pubkey: pub, pullTokenHash: 'a'.repeat(64) }),
+      });
+    for (let i = 0; i < LIMITS.pairPerHour; i++) expect((await attempt()).status).toBe(401);
+    expect((await attempt()).status).toBe(429);
+    // Even the right secret waits until the hour is over.
+    const right = await SELF.fetch(`${BASE}/v1/pair`, {
+      method: 'POST',
+      headers: { 'X-Pairing-Secret': SECRET },
+      body: JSON.stringify({ pubkey: pub, pullTokenHash: await sha(PULL_TOKEN) }),
+    });
+    expect(right.status).toBe(429);
+  });
   it('rejects a wrong pairing secret', async () => {
     const { pub } = await deviceKeys();
     const res = await SELF.fetch(`${BASE}/v1/pair`, {

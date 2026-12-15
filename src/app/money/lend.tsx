@@ -105,3 +105,5 @@ export default function NewLend() {
     </KeyboardAvoidingView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

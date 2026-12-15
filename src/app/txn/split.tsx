@@ -112,3 +112,5 @@ export default function Split() {
     </ScrollView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

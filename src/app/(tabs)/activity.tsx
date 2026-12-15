@@ -453,3 +453,5 @@ export default function History() {
     </Screen>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

@@ -220,3 +220,5 @@ export default function DataScreen() {
     </Screen>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../ui/ScreenError';

@@ -301,3 +301,5 @@ export default function CategoryDetail() {
     </Screen>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../../ui/ScreenError';

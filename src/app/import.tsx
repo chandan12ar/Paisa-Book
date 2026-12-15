@@ -145,3 +145,5 @@ export default function ImportScreen() {
     </Screen>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../ui/ScreenError';

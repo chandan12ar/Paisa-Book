@@ -10,7 +10,7 @@
  * and serve dist/.
  */
 import { execSync, spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 function gitSha() {
   const fromHost = process.env.VERCEL_GIT_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA;
@@ -46,6 +46,15 @@ const res = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--output-d
   shell: process.platform === 'win32',
 });
 if (res.status !== 0) process.exit(res.status ?? 1);
+
+// The web database engine (sql.js, SQLite in WebAssembly). Versioned file name, so it can be cached for good.
+const sqljs = JSON.parse(readFileSync('node_modules/sql.js/package.json', 'utf8')).version;
+if (!readFileSync('src/data/db.web.ts', 'utf8').includes(`SQLJS_VERSION = '${sqljs}'`)) {
+  console.error(`SQLJS_VERSION in src/data/db.web.ts does not match the installed sql.js ${sqljs}.`);
+  process.exit(1);
+}
+mkdirSync('dist/assets/sqljs', { recursive: true });
+copyFileSync('node_modules/sql.js/dist/sql-wasm-browser.wasm', `dist/assets/sqljs/sql-wasm-${sqljs}.wasm`);
 
 writeFileSync('dist/version.json', JSON.stringify({ build, label }) + '\n');
 console.log(`\nWeb build ready in dist/ (${label}).`);

@@ -92,3 +92,5 @@ function MonthSection({
     </>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../ui/ScreenError';

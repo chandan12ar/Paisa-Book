@@ -52,7 +52,7 @@ export function HealthCard() {
       )}
       {line(`safe top ${String(v.safeTop)} · bottom ${String(v.safeBottom)} · scrollY ${String(v.scrollY)}`, 'c')}
       {line(
-        `db calls ${snap.syncDbCalls} · longest freeze ${snap.longestFreezeMs} ms · over 1 s ${snap.freezesOver1s} · over 5 s ${snap.freezesOver5s}`,
+        `blocking db calls ${snap.syncDbCalls} · longest freeze ${snap.longestFreezeMs} ms · over 1 s ${snap.freezesOver1s} · over 5 s ${snap.freezesOver5s}`,
         'd',
       )}
       {snap.taps.length === 0

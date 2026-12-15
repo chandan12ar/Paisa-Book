@@ -122,3 +122,5 @@ export default function NotificationsScreen() {
     </Screen>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '../ui/ScreenError';
