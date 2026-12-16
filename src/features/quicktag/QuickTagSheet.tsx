@@ -14,6 +14,7 @@ import { notifyDataChanged } from '../../state/data-store';
 import { useUiStore } from '../../state/ui-store';
 import { Amount, Button, Chip, SectionHeader, Text, TextField } from '../../ui/components';
 import { FOR_WHOM_ICON } from '../../ui/icons';
+import { useSheetTopInset } from '../../ui/sheet-insets';
 import { useTheme } from '../../ui/theme';
 import { TileGrid, type GridTile } from '../txn/CategoryGrid';
 
@@ -42,6 +43,7 @@ interface Loaded {
  * leaves the rest for later.
  */
 export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClose: () => void }) {
+  const sheetTop = useSheetTopInset();
   const t = useTheme();
   const cats = useCategories();
   const [index, setIndex] = useState(0);
@@ -173,7 +175,7 @@ export function QuickTagSheet({ ids, onClose }: { ids: readonly string[]; onClos
             gap: t.spacing.s2,
             paddingLeft: t.spacing.s4,
             paddingRight: t.spacing.s2,
-            paddingTop: t.spacing.s3,
+            paddingTop: t.spacing.s3 + sheetTop,
           }}
         >
           <View style={{ flex: 1 }}>

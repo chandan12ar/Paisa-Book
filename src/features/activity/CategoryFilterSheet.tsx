@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CategoryRow } from '../../data/repos/categories';
 import { Text } from '../../ui/components';
 import { CategoryIcon, Icon } from '../../ui/icons';
+import { useSheetTopInset } from '../../ui/sheet-insets';
 import { useTheme } from '../../ui/theme';
 
 interface Props {
@@ -18,9 +19,10 @@ interface Props {
 /** A plain list of categories to narrow Activity to one. */
 export function CategoryFilterSheet({ visible, categories, selectedId, onPick, onClose }: Props) {
   const t = useTheme();
+  const sheetTop = useSheetTopInset();
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.colors.bg }}>
+      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: t.colors.bg, paddingTop: sheetTop }}>
         <View
           style={{
             flexDirection: 'row',

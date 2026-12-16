@@ -1,7 +1,9 @@
 /**
- * Tab bar for the web app (home-screen app on the iPhone): a floating pill above the home indicator with
- * Add, Dashboard, History, Money and More. Add opens a new entry instead of a tab. The bar sits below the
- * screen's content (not over it), so nothing scrolls behind it.
+ * Tab bar for the web app (home-screen app on the iPhone): a slim bar docked to the bottom edge with Add,
+ * Dashboard, History, Money and More. Add opens a new entry instead of a tab. The bar sits below the screen's
+ * content (not over it), so nothing scrolls behind it. Its background is the page's, so it runs on into the
+ * band iOS leaves below the page (WebSafeArea.web.tsx) instead of floating above it. Every target is at least
+ * 44 points tall.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Tabs } from 'expo-router';
@@ -31,35 +33,25 @@ function PillTabBar({ state, emitter, navigateToTab }: TabBarProps) {
     <View
       style={{
         backgroundColor: t.colors.bg,
-        paddingHorizontal: t.spacing.s3,
+        borderTopWidth: 1,
+        borderTopColor: t.colors.border,
+        paddingHorizontal: t.spacing.s2,
         paddingTop: t.spacing.s1,
-        paddingBottom: Math.max(insets.bottom, t.spacing.s3),
+        // The home indicator's gap comes from the insets (or the band below the page, see WebSafeArea.web.tsx).
+        paddingBottom: Math.max(insets.bottom, t.spacing.s1),
       }}
     >
-      <View
-        accessibilityRole="tablist"
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: t.colors.surface,
-          borderRadius: 999,
-          borderWidth: 1,
-          borderColor: t.colors.border,
-          paddingHorizontal: 6,
-          paddingVertical: 6,
-          boxShadow: '0 6px 24px rgba(0,0,0,0.10)',
-        }}
-      >
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Pressable
           onPress={() => router.push('/txn/new')}
           accessibilityRole="button"
           accessibilityLabel="Add an entry"
           testID="tab-add"
           style={({ pressed }) => ({
-            width: 52,
-            height: 52,
-            borderRadius: 26,
-            marginRight: 2,
+            width: 46,
+            height: 46,
+            borderRadius: 23,
+            marginHorizontal: 4,
             backgroundColor: t.colors.gold,
             borderWidth: 2,
             borderColor: t.scheme === 'dark' ? '#FFE08A' : '#F7D27A',
@@ -68,7 +60,7 @@ function PillTabBar({ state, emitter, navigateToTab }: TabBarProps) {
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Ionicons name="add" size={30} color={t.colors.onGold} />
+          <Ionicons name="add" size={26} color={t.colors.onGold} />
         </Pressable>
         {state.routes.map((route, index) => {
           const meta = TABS[route.name];
@@ -92,15 +84,15 @@ function PillTabBar({ state, emitter, navigateToTab }: TabBarProps) {
                 flex: 1,
                 alignItems: 'center',
                 justifyContent: 'center',
-                height: 52,
-                gap: 2,
+                height: 46,
+                gap: 1,
                 marginHorizontal: 2,
-                borderRadius: 26,
+                borderRadius: 14,
                 backgroundColor: focused ? t.colors.primarySoft : 'transparent',
               }}
             >
               <View>
-                <Ionicons name={focused ? meta.active : meta.idle} size={22} color={color} />
+                <Ionicons name={focused ? meta.active : meta.idle} size={21} color={color} />
                 {badge ? (
                   <View
                     style={{

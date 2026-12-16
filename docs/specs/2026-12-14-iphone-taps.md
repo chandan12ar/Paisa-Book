@@ -12,6 +12,19 @@ Checked in Chromium at iPhone size: four full E2E runs (light/dark, empty/with d
 tab, data survives a full restart. WebKit itself can't run in the build environment; his phone is the WebKit test.
 The Health check card stays on the Dashboard for this test round and is removed once the phone confirms.
 
+**16 Dec:** the phone confirmed it: taps land on every tab, 0 blocking database calls, no freezes. The Health check
+card and its tap log are removed. Same round, from his screenshots:
+- The tab bar floated about 80 points above the screen bottom. iOS gives the home-screen page only 797 of the
+  844-point screen (status bar height missing), and the band below the page already holds the home indicator, yet
+  the bar added the 34-point home-indicator inset again. The bar now takes away that band from the inset
+  (src/ui/WebSafeArea.web.tsx, `bottomBand`), is slimmer (55 tall, every target 46) and docked flat to the bottom
+  in the page colour, so it runs on into the band. The page is still not stretched into the band (taps, see H1).
+- Full-screen sheets (react-native Modal) are drawn outside #root, so they missed its status-bar padding: Quick
+  tag's Later sat under the clock and could not be tapped. They now add the top inset themselves
+  (src/ui/sheet-insets.web.ts).
+Tested at 390x797 on an 844 screen with insets 47/34 (Chromium safe-area override): every tab, Intelligence, EMIs,
+Auto-capture, Quick tag and the category sheet.
+
 ## 1. What is broken
 
 Seen on Chandan's iPhone, in the home-screen app (standalone PWA), on build `b6f81ca`:

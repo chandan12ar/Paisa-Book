@@ -8,8 +8,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
  * bar reach the bottom edge and pad their own content. The library's web measurement is unreliable here
  * (often 0 in standalone mode), so we read env() ourselves.
  */
-function readBottomInset(): number {
-  if (typeof document === 'undefined') return 0;
+function readEnvBottom(): number {
   const probe = document.createElement('div');
   probe.style.cssText =
     'position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
@@ -18,6 +17,31 @@ function readBottomInset(): number {
   const value = parseFloat(window.getComputedStyle(probe).paddingBottom) || 0;
   probe.remove();
   return Math.min(Math.max(value, 0), 60);
+}
+
+/**
+ * Home-screen app with the translucent status bar: iOS (seen on 18.7, 844-point screen) gives the page only
+ * screen height minus the status bar (797 of 844). The rest is a band below the page, painted in the page's
+ * background, and the home indicator sits in that band. So the home-indicator gap is already there and the tab
+ * bar must not add it again. We do not stretch the page into the band: content there may not take taps
+ * (docs/specs/2026-12-14-iphone-taps.md).
+ */
+export function bottomBand(): number {
+  const standalone =
+    (navigator as { standalone?: boolean }).standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true;
+  if (!standalone || !window.screen) return 0;
+  const portrait = window.innerHeight >= window.innerWidth;
+  const full = portrait
+    ? Math.max(window.screen.height, window.screen.width)
+    : Math.min(window.screen.height, window.screen.width);
+  const band = full - window.innerHeight;
+  return band > 0 && band < 120 ? band : 0;
+}
+
+function readBottomInset(): number {
+  if (typeof document === 'undefined') return 0;
+  return Math.max(readEnvBottom() - bottomBand(), 0);
 }
 
 export function WebSafeArea({ children }: { children: ReactNode }) {
